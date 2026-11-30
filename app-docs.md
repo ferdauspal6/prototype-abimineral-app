@@ -1640,6 +1640,17 @@ Layout: heading "Pengaturan", sidebar kiri (Profil, Kata sandi, Otentikasi 2FA, 
 - Nilai utama memakai ukuran 1.25rem; delta kecil di bawahnya.
 - Pola ini berlaku di Dashboard, Daftar Rekening, Utang, HPP, Buku Besar, dan Selisih Bahan Baku.
 
+### 9.7 Input nominal uang
+
+- Semua field nominal uang memakai direktif `x-money`, bukan `type="number"`.
+- Angka bulat tampil dengan pemisah ribuan, contoh `10.000`.
+- Field desimal memakai `x-money.decimal`, contoh `11.891,89`.
+- Field yang boleh negatif memakai `x-money.negative` atau `x-money.decimal.negative`.
+- Field hasil getter/setter memakai `x-money` + `x-money-set`.
+- Nilai model tetap berupa angka, sehingga perhitungan, jurnal, dan validasi tidak berubah.
+- Field qty, stok, persen, HK, hari, dan rate tetap memakai input angka biasa.
+- Implementasi: `assets/money-input.js`.
+
 ---
 
 ## 10. Model Data & Bentuk Data untuk Mock

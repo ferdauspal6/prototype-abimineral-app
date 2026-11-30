@@ -47,6 +47,7 @@
     "assets/fonts/instrument-sans-600.ttf",
     "assets/fonts/instrument-sans-700.ttf",
     "assets/logo.png",
+    "assets/money-input.js",
     "assets/vendor/alpine.min.js",
     "assets/vendor/tailwind.js",
     "assets/vendor/xlsx.full.min.js"

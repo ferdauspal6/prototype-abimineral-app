@@ -1214,8 +1214,8 @@
                   <td class="num" x-text="rp(row.amount)"></td>
                   <td x-text="order(row.orderId).sales"></td>
                   <td><span class="badge" :class="paymentMethodBadge(row.paymentMethod)" x-text="paymentMethodLabel(row.paymentMethod)"></span></td>
-                  <td class="num"><span x-show="deliveryReadOnly" x-text="rp(row.cash)"></span><input x-show="!deliveryReadOnly" type="number" class="input input-sm w-28 text-right" x-model.number="row.cash" min="0"></td>
-                  <td class="num"><span x-show="deliveryReadOnly" x-text="rp(row.transfer)"></span><input x-show="!deliveryReadOnly" type="number" class="input input-sm w-28 text-right" x-model.number="row.transfer" min="0"></td>
+                  <td class="num"><span x-show="deliveryReadOnly" x-text="rp(row.cash)"></span><input x-show="!deliveryReadOnly" type="text" inputmode="numeric" class="input input-sm w-28 text-right" x-money="row.cash"></td>
+                  <td class="num"><span x-show="deliveryReadOnly" x-text="rp(row.transfer)"></span><input x-show="!deliveryReadOnly" type="text" inputmode="numeric" class="input input-sm w-28 text-right" x-money="row.transfer"></td>
                   <td>
                     <span x-show="deliveryReadOnly" class="text-xs" x-text="row.transfer > 0 ? accountName(row.transferAccountId) : '-'"></span>
                     <select x-show="!deliveryReadOnly && row.transfer > 0" class="select input-sm w-44" x-model="row.transferAccountId" x-init="$nextTick(() => { $el.value = row.transferAccountId || defaultBankAccountId; })"><option value="">Pilih bank</option><template x-for="bank in activeBankAccounts" :key="bank.id"><option :value="bank.id" x-text="bank.name"></option></template></select>
@@ -1834,7 +1834,7 @@
             </div>
             <div><label class="label">Stok Awal</label><input type="number" class="input" x-model.number="productForm.stock"></div>
             <div><label class="label">Stok Minimum</label><input type="number" class="input" x-model.number="productForm.minStock"></div>
-            <div><label class="label">Harga Modal <span class="req">*</span></label><div class="input-group"><input type="number" class="input" x-model.number="productForm.cost"><span class="addon">Rp</span></div></div>
+            <div><label class="label">Harga Modal <span class="req">*</span></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="productForm.cost"><span class="addon">Rp</span></div></div>
           </div>
         </div>
 
@@ -1855,7 +1855,7 @@
                     <td class="num">
                       <div class="input-group w-40 ml-auto">
                         <span class="addon prepend">Rp</span>
-                        <input type="number" min="0" class="input input-sm text-right" x-model.number="productForm.prices[type.id]">
+                        <input type="text" inputmode="numeric" class="input input-sm text-right" x-money="productForm.prices[type.id]">
                       </div>
                     </td>
                   </tr>
@@ -2317,7 +2317,7 @@
             </div>
             <div x-show="poForm.paymentScheme === 'dp'">
               <label class="label">DP (Rp)</label>
-              <div class="input-group"><input type="number" min="0" class="input" x-model.number="poForm.dpAmount"><span class="addon">Rp</span></div>
+              <div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="poForm.dpAmount"><span class="addon">Rp</span></div>
               <div class="mt-1 text-[10px] text-slate-400">Sisa setelah DP: <b x-text="rp(Math.max(0, poGrandTotal - (Number(poForm.dpAmount) || 0)))"></b></div>
             </div>
             <div x-show="poForm.paymentScheme === 'full'" class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">
@@ -2372,7 +2372,7 @@
                     <div x-show="poForm.prId && poMaterialMaxQty(index) !== null" class="text-[10px] text-slate-400 mt-1">Sisa PR: <b x-text="fmt(poMaterialMaxQty(index) || 0)"></b></div>
                   </td>
                   <td class="num"><input type="number" min="1" class="input input-sm w-24 text-right" :max="poMaterialMaxQty(index) !== null ? poMaterialMaxQty(index) : null" x-model.number="item.qty"></td>
-                  <td class="num"><input type="number" min="0" class="input input-sm w-32 text-right" x-model.number="item.price"></td>
+                  <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-32 text-right" x-money="item.price"></td>
                   <td class="num font-semibold" x-text="rp(poLineSubtotal(item))"></td>
                   <td><input class="input input-sm" x-model="item.note" placeholder="Opsional"></td>
                   <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removePOLine(index)" title="Hapus baris"><svg class="icon icon-sm"><use href="#i-trash"></use></svg></button></td>
@@ -2404,7 +2404,7 @@
                   <tr>
                     <td class="text-center text-xs text-slate-400" x-text="index + 1"></td>
                     <td><input class="input input-sm" x-model="row.description" placeholder="Contoh: Ongkos kirim"></td>
-                    <td class="num"><input type="number" min="0" class="input input-sm w-36 text-right" x-model.number="row.amount"></td>
+                    <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-36 text-right" x-money="row.amount"></td>
                     <td class="num"><input type="number" min="1" class="input input-sm w-20 text-right" x-model.number="row.qty"></td>
                     <td class="num font-semibold" x-text="rp(poAdditionalSubtotal(row))"></td>
                     <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removePOAdditionalCost(index)" title="Hapus biaya"><svg class="icon icon-sm"><use href="#i-trash"></use></svg></button></td>
@@ -2626,7 +2626,7 @@
                     <tr>
                       <td class="font-semibold" x-text="account.code"></td>
                       <td x-text="account.name"></td>
-                      <td class="num"><input type="number" min="0" class="input input-sm w-44 text-right" :value="openingQuickAmount(account.id)" @input="setOpeningQuick(account.id, $event.target.value)"></td>
+                      <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="openingQuickAmount(account.id)" x-money-set="setOpeningQuick(account.id, $value)"></td>
                     </tr>
                   </template>
                   <tr x-show="openingQuickAccounts.length === 0"><td colspan="3"><div class="empty py-6"><div class="font-semibold">Belum ada akun Kas/Bank</div><div class="text-xs text-slate-400">Tandai akun sebagai Kas/Bank di Chart of Accounts.</div></div></td></tr>
@@ -2643,8 +2643,8 @@
                       <td x-text="account.name"></td>
                       <td class="text-slate-500" x-text="accountTypeLabel(account.type)"></td>
                       <td class="text-slate-500" x-text="accountNormalLabel(account.normalBalance)"></td>
-                      <td class="num"><input type="number" min="0" class="input input-sm w-40 text-right" :value="openingDebit(account.id)" @input="setOpeningFull(account.id, 'debit', $event.target.value)"></td>
-                      <td class="num"><input type="number" min="0" class="input input-sm w-40 text-right" :value="openingCredit(account.id)" @input="setOpeningFull(account.id, 'credit', $event.target.value)"></td>
+                      <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-40 text-right" x-money="openingDebit(account.id)" x-money-set="setOpeningFull(account.id, 'debit', $value)"></td>
+                      <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-40 text-right" x-money="openingCredit(account.id)" x-money-set="setOpeningFull(account.id, 'credit', $value)"></td>
                     </tr>
                   </template>
                 </tbody>
@@ -2751,7 +2751,7 @@
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div><label class="label" title="Pembagi untuk mengubah biaya bulanan menjadi biaya harian">Hari kerja / bulan</label><input type="number" min="1" max="31" class="input" x-model.number="hppSettingsForm.workingDays"></div>
                 <div><label class="label">Liter air / Krt</label><input type="number" min="0" step="0.1" class="input" x-model.number="hppSettingsForm.waterLitersPerKrt"></div>
-                <div><label class="label">Harga air / m³</label><input type="number" min="0" class="input" x-model.number="hppSettingsForm.waterPricePerM3"></div>
+                <div><label class="label">Harga air / m³</label><input type="text" inputmode="decimal" class="input" x-money.decimal="hppSettingsForm.waterPricePerM3"></div>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
                 <div>
@@ -2839,7 +2839,7 @@
                       <tr>
                         <td><div class="font-semibold" x-text="row.name"></div><span class="sub" x-text="row.code + ' • ' + fmt(row.qtyTotal) + ' ' + row.unit"></span></td>
                         <td class="num" x-text="fmt2(row.qtyPerDus)"></td>
-                        <td class="num"><input type="number" min="0" step="0.01" class="input input-sm w-36 text-right" :value="hppMaterialPrice(row.materialId)" @input="setHppMaterialPrice(row.materialId, $event.target.value)"><button x-show="row.priceOverridden" class="mt-1 text-[10px] text-blue-600 hover:underline" @click="resetHppMaterialPrice(row.materialId)">Reset ke harga sistem</button></td>
+                        <td class="num"><input type="text" inputmode="decimal" class="input input-sm w-36 text-right" x-money.decimal="hppMaterialPrice(row.materialId)" x-money-set="setHppMaterialPrice(row.materialId, $value)"><button x-show="row.priceOverridden" class="mt-1 text-[10px] text-blue-600 hover:underline" @click="resetHppMaterialPrice(row.materialId)">Reset ke harga sistem</button></td>
                         <td class="num" x-text="rp2(row.subtotalPerDus)"></td>
                         <td><input class="input input-sm" placeholder="Wajib jika diubah" :value="row.overrideReason" @input="setHppMaterialReason(row.materialId, $event.target.value)"></td>
                       </tr>
@@ -2905,19 +2905,19 @@
                         </td>
                         <td class="num align-middle">
                           <template x-if="row.component === 'penyusutan'">
-                            <input type="number" min="0" class="input input-sm w-36 text-right" x-model.number="hppForm.depreciationTotal">
+                            <input type="text" inputmode="numeric" class="input input-sm w-36 text-right" x-money="hppForm.depreciationTotal">
                           </template>
                           <template x-if="row.component === 'air'">
-                            <input type="number" min="0" step="0.01" class="input input-sm w-36 text-right" x-model.number="hppForm.airPerDus">
+                            <input type="text" inputmode="decimal" class="input input-sm w-36 text-right" x-money.decimal="hppForm.airPerDus">
                           </template>
                           <template x-if="row.component === 'overhead'">
-                            <input type="number" min="0" step="0.01" class="input input-sm w-36 text-right" x-model.number="hppForm.overheadPerDus">
+                            <input type="text" inputmode="decimal" class="input input-sm w-36 text-right" x-money.decimal="hppForm.overheadPerDus">
                           </template>
                           <template x-if="!['penyusutan','air','overhead'].includes(row.component) && hppCostValueReadonly(row.component)">
                             <div class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(row.value)"></div>
                           </template>
                           <template x-if="!['penyusutan','air','overhead'].includes(row.component) && !hppCostValueReadonly(row.component)">
-                            <input type="number" min="0" class="input input-sm w-36 text-right" x-model.number="hppForm.monthlyCosts[row.component]">
+                            <input type="text" inputmode="numeric" class="input input-sm w-36 text-right" x-money="hppForm.monthlyCosts[row.component]">
                           </template>
                         </td>
                         <td class="align-middle text-[11px] text-slate-500 max-w-[300px] whitespace-normal leading-snug" x-text="row.formula"></td>
@@ -2927,7 +2927,7 @@
                     <tr class="bg-amber-50">
                       <td><div class="font-semibold text-sm">Penyesuaian Manual</div><div class="text-[10px] text-slate-400">Opsional, boleh negatif</div></td>
                       <td><span class="badge badge-slate">Manual</span></td>
-                      <td class="num"><input type="number" step="0.01" class="input input-sm w-36 text-right" x-model.number="hppForm.adjustmentPerUnit"></td>
+                      <td class="num"><input type="text" inputmode="decimal" class="input input-sm w-36 text-right" x-money.decimal.negative="hppForm.adjustmentPerUnit"></td>
                       <td class="text-[11px] text-slate-500">Ditambahkan langsung ke HPP per Krt.</td>
                       <td class="num font-semibold" x-text="rp2(hppAdjustmentPerUnit)"></td>
                     </tr>
@@ -3045,21 +3045,21 @@
                 <table class="data-table">
                   <thead><tr><th>Komponen</th><th>Sumber</th><th class="num">Nilai</th></tr></thead>
                   <tbody>
-                    <tr><td>Gaji</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('gaji')"></span></td><td class="num"><input type="number" min="0" class="input input-sm w-44 text-right" x-model.number="hppBulananForm.pool.gaji"></td></tr>
-                    <tr><td>Uang Makan</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('uang_makan')"></span></td><td class="num"><input type="number" min="0" class="input input-sm w-44 text-right" x-model.number="hppBulananForm.pool.uang_makan"></td></tr>
-                    <tr><td>BPJS</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('bpjs')"></span></td><td class="num"><input type="number" min="0" class="input input-sm w-44 text-right" x-model.number="hppBulananForm.pool.bpjs"></td></tr>
-                    <tr><td>Air</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('air', true)"></span></td><td class="num"><input type="number" min="0" class="input input-sm w-44 text-right" x-model.number="hppBulananForm.pool.air"></td></tr>
-                    <tr><td>Listrik</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('listrik', true)"></span></td><td class="num"><input type="number" min="0" class="input input-sm w-44 text-right" x-model.number="hppBulananForm.pool.listrik"></td></tr>
-                    <tr><td>Overhead</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('overhead', true)"></span></td><td class="num"><input type="number" min="0" class="input input-sm w-44 text-right" x-model.number="hppBulananForm.pool.overhead"></td></tr>
+                    <tr><td>Gaji</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('gaji')"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.gaji"></td></tr>
+                    <tr><td>Uang Makan</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('uang_makan')"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.uang_makan"></td></tr>
+                    <tr><td>BPJS</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('bpjs')"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.bpjs"></td></tr>
+                    <tr><td>Air</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('air', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.air"></td></tr>
+                    <tr><td>Listrik</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('listrik', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.listrik"></td></tr>
+                    <tr><td>Overhead</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('overhead', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.overhead"></td></tr>
                     <tr>
                       <td>Bonusan</td>
                       <td><div class="seg"><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'total' }" @click="setHppBulananBonusMode('total')">Total</button><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'detail' }" @click="setHppBulananBonusMode('detail')">Rincian</button></div></td>
-                      <td class="num"><input x-show="hppBulananForm.bonusMode === 'total'" type="number" min="0" class="input input-sm w-44 text-right" x-model.number="hppBulananForm.bonusTotal"><span x-show="hppBulananForm.bonusMode === 'detail'" class="font-semibold" x-text="rp(hppBulananBonusTotal)"></span></td>
+                      <td class="num"><input x-show="hppBulananForm.bonusMode === 'total'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.bonusTotal"><span x-show="hppBulananForm.bonusMode === 'detail'" class="font-semibold" x-text="rp(hppBulananBonusTotal)"></span></td>
                     </tr>
                     <tr>
                       <td>Reject</td>
                       <td><div class="seg"><button class="seg-btn" :class="{ 'active': hppBulananForm.rejectMode === 'total' }" @click="setHppBulananRejectMode('total')">Total</button><button class="seg-btn" :class="{ 'active': hppBulananForm.rejectMode === 'detail' }" @click="setHppBulananRejectMode('detail')">Rincian</button></div></td>
-                      <td class="num"><input x-show="hppBulananForm.rejectMode === 'total'" type="number" min="0" class="input input-sm w-44 text-right" x-model.number="hppBulananForm.rejectTotal"><span x-show="hppBulananForm.rejectMode === 'detail'" class="font-semibold" x-text="rp(hppBulananRejectTotal)"></span></td>
+                      <td class="num"><input x-show="hppBulananForm.rejectMode === 'total'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.rejectTotal"><span x-show="hppBulananForm.rejectMode === 'detail'" class="font-semibold" x-text="rp(hppBulananRejectTotal)"></span></td>
                     </tr>
                   </tbody>
                 </table>
@@ -3072,7 +3072,7 @@
                     <tr>
                       <td><select class="select input-sm w-52" x-model="row.productId"><option value="">Pilih produk</option><template x-for="p in products.filter(p => p.status)" :key="p.id"><option :value="p.id" x-text="p.name"></option></template></select></td>
                       <td class="num"><input type="number" min="0" class="input input-sm w-28 text-right" x-model.number="row.qtyDus"></td>
-                      <td class="num"><input type="number" min="0" class="input input-sm w-36 text-right" :value="hppBulananBonusRowValue(row)" @input="row.valuePerDus = Math.max(0, Number($event.target.value) || 0); row.valueSource = 'manual'"></td>
+                      <td class="num"><input type="text" inputmode="decimal" class="input input-sm w-36 text-right" x-money.decimal="hppBulananBonusRowValue(row)" x-money-set="row.valuePerDus = $value; row.valueSource = 'manual'"></td>
                       <td class="num font-semibold" x-text="rp((Number(row.qtyDus) || 0) * hppBulananBonusRowValue(row))"></td>
                       <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removeHppBulananBonusRow(index)"><svg class="icon icon-sm"><use href="#i-trash"></use></svg></button></td>
                     </tr>
@@ -3089,7 +3089,7 @@
                     <tr>
                       <td><select class="select input-sm w-52" x-model="row.materialId" @change="onHppBulananRejectMaterial(row)"><option value="">Pilih barang</option><template x-for="m in materials.filter(m => m.status)" :key="m.id"><option :value="m.id" x-text="m.name"></option></template></select></td>
                       <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="row.qty"></td>
-                      <td class="num"><input type="number" min="0" class="input input-sm w-32 text-right" x-model.number="row.price"></td>
+                      <td class="num"><input type="text" inputmode="decimal" class="input input-sm w-32 text-right" x-money.decimal="row.price"></td>
                       <td class="num font-semibold" x-text="rp((Number(row.qty) || 0) * (Number(row.price) || 0))"></td>
                       <td><input class="input input-sm" x-model="row.note" placeholder="Opsional"></td>
                       <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removeHppBulananRejectRow(index)"><svg class="icon icon-sm"><use href="#i-trash"></use></svg></button></td>
@@ -3128,7 +3128,7 @@
                             <tr>
                               <td><div class="font-semibold" x-text="materialName(mat.materialId)"></div><span class="sub" x-text="material(mat.materialId).code"></span></td>
                               <td class="num" x-text="fmt2(mat.pcsPerDus)"></td>
-                              <td class="num"><input type="number" min="0" class="input input-sm w-32 text-right" :value="mat.price" @input="mat.price = Math.max(0, Number($event.target.value) || 0); mat.priceSource = 'manual'"><span class="badge ml-1" :class="mat.priceSource === 'manual' ? 'badge-yellow' : 'badge-slate'" x-text="mat.priceSource === 'manual' ? 'Manual' : 'Rata-rata'"></span></td>
+                              <td class="num"><input type="text" inputmode="decimal" class="input input-sm w-32 text-right" x-money.decimal="mat.price" x-money-set="mat.price = $value; mat.priceSource = 'manual'"><span class="badge ml-1" :class="mat.priceSource === 'manual' ? 'badge-yellow' : 'badge-slate'" x-text="mat.priceSource === 'manual' ? 'Manual' : 'Rata-rata'"></span></td>
                               <td class="num font-semibold" x-text="rp2((Number(mat.pcsPerDus) || 0) * (Number(mat.price) || 0))"></td>
                               <td><input class="input input-sm" x-model="mat.note" placeholder="Wajib jika harga diubah"></td>
                             </tr>
@@ -3306,8 +3306,8 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
               <div><label class="label">Jenis Kontrak</label><select class="select" x-model="employeeForm.contractType"><option>Tetap</option><option>Kontrak</option><option>Harian</option></select></div>
-              <div><label class="label">Gaji Pokok</label><input type="number" min="0" class="input text-right" x-model.number="employeeForm.basicSalary"></div>
-              <div><label class="label">Uang Makan / Hari</label><input type="number" min="0" class="input text-right" x-model.number="employeeForm.mealPerDay"></div>
+              <div><label class="label">Gaji Pokok</label><input type="text" inputmode="numeric" class="input text-right" x-money="employeeForm.basicSalary"></div>
+              <div><label class="label">Uang Makan / Hari</label><input type="text" inputmode="numeric" class="input text-right" x-money="employeeForm.mealPerDay"></div>
               <div><label class="label">Status</label><div class="flex gap-4 text-sm pt-2"><label class="flex items-center gap-2"><input type="radio" class="radio" :value="true" x-model="employeeForm.status"> Aktif</label><label class="flex items-center gap-2"><input type="radio" class="radio" :value="false" x-model="employeeForm.status"> Nonaktif</label></div></div>
             </div>
             <div x-show="employeeForm.status === false"><label class="label">Tanggal Resign</label><input type="date" class="input" x-model="employeeForm.resignDate"></div>
@@ -3498,7 +3498,7 @@
               <div x-text="attendanceNoteDays + ' hari × (' + rp(attendanceNoteDailyRate) + ' × 50%) = ' + rp(attendanceNoteDeductionPreview)"></div>
               <div class="text-blue-600 mt-1">Mengurangi setengah gaji harian dan setengah uang makan per hari.</div>
             </div>
-            <div x-show="attendanceNoteForm.deductionType === 'manual'"><label class="label">Nominal Potongan Manual</label><div class="input-group"><input type="number" min="0" class="input text-right" x-model.number="attendanceNoteForm.deductionAmount"><span class="addon">Rp</span></div><div class="text-[10px] text-slate-400 mt-1">Berlaku total untuk seluruh rentang tanggal.</div></div>
+            <div x-show="attendanceNoteForm.deductionType === 'manual'"><label class="label">Nominal Potongan Manual</label><div class="input-group"><input type="text" inputmode="numeric" class="input text-right" x-money="attendanceNoteForm.deductionAmount"><span class="addon">Rp</span></div><div class="text-[10px] text-slate-400 mt-1">Berlaku total untuk seluruh rentang tanggal.</div></div>
             <div x-show="attendanceNoteForm.deductionType === 'none'" class="text-[11px] text-slate-500">Tidak ada potongan gaji untuk perizinan ini.</div>
             <div><label class="label">Catatan</label><textarea class="textarea" x-model="attendanceNoteForm.note" placeholder="Opsional"></textarea></div>
             <div class="rounded-xl border border-slate-200 p-3">
@@ -3525,7 +3525,7 @@
               <div x-text="overtimeDays + ' hari × ' + rp(overtimeDailyRate) + ' = ' + rp(overtimePreviewAmount)"></div>
               <div class="text-blue-600 mt-1">Nominal disimpan sebagai snapshot saat lembur dibuat.</div>
             </div>
-            <div x-show="overtimeForm.overtimeType === 'custom'"><label class="label">Nominal Lembur</label><div class="input-group"><input type="number" min="0" class="input text-right" x-model.number="overtimeForm.overtimeAmount"><span class="addon">Rp</span></div></div>
+            <div x-show="overtimeForm.overtimeType === 'custom'"><label class="label">Nominal Lembur</label><div class="input-group"><input type="text" inputmode="numeric" class="input text-right" x-money="overtimeForm.overtimeAmount"><span class="addon">Rp</span></div></div>
             <div><label class="label">Catatan</label><textarea class="textarea" x-model="overtimeForm.note" placeholder="Opsional"></textarea></div>
           </div>
           <div class="modal-foot"><button class="btn btn-outline" @click="overtimeModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveOvertimeEntry()">Simpan Lembur</button></div>
@@ -3767,12 +3767,12 @@
                     <td class="num" x-text="rp(payrollRowCalc(row).tunjMakan)"></td>
                     <td class="num"><input type="number" min="0" class="input input-sm w-20 text-right" x-model.number="row.hkLembur" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc) || row.lemburAmountSet" :title="row.lemburAmountSet ? 'Nominal diatur dari menu Lembur' : ''"></td>
                     <td class="num" x-text="rp(payrollRowCalc(row).tunjLembur)"></td>
-                    <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="row.potAbsSakit" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
-                    <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="row.potHutang" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
-                    <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="row.potTelat" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
-                    <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="row.potBpjsKet" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
+                    <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.potAbsSakit" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
+                    <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.potHutang" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
+                    <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.potTelat" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
+                    <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.potBpjsKet" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
                     <td class="num" x-text="rp(row.potPerizinan || 0)"></td>
-                    <td class="num"><input type="number" class="input input-sm w-24 text-right" x-model.number="row.penyesuaian" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
+                    <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.penyesuaian" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
                     <td class="num font-bold" x-text="rp(payrollRowCalc(row).totalDiterima)"></td>
                     <td><input class="input input-sm w-48" x-model="row.note" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)" placeholder="Opsional"></td>
                   </tr>
@@ -3794,7 +3794,7 @@
         <div class="modal-panel modal-md">
           <div class="modal-head"><div><div class="modal-title">Pengaturan Payroll</div><div class="modal-desc">HK standar, uang makan, dan koneksi HPP.</div></div><button class="icon-btn" @click="payrollSettingsOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
           <div class="modal-body space-y-4" x-show="payrollSettingsForm">
-            <div class="grid grid-cols-2 gap-3"><div><label class="label">HK Standar</label><input type="number" min="1" class="input" x-model.number="payrollSettingsForm.hkStandar"></div><div><label class="label">Uang Makan Default</label><input type="number" min="0" class="input text-right" x-model.number="payrollSettingsForm.mealDefault"></div></div>
+            <div class="grid grid-cols-2 gap-3"><div><label class="label">HK Standar</label><input type="number" min="1" class="input" x-model.number="payrollSettingsForm.hkStandar"></div><div><label class="label">Uang Makan Default</label><input type="text" inputmode="numeric" class="input text-right" x-money="payrollSettingsForm.mealDefault"></div></div>
             <div><label class="label">Kelompok Masuk HPP</label><div class="flex flex-wrap gap-3 text-sm"><template x-for="group in ['Produksi','Operasional','Manager','Supervisor']" :key="group"><label class="flex items-center gap-2"><input type="checkbox" class="checkbox" :value="group" x-model="payrollSettingsForm.hppGroups"><span x-text="group"></span></label></template></div></div>
             <div><label class="label">Dasar Gaji ke HPP</label><select class="select" x-model="payrollSettingsForm.hppSalaryBasis"><option value="before">Sebelum potongan</option><option value="after">Setelah potongan (total diterima)</option></select></div>
           </div>
@@ -3910,8 +3910,8 @@
                 <tr>
                   <td x-text="index + 1"></td>
                   <td><select class="select input-sm w-full" x-model="line.accountId"><option value="">Pilih akun</option><template x-for="account in journalAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></td>
-                  <td class="num"><input type="number" min="0" class="input input-sm w-32 text-right" x-model.number="line.debit"></td>
-                  <td class="num"><input type="number" min="0" class="input input-sm w-32 text-right" x-model.number="line.credit"></td>
+                  <td class="num"><input type="text" inputmode="decimal" class="input input-sm w-32 text-right" x-money.decimal="line.debit"></td>
+                  <td class="num"><input type="text" inputmode="decimal" class="input input-sm w-32 text-right" x-money.decimal="line.credit"></td>
                   <td><input class="input input-sm" x-model="line.memo" placeholder="Memo (opsional)"></td>
                   <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removeJournalLine(index)" title="Hapus baris"><svg class="icon icon-sm"><use href="#i-trash"></use></svg></button></td>
                 </tr>
@@ -4216,7 +4216,7 @@
                   <td><div class="font-semibold" x-text="materialName(item.materialId)"></div><span class="sub" x-text="material(item.materialId).code + ' • ' + (material(item.materialId).unit || '')"></span></td>
                   <td class="num" x-text="fmt(receiptPOMaxQty(item.materialId))"></td>
                   <td class="num"><input type="number" min="0" :max="receiptPOMaxQty(item.materialId)" class="input input-sm w-28 text-right" x-model.number="item.qty"></td>
-                  <td class="num"><input type="number" min="0" class="input input-sm w-32 text-right" x-model.number="item.price"></td>
+                  <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-32 text-right" x-money="item.price"></td>
                   <td class="num font-semibold" x-text="rp((Number(item.qty) || 0) * (Number(item.price) || 0))"></td>
                 </tr>
               </template>
@@ -4657,8 +4657,8 @@
                   <td><div class="font-semibold" x-text="customerName(r.customerId)"></div><span class="sub" x-text="customer(r.customerId).address"></span></td>
                   <td x-text="dateShort(r.schedule)"></td>
                   <td class="num" x-text="rp(r.total)"></td>
-                  <td class="num"><input type="number" class="input input-sm w-28 text-right" min="0" :value="collectionPayment(r).cash" @input="setCollectionPayment(r, 'cash', $event.target.value)"></td>
-                  <td class="num"><input type="number" class="input input-sm w-28 text-right" min="0" :value="collectionPayment(r).transfer" @input="setCollectionPayment(r, 'transfer', $event.target.value)"></td>
+                  <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-28 text-right" x-money="collectionPayment(r).cash" x-money-set="setCollectionPayment(r, 'cash', $value)"></td>
+                  <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-28 text-right" x-money="collectionPayment(r).transfer" x-money-set="setCollectionPayment(r, 'transfer', $value)"></td>
                   <td>
                     <select x-show="collectionPayment(r).transfer > 0" class="select input-sm w-44" :value="collectionPayment(r).bankAccountId" @change="setCollectionPaymentAccount(r, $event.target.value)" x-init="$nextTick(() => { $el.value = collectionPayment(r).bankAccountId || defaultBankAccountId; })"><option value="">Pilih bank</option><template x-for="bank in activeBankAccounts" :key="bank.id"><option :value="bank.id" x-text="bank.name"></option></template></select>
                     <span x-show="!(collectionPayment(r).transfer > 0)" class="text-xs text-slate-400">-</span>
@@ -5008,7 +5008,7 @@
             </button>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-3"><div><label class="label">Harga Beli Awal</label><div class="input-group"><input type="number" min="0" class="input" x-model.number="materialForm.purchasePrice"><span class="addon">Rp</span></div><div class="mt-1 text-[10px] leading-snug text-slate-500">Dipakai saat stok kosong atau belum ada penerimaan. Setelah ada penerimaan, harga beli mengikuti rata-rata bergerak.</div><div class="mt-1 text-[10px] text-slate-500" x-show="materialEditId">Harga beli saat ini: <b x-text="rp(materialBuyPrice(materialEditId))"></b></div></div><div><label class="label">Stok</label><input type="number" min="0" class="input" x-model.number="materialForm.stock"></div><div><label class="label">Stok Minimum</label><input type="number" min="0" class="input" x-model.number="materialForm.minStock"></div></div>
+        <div class="grid grid-cols-3 gap-3"><div><label class="label">Harga Beli Awal</label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="materialForm.purchasePrice"><span class="addon">Rp</span></div><div class="mt-1 text-[10px] leading-snug text-slate-500">Dipakai saat stok kosong atau belum ada penerimaan. Setelah ada penerimaan, harga beli mengikuti rata-rata bergerak.</div><div class="mt-1 text-[10px] text-slate-500" x-show="materialEditId">Harga beli saat ini: <b x-text="rp(materialBuyPrice(materialEditId))"></b></div></div><div><label class="label">Stok</label><input type="number" min="0" class="input" x-model.number="materialForm.stock"></div><div><label class="label">Stok Minimum</label><input type="number" min="0" class="input" x-model.number="materialForm.minStock"></div></div>
         <div><label class="label">Keterangan</label><textarea class="textarea" x-model="materialForm.description"></textarea></div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="materialModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveMaterial()">Simpan</button></div>
@@ -5026,7 +5026,7 @@
         <div class="grid grid-cols-2 gap-3"><div><label class="label">Email</label><input type="email" class="input" x-model="supplierForm.email"></div><div><label class="label">Skema Pembayaran Default</label><select class="select" x-model="supplierForm.paymentScheme"><option value="credit">Tempo</option><option value="dp">DP</option><option value="full">Lunas di Awal</option></select></div></div>
         <div class="grid grid-cols-2 gap-3">
           <div x-show="supplierForm.paymentScheme !== 'full'"><label class="label">Termin (hari)</label><input type="number" min="0" class="input" x-model.number="supplierForm.paymentDays"></div>
-          <div x-show="supplierForm.paymentScheme === 'dp'"><label class="label">DP Default (Rp)</label><div class="input-group"><input type="number" min="0" class="input" x-model.number="supplierForm.defaultDpAmount"><span class="addon">Rp</span></div></div>
+          <div x-show="supplierForm.paymentScheme === 'dp'"><label class="label">DP Default (Rp)</label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="supplierForm.defaultDpAmount"><span class="addon">Rp</span></div></div>
           <div x-show="supplierForm.paymentScheme === 'full'" class="col-span-2 text-[11px] text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">PO dari supplier ini akan memakai pembayaran penuh di awal. Nilai tetap bisa diubah saat membuat PO.</div>
         </div>
         <div><label class="label">Alamat</label><textarea class="textarea" x-model="supplierForm.address"></textarea></div>
@@ -5104,7 +5104,7 @@
           <div><label class="label">Kas/Bank <span class="req">*</span></label><select class="select" x-model="financeForm.cashAccountId"><template x-for="account in cashAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
         </div>
         <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">Transaksi ini otomatis membuat jurnal posted: <b x-text="financeTab === 'income' ? 'Dr Kas/Bank / Cr Akun Pendapatan' : 'Dr Akun Beban / Cr Kas/Bank'"></b>.</div>
-        <div><label class="label">Nominal <span class="req">*</span></label><div class="input-group"><input type="number" class="input" x-model.number="financeForm.amount" placeholder="0"><span class="addon">Rp</span></div></div>
+        <div><label class="label">Nominal <span class="req">*</span></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="financeForm.amount" placeholder="0"><span class="addon">Rp</span></div></div>
         <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="financeForm.date"></div>
         <div><label class="label">Bukti Pembayaran</label><input type="file" class="input pt-2" accept="image/*"></div>
         <div><label class="label">Keterangan</label><textarea class="textarea" x-model="financeForm.description"></textarea></div>
@@ -5455,7 +5455,7 @@
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="poPaymentForm.date"></div>
-          <div><label class="label">Nominal <span class="req">*</span></label><div class="input-group"><input type="number" min="1" class="input" x-model.number="poPaymentForm.amount" :disabled="poPaymentScheme(poPaymentPO) === 'full'"><span class="addon">Rp</span></div></div>
+          <div><label class="label">Nominal <span class="req">*</span></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="poPaymentForm.amount" :disabled="poPaymentScheme(poPaymentPO) === 'full'"><span class="addon">Rp</span></div></div>
         </div>
         <div><label class="label">Kas/Bank <span class="req">*</span></label><select class="select" x-model="poPaymentForm.cashAccountId"><template x-for="account in cashAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
         <div><label class="label">Keterangan</label><input class="input" x-model="poPaymentForm.note" placeholder="Catatan pembayaran DP"></div>
@@ -5481,7 +5481,7 @@
         <div x-show="poCancelRefund" class="space-y-3">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div><label class="label">Tanggal Refund</label><input type="date" class="input" x-model="poCancelForm.date"></div>
-            <div><label class="label">Nominal Refund</label><div class="input-group"><input type="number" min="0" :max="poAdvanceRemaining(poCancelPO)" class="input" x-model.number="poCancelForm.amount"><span class="addon">Rp</span></div></div>
+            <div><label class="label">Nominal Refund</label><div class="input-group"><input type="text" inputmode="numeric" :max="poAdvanceRemaining(poCancelPO)" class="input" x-money="poCancelForm.amount"><span class="addon">Rp</span></div></div>
           </div>
           <div><label class="label">Kas/Bank Penerima</label><select class="select" x-model="poCancelForm.cashAccountId"><template x-for="account in cashAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
           <div><label class="label">Keterangan</label><input class="input" x-model="poCancelForm.note" placeholder="Catatan refund"></div>
@@ -5565,7 +5565,7 @@
                   <td><div class="font-semibold" x-text="materialName(row.materialId)"></div><span class="sub" x-text="(materials.find(m => m.id === row.materialId) || {}).code || ''"></span></td>
                   <td class="num" x-text="fmt(row.qty)"></td>
                   <td class="num text-slate-500" x-text="rp(row.oldPrice)"></td>
-                  <td class="num"><input type="number" min="0" class="input input-sm w-32 text-right" x-model.number="row.price"></td>
+                  <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-32 text-right" x-money="row.price"></td>
                   <td class="num font-semibold" x-text="rp((Number(row.qty) || 0) * (Number(row.price) || 0))"></td>
                 </tr>
               </template>
@@ -5695,7 +5695,7 @@
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="payablePaymentForm.date"></div>
-          <div><label class="label">Nominal <span class="req">*</span></label><div class="input-group"><input type="number" min="1" class="input" x-model.number="payablePaymentForm.amount" placeholder="0"><span class="addon">Rp</span></div></div>
+          <div><label class="label">Nominal <span class="req">*</span></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="payablePaymentForm.amount" placeholder="0"><span class="addon">Rp</span></div></div>
         </div>
         <div><label class="label">Kas/Bank <span class="req">*</span></label><select class="select" x-model="payablePaymentForm.cashAccountId"><template x-for="account in cashAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
         <div><label class="label">Keterangan</label><input class="input" x-model="payablePaymentForm.note" placeholder="Catatan pembayaran"></div>
@@ -5979,7 +5979,7 @@
       <div class="modal-body space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="bankTransferForm.date"></div>
-          <div><label class="label">Nominal <span class="req">*</span></label><input type="number" min="1" class="input text-right" x-model.number="bankTransferForm.amount"></div>
+          <div><label class="label">Nominal <span class="req">*</span></label><input type="text" inputmode="numeric" class="input text-right" x-money="bankTransferForm.amount"></div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div><label class="label">Dari Rekening <span class="req">*</span></label><select class="select" x-model="bankTransferForm.fromId"><template x-for="account in bankTransferAccounts" :key="account.id"><option :value="account.id" x-text="account.name + ' — ' + rp(accountBalance(account.id))"></option></template></select></div>
@@ -6032,6 +6032,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/app.js?v=20261127f"></script>
+<script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>
 </html>
