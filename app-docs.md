@@ -92,9 +92,11 @@ Purchase Request (L2):
 - Hanya memilih Master Barang, tidak bisa memilih produk jadi.
 - **Satu PR dapat menghasilkan beberapa PO**, karena item PR bisa berasal dari supplier berbeda. Setiap PO tetap hanya untuk satu supplier.
 - Tidak membuat jurnal, utang, atau perubahan stok.
-- Approve/reject hanya oleh role **Manager**.
-- Jika pembuat PR adalah Manager, Submit—termasuk langsung dari halaman Buat PR—langsung menjadi `approved` (auto approve) karena hanya ada satu Manager.
-- Admin dan Developer tidak dapat approve PR.
+- Approve/reject oleh **Admin atau Manager**.
+- Jika pembuat PR adalah **Admin**, Submit langsung menjadi `approved` (auto approve Admin).
+- Jika pembuat PR adalah **Manager**, Submit langsung menjadi `approved` (auto approve Manager).
+- Admin juga dapat menyetujui/menolak PR buatan orang lain, tetapi tidak dapat menyetujui PR miliknya sendiri karena sudah otomatis.
+- Developer tidak dapat approve PR.
 - PR ikut terhapus saat **Hapus Transaksi**; master tetap.
 
 Purchase Order (L3):
@@ -121,6 +123,7 @@ Purchase Order (L3):
   - **DP** — DP dalam nominal rupiah dibayar sebelum penerimaan dan dicatat sebagai **Uang Muka Pembelian**.
   - **Lunas di Awal** — 100% total PO dibayar sebelum penerimaan.
 - DP dan Lunas di Awal hanya dapat dibayar setelah PO disetujui dan sebelum ada penerimaan.
+- **Tandai Terkirim** dan **Terima Barang** hanya tersedia setelah PO disetujui. Untuk skema DP/Lunas di Awal, keduanya baru muncul setelah pembayaran awal lunas. Skema Tempo tidak menunggu pembayaran.
 - Setiap pembayaran awal membuat dokumen `DP/YYYY/MM/0001` dan jurnal `Dr Uang Muka Pembelian / Cr Kas/Bank`.
 - Saat penerimaan, uang muka dipotongkan ke utang:
   - `Dr Persediaan / Biaya Tambahan`
@@ -246,7 +249,7 @@ Aturan utama:
 - Hasil produksi diambil dari dokumen Produksi posted, bukan diketik.
 - HPP per Krt = bahan baku per Krt + biaya produksi per Krt + penyesuaian manual per Krt.
 - Bahan selalu memakai qty aktual dari PRD (tanpa mode Standar).
-- Harga bahan memakai rata-rata bergerak per tanggal produksi, bisa dioverride dengan alasan. Jika belum ada pergerakan sebelum tanggal produksi, dipakai harga beli awal Master Barang.
+- Harga bahan memakai rata-rata bergerak per tanggal produksi dan **tidak dapat diedit** di form HPP Harian.
 - Biaya produksi diisi langsung pada form **HPP Harian** (tab Biaya Bulanan sudah dihapus).
 - Setiap form memiliki **Periode Biaya**; nilai komponen disimpan juga ke pool biaya bulanan periode tersebut agar HPP Bulanan per produk tetap berjalan.
 - Sumber **Gaji Produksi, Uang Makan Produksi, dan BPJS Produksi** dapat **Payroll** atau **Manual** per dokumen HPP.
@@ -260,9 +263,13 @@ Aturan utama:
   - tetap dapat disimpan sebagai draft maupun final.
 - Default form baru: Payroll jika ada payroll Posted, selain itu Manual.
 - **Penyesuaian HPP / Krt** adalah nominal opsional, boleh positif atau negatif, dan langsung menambah/mengurangi HPP akhir.
-- Nilai reject produksi ditampilkan sebagai bagian biaya bahan; HPP Bulanan dapat mengambil reject produksi lewat tombol **Sinkron dari Produksi**.
-- **Listrik Produksi** hanya bersumber dari Manual atau Jurnal. Jurnal mengambil total debit jurnal posted ke akun `5-1600 Beban Listrik Produksi`; akun `5-1610 Beban Listrik Kantor` tidak masuk HPP.
-- **Air** dan **Overhead** diisi manual **per Krt**, **Penyusutan** diisi manual sebagai total per dokumen. Nilai Air/Overhead harian tidak menimpa pool HPP Bulanan.
+- Nilai reject produksi ditampilkan sebagai bagian biaya bahan; HPP Bulanan mengambil **Rincian Reject otomatis dan read-only** dari selisih bahan baku periode produksi.
+- **Listrik Produksi** memakai dropdown dari **Pengeluaran Lainnya**:
+  - **Listrik Produksi** (`5-1600`),
+  - **Listrik Operasional** (`5-1610`),
+  - **Semua Listrik** (gabungan keduanya).
+  Nominal tiap pilihan ditampilkan dari total transaksi pada periode biaya dan nilainya read-only.
+- **Air** diisi manual per Krt. **Overhead** dapat manual per Krt atau diambil dari **Pemakaian Alat** kategori `Operasional Produksi` pada periode biaya. **Penyusutan** diisi manual sebagai total per dokumen.
 - Biaya produksi per Krt = `(nilai bulanan ÷ hari kerja ÷ hasil produksi) × alokasi%`.
 - Penyusutan per Krt = `nilai penyusutan ÷ hasil produksi × alokasi%`.
 - **Pembulatan** dapat dipilih di Pengaturan:
@@ -273,6 +280,7 @@ Aturan utama:
 - **Isi Data Dummy** memakai pool biaya produksi September 2026 persis dari `LAPORAN DANA SEPTEMBER 2026.xlsx` (gaji, uang makan, BPJS, bonusan, reject, air, listrik, overhead), lalu Oktober 100% dan November 103%.
 - **Isi Data Dummy** menambahkan pelanggan **Toko Bintang Jaya** dengan satu order belum lunas sebagai contoh alert tagihan.
 - **Isi Data Dummy** juga menyiapkan stok bahan baku Abi Mineral 220ml (CUP) minimal untuk **2.000 Krt**: Cup 96.400, LID 96.350, Straw 96.400, Karton Box 2.300, dan Lakban 4.600. Qty pembelian dummy untuk Cup, LID, dan Straw menjadi 130.000 pcs.
+- **Isi Data Dummy** membuat contoh **Pemakaian Alat** (Mesin Filling Oktober, Hand Pallet November) beserta jurnal dan pengurangan stok, serta transaksi **Pengeluaran Lainnya** untuk Beban Listrik Produksi/Operasional Oktober–November agar dropdown listrik HPP terisi.
 - **Harga awal bahan Abi Mineral 220ml (CUP)** mengikuti sheet client: CUP 132, LID 39, STRAW 15, BOX 3.309, LAKBAN 31. **Isi Data Dummy** menyetel ulang harga awal tersebut dan memakai harga yang sama pada PO dummy.
 - **Data dummy HPP** juga membuat:
   - HPP Harian **30 Oktober 2026**: 1.515 Krt, bahan 12.299/Krt, biaya produksi 1.553,76/Krt, HPP **13.852,76/Krt**, status **Selesai**, dan harga modal p1 menjadi **13.853**.
@@ -289,17 +297,35 @@ Aturan utama:
 - Tab HPP: **Harian**, **Bulanan**, **Pengaturan**.
 - **HPP Bulanan per Produk**:
   - Pool = gaji + uang makan + BPJS + bonusan + reject + air + listrik + overhead.
+  - Gaji/Uang Makan/BPJS memakai toggle **Payroll/Manual** dengan checklist departemen, default **Produksi**.
+  - **Rincian Reject** otomatis dan read-only dari selisih bahan baku (pemakaian aktual di atas standar) pada periode produksi.
+  - **Overhead** dapat manual atau diambil dari Pemakaian Alat kategori `Operasional Produksi` pada bulan produksi.
   - Tarif per dus = pool ÷ total dus seluruh produk.
-  - HPP per dus = bahan baku per dus + tarif per dus.
+  - HPP per dus = bahan baku per dus + tarif per dus + **penyesuaian per dus**.
   - HPP per pcs = HPP per dus ÷ pcs per dus produk.
   - COGS bulan = Σ HPP per dus × dus produk.
   - Opsi memasukkan bonusan ke pool dan membulatkan tarif.
-  - Bonusan dan reject bisa input total atau rincian.
-  - Qty dus default dari produksi posted; manual wajib alasan.
-  - Harga bahan default rata-rata akhir periode; override wajib catatan.
+  - Bonusan bisa input total atau rincian.
+  - Qty dus dan harga bahan **read-only**: qty dari produksi posted, harga dari rata-rata bergerak.
+  - **Penyesuaian** diisi per dus (boleh negatif) dan langsung menambah/mengurangi HPP akhir.
   - Self-test September 2026: tarif **1.966**, HPP **13.929 / 30.289 / 29.438**, COGS **548.340.391**.
 
-### 2.7 L4 — Penerimaan Barang
+### 2.6.4 Pemakaian Alat
+
+Menu: **Logistik → Pemakaian Alat**.
+Permission: `Stock`.
+
+- Hanya barang dengan jenis **Alat** (`itemType = tool`) yang dapat dipilih.
+- Input: tanggal, alat, gudang, qty pemakaian, kategori (`Operasional Produksi` / `Operasional Umum`), dan keterangan.
+- Harga satuan memakai rata-rata stok alat dan read-only.
+- Saat disimpan:
+  - stok dan nilai stok alat berkurang,
+  - dibuat stock movement dan riwayat stok bertipe `tool-usage`,
+  - jurnal otomatis: **Dr Beban Overhead Produksi (`5-1800`)** atau **Dr Beban Operasional (`5-1100`)**, **Cr Peralatan (`1-1600`)**.
+- Edit/hapus mengembalikan stok, membatalkan jurnal lama, lalu membuat jurnal baru bila diedit.
+- Total kategori `Operasional Produksi` menjadi sumber **Overhead** di HPP Harian dan HPP Bulanan.
+
+
 
 - Penerimaan dibuat dari PO `approved`, `sent`, atau `partially_received`.
 - Satu penerimaan memiliki satu gudang; qty tidak boleh melebihi sisa PO.
@@ -579,6 +605,7 @@ Setiap label grup dapat diklik untuk **expand/collapse**. Chevron berputar saat 
 | Return | `/dashboard/order/retur` | `Order Admin` |
 | Stock Produk | `/dashboard/inventory/stock-product` | `Stock` |
 | Stock Barang | `/dashboard/inventory/stock-material` | `Stock` |
+| Pemakaian Alat | `/dashboard/inventory/tool-spendings` | `Stock` |
 | Buat Produksi | `/dashboard/inventory/stock-product/production-create` | `Stock` |
 | Stock Aktif | `/dashboard/inventory/stock` | `Stock` |
 | Riwayat Stock | `/dashboard/inventory/history` | `Stock` |
@@ -685,6 +712,9 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 10. Pelanggan dengan piutang aktif mendapat peringatan sebelum kamera. Jika tetap order, status menjadi **Belum disetujui**.
 11. Admin mengonfirmasi order yang sudah disetujui → status `already`, `due_date` diisi +2 minggu.
 12. Invoice dapat dicetak (single atau multiple).
+13. Langkah **foto order** hanya untuk role **Sales**; role lain langsung masuk halaman Buat Order.
+14. Template invoice dan surat jalan **tanpa logo** agar aman dicetak di printer dot matrix.
+15. Bulk action Order memiliki **Cetak + Konfirmasi**: membuka preview invoice dengan tombol Konfirmasi dan validasi order mana yang bisa dikonfirmasi.
 
 ### 7.2 Surat Jalan / Delivery
 
@@ -693,7 +723,8 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 3. Sistem mengurangi stok gudang sesuai `qty_sent`.
 4. Order berubah menjadi `shipping`.
 5. Halaman invoice delivery dapat dicetak.
-6. Saat pengiriman selesai, admin membuka halaman konfirmasi:
+6. Di halaman **Detail Surat Jalan**, tombol **Konfirmasi** tersedia di kanan **Cetak Invoice** selama surat jalan belum dikonfirmasi; tombol membuka halaman konfirmasi pengiriman.
+7. Saat pengiriman selesai, admin membuka halaman konfirmasi:
    - Input tunai, transfer, dan sisa piutang per order.
    - Tunai otomatis masuk akun **Kas**.
    - Transfer memilih **akun bank tujuan per order**.
@@ -704,6 +735,9 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 ### 7.3 Piutang → Penagihan → Pembayaran
 
 1. Piutang aktif berasal dari delivery yang memiliki sisa bayar.
+2. Filter piutang aktif: search, **Jadwal/Semua**, tanggal (default hari ini saat Jadwal), pelanggan, dan sales.
+   - Jadwal mengikuti hari pelanggan + pekan **Genap/Ganjil** dari tanggal: 1–7, 15–21, 29+ = Ganjil; 8–14, 22–28 = Genap.
+   - Total piutang dihitung dari hasil filter dan ditampilkan rata kanan di ujung toolbar.
 2. Admin membuat **surat jalan penagihan** dari piutang aktif milik satu sales.
 3. Pada halaman konfirmasi, isi tunai/transfer per baris. Tunai otomatis ke **Kas**; transfer memilih **akun bank**.
 4. Sistem membuat `DebtPayment`, menambah total bayar, mengurangi sisa piutang, dan membuat jurnal Dr Kas/Bank, Cr Piutang.
@@ -733,7 +767,7 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 
 1. **Stock Produk → Stock Aktif**: daftar produk + total stok dari semua gudang.
 2. **Produksi**: membuat produk jadi dari bahan baku berdasarkan resep; standar dapat disesuaikan dengan pemakaian aktual.
-3. **Riwayat**: pergerakan stock masuk, produksi, koreksi produksi; nomor PRD dapat diklik menuju detail.
+3. **Riwayat**: pergerakan stock masuk, produksi, koreksi produksi, dan pemakaian alat; satu dokumen produksi ditampilkan sebagai **satu baris** dengan kolom ID, Tanggal, Gudang, Bahan baku, Jumlah produksi, Keterangan, Input by, dan Action. Nomor PRD dapat diklik menuju detail.
 4. **Opname**: penyesuaian stok per produk/gudang; qty positif menambah, negatif mengurangi.
 5. **Stock Barang → Stock Aktif**: qty dan nilai **Bahan Baku dan Alat** per gudang, dengan kolom dan filter **Jenis**.
 6. **Stock Barang → Riwayat**: pergerakan bahan baku dan alat dari penerimaan, return, produksi, dan opname.
@@ -741,11 +775,13 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 8. **Master Barang**: field **Jenis Barang** (Bahan Baku / Alat), status aktif/nonaktif; barang yang dipakai resep tidak dapat dihapus.
    - **Alat** tidak muncul di resep/produksi/HPP.
    - Pembelian alat lewat PO/Penerimaan dan masuk akun **Peralatan**.
-9. **Master Gudang**: kode otomatis `ST-0001`.
-10. **Stock Barang → Selisih**: analisis pemakaian bahan baku per tanggal, produk, bahan, dan gudang.
+   - Pemakaian alat dicatat terpisah di menu **Logistik → Pemakaian Alat** dan menjadi Overhead HPP.
+9. **Pemakaian Alat**: input pemakaian alat, mengurangi stok, membuat jurnal beban overhead, dan menjadi sumber Overhead HPP.
+10. **Master Gudang**: kode otomatis `ST-0001`.
+11. **Stock Barang → Selisih**: analisis pemakaian bahan baku per tanggal, produk, bahan, dan gudang.
     - Selisih = qty aktual dipakai − qty standar resep.
     - Positif berarti lebih pakai, negatif berarti hemat.
-    - Ringkasan per bahan dan detail per dokumen produksi.
+    - Dua sub-tab: **Ringkasan per Bahan** dan **Semua Bahan**.
     - Filter checklist produk, filter bahan, gudang, pencarian, serta opsi menampilkan hanya selisih.
     - Produksi skenario demo dikecualikan secara default.
 
@@ -786,14 +822,14 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Filter pegawai, periode, dan search.
 5. **Payroll**:
    - Halaman utama berupa daftar payroll: No. Payroll, Tanggal Terbit, Periode, Jumlah Pegawai, Total Diterima, Status, Input by, dan Action.
-   - Tombol **Buat Payroll** membuka form periode payroll + periode absensi, lalu membuat **Draft**.
+   - Tombol **Buat Payroll** membuka **modal** di halaman Payroll berisi periode payroll + periode absensi, lalu membuat **Draft**.
    - Status: `draft → submitted → posted` (+ `rejected` / `direvisi`).
    - Draft dan Ditolak dapat diedit, diajukan, atau dihapus. Belum disetujui dan Diposting terkunci.
-   - Submit memerlukan persetujuan **Manager**. Jika pembuat adalah Manager, Submit langsung Diposting (auto approve).
+   - Submit payroll buatan **Manager** langsung Diposting (auto approve sesuai keputusan bisnis). Payroll buatan role lain berstatus Belum disetujui sampai disetujui Manager.
    - Modal **Ajukan Payroll** menampilkan ringkasan per kelompok sebagai preview validasi; setelah submit otomatis kembali ke daftar Payroll.
    - Manager dapat menolak dengan alasan; payroll Ditolak dapat diperbaiki dan diajukan lagi.
    - Revisi payroll Diposting membuat versi Draft baru; versi lama menjadi Direvisi.
-   - Periode payroll dan periode absensi terpisah (default absensi bulan sebelumnya).
+   - Saat modal pertama dibuka, **periode absensi = periode payroll**. Setelah itu keduanya independen; mengubah salah satu tidak mengubah yang lain.
    - HK, hari telat, hari makan, dan HK lembur terisi dari rekap absensi.
    - Rumus: gaji/hari = gaji pokok ÷ HK standar; gaji sesuai HK = gaji/hari × HK; tunjangan makan = uang makan × hari makan.
    - **Pot. Perizinan** dihitung dari potongan manual perizinan dan mengurangi total diterima.

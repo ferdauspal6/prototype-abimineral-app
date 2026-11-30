@@ -845,6 +845,17 @@
       "previewH": 900
     },
     {
+      "id": "tool-spendings",
+      "name": "Pemakaian Alat",
+      "src": "index.html?canvas=tool-spendings",
+      "group": "logistik",
+      "virtual": true,
+      "w": 1440,
+      "preview": "canvas/previews/tool-spendings.jpg",
+      "previewW": 1440,
+      "previewH": 900
+    },
+    {
       "id": "suppliers",
       "name": "Supplier",
       "src": "index.html?canvas=suppliers",
@@ -1630,6 +1641,17 @@
       "virtual": true,
       "w": 1440,
       "preview": "canvas/previews/payroll.jpg",
+      "previewW": 1440,
+      "previewH": 900
+    },
+    {
+      "id": "payroll-create",
+      "name": "Payroll — Buat",
+      "src": "index.html?canvas=payroll-create",
+      "group": "hr",
+      "virtual": true,
+      "w": 1440,
+      "preview": "canvas/previews/payroll-create.jpg",
       "previewW": 1440,
       "previewH": 900
     }

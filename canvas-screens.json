@@ -1129,5 +1129,22 @@
     "group": "auth",
     "groupName": "Auth",
     "page": "login"
+  },
+  {
+    "id": "tool-spendings",
+    "name": "Pemakaian Alat",
+    "group": "logistik",
+    "groupName": "Logistik",
+    "page": "tool-spendings"
+  },
+  {
+    "id": "payroll-create",
+    "name": "Payroll — Buat",
+    "group": "hr",
+    "groupName": "HR",
+    "page": "payroll",
+    "state": {
+      "payrollCreateOpen": true
+    }
   }
 ]
