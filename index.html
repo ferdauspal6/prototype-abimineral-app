@@ -836,7 +836,37 @@
         </div>
 
         <div x-show="orderTab === 'history'">
-          <div class="table-wrap">
+          <div class="lg:hidden space-y-2">
+            <template x-for="o in orderHistory" :key="o.id">
+              <div class="card p-3">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <button class="font-semibold text-blue-600 hover:underline" @click="viewInvoice(o.id)" x-text="o.code"></button>
+                    <div class="text-[11px] text-slate-400 mt-0.5" x-text="dateShort(o.schedule || o.date)"></div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-[11px] text-slate-400">Nilai Transaksi</div>
+                    <div class="font-bold text-sm tabular-nums" x-text="rp(o.total)"></div>
+                  </div>
+                </div>
+                <div class="mt-2 text-xs text-slate-600">
+                  <div class="font-medium text-slate-800" x-text="customerName(o.customerId)"></div>
+                  <div class="text-slate-400 mt-0.5" x-text="'Sales: ' + o.sales"></div>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  <span class="badge" :class="paymentMethodBadge(o.paymentMethod)" x-text="paymentMethodLabel(o.paymentMethod)"></span>
+                  <span class="badge" :class="statusBadge(o.status)" x-text="statusLabel(o.status)"></span>
+                  <span class="badge" :class="paymentBadge(o.payment)" x-text="paymentLabel(o.payment)"></span>
+                </div>
+                <div class="flex justify-end gap-2 mt-3">
+                  <button class="btn btn-outline btn-xs" @click="viewInvoice(o.id)">Invoice</button>
+                  <button class="btn btn-primary btn-xs" @click="viewOrder(o.id)">Detail</button>
+                </div>
+              </div>
+            </template>
+            <div x-show="orderHistory.length === 0" class="card p-6 text-center text-xs text-slate-400">Belum ada riwayat order untuk pelanggan ini.</div>
+          </div>
+          <div class="hidden lg:block table-wrap">
             <table class="data-table">
               <thead><tr><th>Jadwal</th><th>Order ID</th><th>Pelanggan</th><th class="num">Nilai Transaksi</th><th>Sales</th><th>Metode</th><th>Status</th><th>Status Bayar</th><th class="actions">Action</th></tr></thead>
               <tbody>
