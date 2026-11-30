@@ -11012,6 +11012,13 @@ function app() {
       return this.products.filter(p => p.status && (!q || (p.name + ' ' + p.code).toLowerCase().includes(q)));
     },
     get orderHistory() { return this.orders.filter(o => o.customerId === this.selectedCustomerId); },
+    orderPaidAmount(order) {
+      const id = typeof order === 'string' ? order : (order && order.id);
+      if (!id) return 0;
+      const receivable = (this.receivables || []).find(row => row.orderId === id);
+      if (!receivable) return 0;
+      return Math.max(0, (Number(receivable.cash) || 0) + (Number(receivable.transfer) || 0));
+    },
     qty(id) { return Number(this.cart[id] || 0); },
     setQty(id, value) {
       const v = Math.max(0, Number(value) || 0);
