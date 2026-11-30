@@ -2445,7 +2445,7 @@ function app() {
     statusLabel(s) {
       return { pending:'Belum diproses', pending_approval:'Belum disetujui', rejected:'Ditolak', processing:'Sedang diproses', already:'Siap dikirim', holding:'Ditahan', shipping:'Dikirim', success:'Selesai', partial:'Selesai sebagian', failed:'Gagal', cancel:'Dibatalkan', return:'Masuk stok', discard:'Dihapus' }[s] || s;
     },
-    paymentBadge(p) { return p === 'paid' || p === 'partial' ? 'badge-green' : 'badge-yellow'; },
+    paymentBadge(p) { return p === 'paid' ? 'badge-green' : p === 'partial' ? 'badge-blue' : 'badge-yellow'; },
     paymentLabel(p) { return p === 'paid' ? 'Lunas' : p === 'partial' ? 'Dibayar sebagian' : 'Belum dibayar'; },
     paymentMethodLabel(method) { return method || '-'; },
     paymentMethodBadge(method) { return { Tunai:'badge-green', Transfer:'badge-blue', Kredit:'badge-yellow' }[method] || 'badge-slate'; },

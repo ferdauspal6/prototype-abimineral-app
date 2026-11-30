@@ -1836,7 +1836,7 @@ Layout: heading "Pengaturan", sidebar kiri (Profil, Kata sandi, Otentikasi 2FA, 
 | Order | `failed` | Gagal | Merah |
 | Order | `cancel` | Dibatalkan | Merah |
 | Payment | `unpaid` | Belum dibayar | Kuning |
-| Payment | `partial` | Dibayar sebagian | Hijau |
+| Payment | `partial` | Dibayar sebagian | Biru |
 | Payment | `paid` | Lunas | Hijau |
 | Delivery | `pending` | Belum diproses | Kuning |
 | Delivery | `processing` | Sedang diproses | Oranye |
