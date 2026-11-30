@@ -709,7 +709,7 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
    - jika sisa 0, Kredit aktif,
    - jika diisi 0, Kredit langsung aktif.
 9. Order dari role Admin masuk status **Belum disetujui** dan menunggu Manager; role lain langsung **Belum diproses**.
-10. Pelanggan dengan piutang aktif mendapat peringatan sebelum kamera. Jika tetap order, status menjadi **Belum disetujui**.
+10. Pelanggan dengan piutang aktif mendapat modal **Tagihan Belum Lunas** saat klik Order. Alert berlaku untuk semua role yang punya akses Order (Sales, Admin, Manager, Supervisor, Developer), termasuk dari card Dashboard “Kunjungan Hari Ini”. Jika memilih **Tetap Order**, Sales lanjut ke kamera sedangkan role lain langsung ke form order; status order menjadi **Belum disetujui**.
 11. Admin mengonfirmasi order yang sudah disetujui → status `already`, `due_date` diisi +2 minggu.
 12. Invoice dapat dicetak (single atau multiple).
 13. Langkah **foto order** hanya untuk role **Sales**; role lain langsung masuk halaman Buat Order.

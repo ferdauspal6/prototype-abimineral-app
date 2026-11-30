@@ -2578,7 +2578,7 @@ function app() {
         case 'deliveries': return [
           { label:'Konfirmasi', icon:'i-check', show:row.status === 'pending', run:() => this.startDeliveryCheck(row, false) },
           { label:'Lihat', icon:'i-eye', run:() => this.startDeliveryCheck(row, true) },
-          { label:'Cetak Invoice', icon:'i-printer', run:() => this.openDeliveryInvoice(row.id) },
+          { label:'Cetak', icon:'i-printer', run:() => this.openDeliveryInvoice(row.id) },
           { label:'Hapus', icon:'i-trash', danger:true, show:row.status !== 'success', run:() => this.deleteDelivery(row) }
         ];
         case 'returns': {
@@ -10987,7 +10987,7 @@ function app() {
     cameraOpen: false,
     cameraCustomer: null,
     openCamera(c) {
-      if (this.role !== 'Sales') { this.startOrder(c); return; }
+      if (!c || !c.id) { this.notify('Pelanggan tidak ditemukan', 'error'); return; }
       this.cameraCustomer = c;
       this.orderForceApproval = false;
       if (this.customerOutstandingTotal(c.id) > 0) {
@@ -10995,6 +10995,7 @@ function app() {
         this.orderDebtOpen = true;
         return;
       }
+      if (this.role !== 'Sales') { this.startOrder(c); return; }
       this.cameraOpen = true;
     },
     confirmCamera() {
