@@ -845,13 +845,13 @@
       "previewH": 900
     },
     {
-      "id": "tool-spendings",
-      "name": "Pemakaian Alat",
-      "src": "index.html?canvas=tool-spendings",
+      "id": "stock-material-overhead",
+      "name": "Stock Barang — Overhead",
+      "src": "index.html?canvas=stock-material-overhead",
       "group": "logistik",
       "virtual": true,
       "w": 1440,
-      "preview": "canvas/previews/tool-spendings.jpg",
+      "preview": "canvas/previews/stock-material-overhead.jpg",
       "previewW": 1440,
       "previewH": 900
     },

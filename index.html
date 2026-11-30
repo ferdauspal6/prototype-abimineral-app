@@ -1560,13 +1560,14 @@
         </div>
 
         <div x-show="stockView === 'material'">
-          <div class="seg mb-4">
+          <div class="seg flex-wrap mb-4">
             <button class="seg-btn" :class="{ 'active': materialStockTab === 'active' }" @click="materialStockTab = 'active'">Stock Aktif</button>
             <button class="seg-btn" :class="{ 'active': materialStockTab === 'history' }" @click="materialStockTab = 'history'">Riwayat</button>
             <button class="seg-btn" :class="{ 'active': materialStockTab === 'opname' }" @click="materialStockTab = 'opname'">Opname</button>
             <button class="seg-btn" :class="{ 'active': materialStockTab === 'selisih' }" @click="materialStockTab = 'selisih'">Selisih</button>
+            <button class="seg-btn" :class="{ 'active': materialStockTab === 'overhead' }" @click="materialStockTab = 'overhead'">Overhead</button>
           </div>
-          <div class="flex flex-wrap items-center gap-2 mb-3" x-show="materialStockTab !== 'selisih'">
+          <div class="flex flex-wrap items-center gap-2 mb-3" x-show="!['selisih','overhead'].includes(materialStockTab)">
             <div class="input-icon w-56"><svg class="icon icon-sm"><use href="#i-search"></use></svg><input class="input" placeholder="Cari kode / nama barang..." x-model="materialStockSearch"></div>
             <select class="select w-44" x-model="materialStockWarehouse"><option value="">Semua Gudang</option><template x-for="w in warehouses" :key="w.id"><option :value="w.id" x-text="w.name"></option></template></select>
             <select class="select w-40" x-model="materialStockItemType"><option value="">Semua Jenis</option><option value="material">Bahan Baku</option><option value="tool">Alat</option></select>
@@ -1744,27 +1745,13 @@
         </div>
       </section>
 
-      <!-- TOOL SPENDING -->
-      <section x-show="page === 'tool-spendings'">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <div class="section-title">Pemakaian Alat</div>
-            <div class="text-[11px] text-slate-400">Catat pemakaian alat untuk overhead HPP. Stok alat berkurang dan jurnal otomatis dibuat.</div>
-          </div>
-          <button class="btn btn-primary" @click="openToolSpending()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Tambah Pemakaian</button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-          <div class="card kpi"><div class="kpi-label">Total Pemakaian</div><div class="kpi-value text-lg" x-text="rp(toolSpendingTotal)"></div></div>
-          <div class="card kpi"><div class="kpi-label">Overhead Produksi</div><div class="kpi-value text-lg text-blue-700" x-text="rp(toolSpendingProductionTotal)"></div></div>
-          <div class="card kpi"><div class="kpi-label">Transaksi</div><div class="kpi-value text-lg" x-text="fmt(filteredToolSpendings.length)"></div></div>
-        </div>
-
+      <!-- OVERHEAD TAB -->
+      <section x-show="page === 'stock-material' && materialStockTab === 'overhead'">
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <input type="month" class="input w-44" x-model="toolSpendingPeriod">
           <div class="input-icon w-56"><svg class="icon icon-sm"><use href="#i-search"></use></svg><input class="input" placeholder="Cari alat / kode..." x-model="toolSpendingSearch"></div>
           <select class="select w-52" x-model="toolSpendingCategory"><option value="">Semua Kategori</option><option>Operasional Produksi</option><option>Operasional Umum</option></select>
-          <span class="text-[11px] text-slate-500 ml-auto">Hanya alat dengan stok yang bisa dipakai.</span>
+          <button class="btn btn-primary ml-auto" @click="openToolSpending()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Tambah Overhead</button>
         </div>
 
         <div class="table-wrap">
@@ -1787,14 +1774,14 @@
                   <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'tool-spendings', row)" title="Aksi"><svg class="icon icon-sm"><use href="#i-more"></use></svg></button></td>
                 </tr>
               </template>
-              <tr x-show="filteredToolSpendings.length === 0"><td colspan="12"><div class="empty"><svg class="icon icon-lg text-slate-300"><use href="#i-settings"></use></svg><div class="font-semibold mt-2">Belum ada pemakaian alat</div><div class="text-xs text-slate-400">Catat pemakaian alat agar masuk sebagai overhead HPP Harian dan Bulanan.</div></div></td></tr>
+              <tr x-show="filteredToolSpendings.length === 0"><td colspan="12"><div class="empty"><svg class="icon icon-lg text-slate-300"><use href="#i-settings"></use></svg><div class="font-semibold mt-2">Belum ada overhead</div><div class="text-xs text-slate-400">Catat overhead agar masuk ke HPP Harian dan Bulanan.</div></div></td></tr>
             </tbody>
           </table>
         </div>
 
         <div x-show="toolSpendingModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="toolSpendingModalOpen = false">
           <div class="modal-panel modal-lg">
-            <div class="modal-head"><div><div class="modal-title" x-text="toolSpendingEditId ? 'Edit Pemakaian Alat' : 'Tambah Pemakaian Alat'"></div><div class="modal-desc">Stok alat berkurang dan jurnal beban overhead dibuat otomatis.</div></div><button class="icon-btn" @click="toolSpendingModalOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
+            <div class="modal-head"><div><div class="modal-title" x-text="toolSpendingEditId ? 'Edit Overhead' : 'Tambah Overhead'"></div><div class="modal-desc">Stok alat berkurang dan jurnal beban overhead dibuat otomatis.</div></div><button class="icon-btn" @click="toolSpendingModalOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
             <div class="modal-body space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="toolSpendingForm.date"></div>
@@ -1813,7 +1800,7 @@
               <div><label class="label">Keterangan</label><textarea class="textarea" x-model="toolSpendingForm.note" placeholder="Contoh: pemakaian untuk produksi shift 1"></textarea></div>
               <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">Kategori Operasional Produksi masuk ke Overhead HPP. Jurnal: Beban Overhead Produksi / Beban Operasional (Cr. Peralatan).</div>
             </div>
-            <div class="modal-foot"><button class="btn btn-outline" @click="toolSpendingModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveToolSpending()">Simpan Pemakaian</button></div>
+            <div class="modal-foot"><button class="btn btn-outline" @click="toolSpendingModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveToolSpending()">Simpan Overhead</button></div>
           </div>
         </div>
       </section>
@@ -3012,7 +2999,7 @@
                           <template x-if="row.component === 'overhead'">
                             <select class="select input-sm w-60" x-model="hppForm.overheadSource" @change="setHppOverheadSource($event.target.value)">
                               <option value="manual">Manual</option>
-                              <option value="alat">Alat Operasional Produksi</option>
+                              <option value="alat">Overhead Operasional Produksi</option>
                             </select>
                           </template>
                           <template x-if="row.component === 'uang_makan' || row.component === 'bpjs'">
@@ -3184,7 +3171,7 @@
                     <tr><td>BPJS</td><td><span class="badge" :class="hppBulananForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppBulananForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppBulananForm.costPeriod) : 'Manual'"></span></td><td class="num"><div x-show="hppBulananForm.payrollSource === 'payroll'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.bpjs)"></div><input x-show="hppBulananForm.payrollSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.bpjs"></td></tr>
                     <tr><td>Air</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('air', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.air"></td></tr>
                     <tr><td>Listrik</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('listrik', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.listrik"></td></tr>
-                    <tr><td>Overhead</td><td><select class="select input-sm w-52" x-model="hppBulananForm.overheadSource" @change="setHppBulananOverheadSource($event.target.value)"><option value="manual">Manual</option><option value="alat">Alat Operasional Produksi</option></select></td><td class="num"><div x-show="hppBulananForm.overheadSource === 'alat'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.overhead)"></div><input x-show="hppBulananForm.overheadSource !== 'alat'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.overhead"></td></tr>
+                    <tr><td>Overhead</td><td><select class="select input-sm w-52" x-model="hppBulananForm.overheadSource" @change="setHppBulananOverheadSource($event.target.value)"><option value="manual">Manual</option><option value="alat">Overhead Operasional Produksi</option></select></td><td class="num"><div x-show="hppBulananForm.overheadSource === 'alat'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.overhead)"></div><input x-show="hppBulananForm.overheadSource !== 'alat'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.overhead"></td></tr>
                     <tr>
                       <td>Bonusan</td>
                       <td><div class="seg"><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'total' }" @click="setHppBulananBonusMode('total')">Total</button><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'detail' }" @click="setHppBulananBonusMode('detail')">Rincian</button></div></td>

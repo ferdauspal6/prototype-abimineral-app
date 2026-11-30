@@ -269,7 +269,7 @@ Aturan utama:
   - **Listrik Operasional** (`5-1610`),
   - **Semua Listrik** (gabungan keduanya).
   Nominal tiap pilihan ditampilkan dari total transaksi pada periode biaya dan nilainya read-only.
-- **Air** diisi manual per Krt. **Overhead** dapat manual per Krt atau diambil dari **Pemakaian Alat** kategori `Operasional Produksi` pada periode biaya. **Penyusutan** diisi manual sebagai total per dokumen.
+- **Air** diisi manual per Krt. **Overhead** dapat manual per Krt atau diambil dari tab **Overhead** (Stock Barang) kategori `Operasional Produksi` pada periode biaya. **Penyusutan** diisi manual sebagai total per dokumen.
 - Biaya produksi per Krt = `(nilai bulanan ÷ hari kerja ÷ hasil produksi) × alokasi%`.
 - Penyusutan per Krt = `nilai penyusutan ÷ hasil produksi × alokasi%`.
 - **Pembulatan** dapat dipilih di Pengaturan:
@@ -280,7 +280,7 @@ Aturan utama:
 - **Isi Data Dummy** memakai pool biaya produksi September 2026 persis dari `LAPORAN DANA SEPTEMBER 2026.xlsx` (gaji, uang makan, BPJS, bonusan, reject, air, listrik, overhead), lalu Oktober 100% dan November 103%.
 - **Isi Data Dummy** menambahkan pelanggan **Toko Bintang Jaya** dengan satu order belum lunas sebagai contoh alert tagihan.
 - **Isi Data Dummy** juga menyiapkan stok bahan baku Abi Mineral 220ml (CUP) minimal untuk **2.000 Krt**: Cup 96.400, LID 96.350, Straw 96.400, Karton Box 2.300, dan Lakban 4.600. Qty pembelian dummy untuk Cup, LID, dan Straw menjadi 130.000 pcs.
-- **Isi Data Dummy** membuat contoh **Pemakaian Alat** (Mesin Filling Oktober, Hand Pallet November) beserta jurnal dan pengurangan stok, serta transaksi **Pengeluaran Lainnya** untuk Beban Listrik Produksi/Operasional Oktober–November agar dropdown listrik HPP terisi.
+- **Isi Data Dummy** membuat contoh **Overhead** (Mesin Filling Oktober, Hand Pallet November) beserta jurnal dan pengurangan stok, serta transaksi **Pengeluaran Lainnya** untuk Beban Listrik Produksi/Operasional Oktober–November agar dropdown listrik HPP terisi.
 - **Harga awal bahan Abi Mineral 220ml (CUP)** mengikuti sheet client: CUP 132, LID 39, STRAW 15, BOX 3.309, LAKBAN 31. **Isi Data Dummy** menyetel ulang harga awal tersebut dan memakai harga yang sama pada PO dummy.
 - **Data dummy HPP** juga membuat:
   - HPP Harian **30 Oktober 2026**: 1.515 Krt, bahan 12.299/Krt, biaya produksi 1.553,76/Krt, HPP **13.852,76/Krt**, status **Selesai**, dan harga modal p1 menjadi **13.853**.
@@ -299,7 +299,7 @@ Aturan utama:
   - Pool = gaji + uang makan + BPJS + bonusan + reject + air + listrik + overhead.
   - Gaji/Uang Makan/BPJS memakai toggle **Payroll/Manual** dengan checklist departemen, default **Produksi**.
   - **Rincian Reject** otomatis dan read-only dari selisih bahan baku (pemakaian aktual di atas standar) pada periode produksi.
-  - **Overhead** dapat manual atau diambil dari Pemakaian Alat kategori `Operasional Produksi` pada bulan produksi.
+  - **Overhead** dapat manual atau diambil dari tab Overhead (Stock Barang) kategori `Operasional Produksi` pada bulan produksi.
   - Tarif per dus = pool ÷ total dus seluruh produk.
   - HPP per dus = bahan baku per dus + tarif per dus + **penyesuaian per dus**.
   - HPP per pcs = HPP per dus ÷ pcs per dus produk.
@@ -310,11 +310,13 @@ Aturan utama:
   - **Penyesuaian** diisi per dus (boleh negatif) dan langsung menambah/mengurangi HPP akhir.
   - Self-test September 2026: tarif **1.966**, HPP **13.929 / 30.289 / 29.438**, COGS **548.340.391**.
 
-### 2.6.4 Pemakaian Alat
+### 2.6.4 Overhead
 
-Menu: **Logistik → Pemakaian Alat**.
+Menu: **Logistik → Stock Barang → tab Overhead**.
 Permission: `Stock`.
 
+- Tab ini hanya berisi filter dan tabel, tanpa kartu KPI.
+- Pilih bulan, search alat/kode, dan filter kategori.
 - Hanya barang dengan jenis **Alat** (`itemType = tool`) yang dapat dipilih.
 - Input: tanggal, alat, gudang, qty pemakaian, kategori (`Operasional Produksi` / `Operasional Umum`), dan keterangan.
 - Harga satuan memakai rata-rata stok alat dan read-only.
@@ -605,7 +607,6 @@ Setiap label grup dapat diklik untuk **expand/collapse**. Chevron berputar saat 
 | Return | `/dashboard/order/retur` | `Order Admin` |
 | Stock Produk | `/dashboard/inventory/stock-product` | `Stock` |
 | Stock Barang | `/dashboard/inventory/stock-material` | `Stock` |
-| Pemakaian Alat | `/dashboard/inventory/tool-spendings` | `Stock` |
 | Buat Produksi | `/dashboard/inventory/stock-product/production-create` | `Stock` |
 | Stock Aktif | `/dashboard/inventory/stock` | `Stock` |
 | Riwayat Stock | `/dashboard/inventory/history` | `Stock` |
@@ -767,7 +768,7 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 
 1. **Stock Produk → Stock Aktif**: daftar produk + total stok dari semua gudang.
 2. **Produksi**: membuat produk jadi dari bahan baku berdasarkan resep; standar dapat disesuaikan dengan pemakaian aktual.
-3. **Riwayat**: pergerakan stock masuk, produksi, koreksi produksi, dan pemakaian alat; satu dokumen produksi ditampilkan sebagai **satu baris** dengan kolom ID, Tanggal, Gudang, Bahan baku, Jumlah produksi, Keterangan, Input by, dan Action. Nomor PRD dapat diklik menuju detail.
+3. **Riwayat**: pergerakan stock masuk, produksi, koreksi produksi, dan overhead; satu dokumen produksi ditampilkan sebagai **satu baris** dengan kolom ID, Tanggal, Gudang, Bahan baku, Jumlah produksi, Keterangan, Input by, dan Action. Nomor PRD dapat diklik menuju detail.
 4. **Opname**: penyesuaian stok per produk/gudang; qty positif menambah, negatif mengurangi.
 5. **Stock Barang → Stock Aktif**: qty dan nilai **Bahan Baku dan Alat** per gudang, dengan kolom dan filter **Jenis**.
 6. **Stock Barang → Riwayat**: pergerakan bahan baku dan alat dari penerimaan, return, produksi, dan opname.
@@ -775,8 +776,8 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 8. **Master Barang**: field **Jenis Barang** (Bahan Baku / Alat), status aktif/nonaktif; barang yang dipakai resep tidak dapat dihapus.
    - **Alat** tidak muncul di resep/produksi/HPP.
    - Pembelian alat lewat PO/Penerimaan dan masuk akun **Peralatan**.
-   - Pemakaian alat dicatat terpisah di menu **Logistik → Pemakaian Alat** dan menjadi Overhead HPP.
-9. **Pemakaian Alat**: input pemakaian alat, mengurangi stok, membuat jurnal beban overhead, dan menjadi sumber Overhead HPP.
+   - Overhead dicatat di tab **Overhead** pada halaman **Stock Barang** dan menjadi sumber Overhead HPP.
+9. **Overhead**: tab di Stock Barang untuk input overhead alat, mengurangi stok, membuat jurnal beban overhead, dan menjadi sumber Overhead HPP.
 10. **Master Gudang**: kode otomatis `ST-0001`.
 11. **Stock Barang → Selisih**: analisis pemakaian bahan baku per tanggal, produk, bahan, dan gudang.
     - Selisih = qty aktual dipakai − qty standar resep.

@@ -71,7 +71,6 @@ const PAGE_PERMISSION = {
   stock: 'Stock',
   'stock-product': 'Stock',
   'stock-material': 'Stock',
-  'tool-spendings': 'Stock',
   'production-create': 'Stock',
   'tax-settings': 'Laporan Keuangan',
   receivables: 'Piutang',
@@ -1665,8 +1664,7 @@ function app() {
           { page: 'products', label: 'Master Produk', icon: 'i-package', match: ['products','product-create'] },
           { page: 'materials', label: 'Master Barang', icon: 'i-box', match: ['materials'] },
           { page: 'stock-product', label: 'Stock Produk', icon: 'i-boxes', match: ['stock-product','production-create'] },
-          { page: 'stock-material', label: 'Stock Barang', icon: 'i-box', match: ['stock-material'] },
-          { page: 'tool-spendings', label: 'Pemakaian Alat', icon: 'i-settings', match: ['tool-spendings'] }
+          { page: 'stock-material', label: 'Stock Barang', icon: 'i-box', match: ['stock-material'] }
         ]},
         { title: 'HR', items: [
           { page: 'employees', label: 'Data Pegawai', icon: 'i-users', match: ['employees'] },
@@ -1744,7 +1742,6 @@ function app() {
         stock: { title: 'Stock', crumb: 'Stock' },
         'stock-product': { title: 'Stock Produk', crumb: 'Logistik / Stock Produk' },
         'stock-material': { title: 'Stock Barang', crumb: 'Logistik / Stock Barang' },
-        'tool-spendings': { title: 'Pemakaian Alat', crumb: 'Logistik / Pemakaian Alat' },
         'production-create': { title: 'Buat Produksi', crumb: 'Logistik / Stock Produk / Produksi' },
         'tax-settings': { title: 'Pengaturan Pajak', crumb: 'Keuangan / Pengaturan Pajak' },
         warehouses: { title: 'Master Gudang', crumb: 'Master Gudang' },
@@ -1823,6 +1820,7 @@ function app() {
     },
     go(page) {
       if (page === 'trial-balance') page = 'reports';
+      if (page === 'tool-spendings') { page = 'stock-material'; this.materialStockTab = 'overhead'; }
       if (page !== 'login' && !this.currentUserId) {
         this.page = 'login';
         try { history.replaceState(null, '', '#login'); } catch (e) {}
@@ -2702,7 +2700,7 @@ function app() {
         case 'stock-history': return row.refType === 'production'
           ? [{ label:'Lihat Produksi', icon:'i-eye', run:() => this.openProductionByRef(row.refId) }]
           : (row.refType === 'tool-spending'
-            ? [{ label:'Hapus Pemakaian', icon:'i-trash', danger:true, run:() => this.deleteToolSpendingById(row.refId) }]
+            ? [{ label:'Hapus Overhead', icon:'i-trash', danger:true, run:() => this.deleteToolSpendingById(row.refId) }]
             : [{ label:'Hapus', icon:'i-trash', danger:true, run:() => this.deleteStockHistory(row) }]);
         case 'tool-spendings': return [
           { label:'Edit', icon:'i-pencil', run:() => this.openToolSpending(row) },
@@ -12525,7 +12523,7 @@ function app() {
         'production-result':'Produksi (hasil)',
         'production-usage':'Produksi (pemakaian)',
         'production-correction':'Koreksi Produksi',
-        'tool-usage':'Pemakaian Alat'
+        'tool-usage':'Overhead'
       }[type] || 'Stock Masuk';
     },
     get toolMaterialOptions() {
@@ -12540,12 +12538,6 @@ function app() {
         if (q && !((row.code || '') + ' ' + (material.name || '') + ' ' + (row.note || '') + ' ' + (row.by || '')).toLowerCase().includes(q)) return false;
         return true;
       }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-    },
-    get toolSpendingTotal() {
-      return this.filteredToolSpendings.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
-    },
-    get toolSpendingProductionTotal() {
-      return this.filteredToolSpendings.filter(row => row.category === 'Operasional Produksi').reduce((sum, row) => sum + (Number(row.total) || 0), 0);
     },
     toolSpendingPeriodTotal(period, category = '') {
       return (this.toolSpendings || [])
@@ -12587,7 +12579,7 @@ function app() {
       if (error) { this.notify(error, 'error'); return; }
       if (!confirmed) {
         const material = this.material(this.toolSpendingForm.materialId);
-        this.askSave('save-tool-spending', this.toolSpendingEditId, 'Pemakaian alat akan disimpan dan stok alat berkurang. ' + material.name + ' • ' + this.fmt(this.toolSpendingForm.qty) + ' ' + (material.unit || ''), 'Simpan');
+        this.askSave('save-tool-spending', this.toolSpendingEditId, 'Overhead akan disimpan dan stok alat berkurang. ' + material.name + ' • ' + this.fmt(this.toolSpendingForm.qty) + ' ' + (material.unit || ''), 'Simpan');
         return;
       }
       this.commitToolSpending();
@@ -12674,7 +12666,7 @@ function app() {
       this.toolSpendingModalOpen = false;
       this.toolSpendingEditId = null;
       this.persist();
-      this.notify('Pemakaian alat ' + code + ' berhasil disimpan');
+      this.notify('Overhead ' + code + ' berhasil disimpan');
     },
     reverseToolSpending(row) {
       if (!row) return;
@@ -12689,7 +12681,7 @@ function app() {
       this.stockHistory = (this.stockHistory || []).filter(entry => entry.refId !== row.id);
     },
     deleteToolSpending(row) {
-      this.askConfirm('delete-tool-spending', row.id, 'Hapus pemakaian alat?', 'Stok alat akan dikembalikan dan jurnal pemakaian ' + row.code + ' dibatalkan.');
+      this.askConfirm('delete-tool-spending', row.id, 'Hapus overhead?', 'Stok alat akan dikembalikan dan jurnal overhead ' + row.code + ' dibatalkan.');
     },
     deleteToolSpendingById(id) {
       const row = (this.toolSpendings || []).find(item => item.id === id);
@@ -12697,7 +12689,7 @@ function app() {
       this.reverseToolSpending(row);
       this.toolSpendings = this.toolSpendings.filter(item => item.id !== id);
       this.persist();
-      this.notify('Pemakaian alat ' + row.code + ' dihapus');
+      this.notify('Overhead ' + row.code + ' dihapus');
     },
     materialMovementLabel(type) {
       return {
@@ -12707,7 +12699,7 @@ function app() {
         'purchase-return-replacement':'Ganti Barang',
         'production-usage':'Produksi (pemakaian)',
         'production-correction':'Koreksi Produksi',
-        'tool-usage':'Pemakaian Alat',
+        'tool-usage':'Overhead',
         opname:'Stock Opname'
       }[type] || type;
     },

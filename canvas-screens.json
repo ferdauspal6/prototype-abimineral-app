@@ -1131,11 +1131,15 @@
     "page": "login"
   },
   {
-    "id": "tool-spendings",
-    "name": "Pemakaian Alat",
+    "id": "stock-material-overhead",
+    "name": "Stock Barang — Overhead",
     "group": "logistik",
     "groupName": "Logistik",
-    "page": "tool-spendings"
+    "page": "stock-material",
+    "state": {
+      "stockView": "material",
+      "materialStockTab": "overhead"
+    }
   },
   {
     "id": "payroll-create",
