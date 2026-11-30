@@ -849,6 +849,8 @@
                     <div class="font-bold text-sm tabular-nums" x-text="rp(o.total)"></div>
                     <div class="text-[10px] text-slate-400 mt-1">Terbayar</div>
                     <div class="font-semibold text-xs tabular-nums" :class="orderPaidAmount(o) > 0 ? 'text-emerald-700' : 'text-slate-400'" x-text="rp(orderPaidAmount(o))"></div>
+                    <div class="text-[10px] text-slate-400 mt-1">Sisa Pembayaran</div>
+                    <div class="font-semibold text-xs tabular-nums" :class="orderRemainingAmount(o) > 0 ? 'text-amber-700' : 'text-emerald-700'" x-text="rp(orderRemainingAmount(o))"></div>
                   </div>
                 </div>
                 <div class="mt-2 text-xs text-slate-600">
@@ -870,12 +872,12 @@
           </div>
           <div class="hidden lg:block table-wrap">
             <table class="data-table">
-              <thead><tr><th>Jadwal</th><th>Order ID</th><th>Pelanggan</th><th class="num">Nilai Transaksi</th><th class="num">Terbayar</th><th>Sales</th><th>Metode</th><th>Status</th><th>Status Bayar</th><th class="actions">Action</th></tr></thead>
+              <thead><tr><th>Jadwal</th><th>Order ID</th><th>Pelanggan</th><th class="num">Nilai Transaksi</th><th class="num">Terbayar</th><th class="num">Sisa Pembayaran</th><th>Sales</th><th>Metode</th><th>Status</th><th>Status Bayar</th><th class="actions">Action</th></tr></thead>
               <tbody>
                 <template x-for="o in orderHistory" :key="o.id">
-                  <tr><td x-text="dateShort(o.schedule || o.date)"></td><td><button class="font-medium text-blue-600 hover:underline" @click="viewInvoice(o.id)" x-text="o.code"></button></td><td x-text="customerName(o.customerId)"></td><td class="num" x-text="rp(o.total)"></td><td class="num" x-text="rp(orderPaidAmount(o))"></td><td x-text="o.sales"></td><td><span class="badge" :class="paymentMethodBadge(o.paymentMethod)" x-text="paymentMethodLabel(o.paymentMethod)"></span></td><td><span class="badge" :class="statusBadge(o.status)" x-text="statusLabel(o.status)"></span></td><td><span class="badge" :class="paymentBadge(o.payment)" x-text="paymentLabel(o.payment)"></span></td><td class="actions"><button class="icon-btn icon-btn-sm" @click="viewOrder(o.id)"><svg class="icon icon-sm"><use href="#i-eye"></use></svg></button></td></tr>
+                  <tr><td x-text="dateShort(o.schedule || o.date)"></td><td><button class="font-medium text-blue-600 hover:underline" @click="viewInvoice(o.id)" x-text="o.code"></button></td><td x-text="customerName(o.customerId)"></td><td class="num" x-text="rp(o.total)"></td><td class="num" x-text="rp(orderPaidAmount(o))"></td><td class="num" x-text="rp(orderRemainingAmount(o))"></td><td x-text="o.sales"></td><td><span class="badge" :class="paymentMethodBadge(o.paymentMethod)" x-text="paymentMethodLabel(o.paymentMethod)"></span></td><td><span class="badge" :class="statusBadge(o.status)" x-text="statusLabel(o.status)"></span></td><td><span class="badge" :class="paymentBadge(o.payment)" x-text="paymentLabel(o.payment)"></span></td><td class="actions"><button class="icon-btn icon-btn-sm" @click="viewOrder(o.id)"><svg class="icon icon-sm"><use href="#i-eye"></use></svg></button></td></tr>
                 </template>
-                <tr x-show="orderHistory.length === 0"><td colspan="10" class="text-center text-slate-400 py-8">Belum ada riwayat order untuk pelanggan ini.</td></tr>
+                <tr x-show="orderHistory.length === 0"><td colspan="11" class="text-center text-slate-400 py-8">Belum ada riwayat order untuk pelanggan ini.</td></tr>
               </tbody>
             </table>
           </div>

@@ -11019,6 +11019,13 @@ function app() {
       if (!receivable) return 0;
       return Math.max(0, (Number(receivable.cash) || 0) + (Number(receivable.transfer) || 0));
     },
+    orderRemainingAmount(order) {
+      const id = typeof order === 'string' ? order : (order && order.id);
+      if (!id) return 0;
+      const receivable = (this.receivables || []).find(row => row.orderId === id);
+      if (receivable) return Math.max(0, Number(receivable.unpaid) || 0);
+      return Math.max(0, (Number(order && order.total) || 0) - this.orderPaidAmount(order));
+    },
     qty(id) { return Number(this.cart[id] || 0); },
     setQty(id, value) {
       const v = Math.max(0, Number(value) || 0);

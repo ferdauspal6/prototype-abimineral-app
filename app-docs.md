@@ -1093,8 +1093,8 @@ Kolom kanan — **Ringkasan**
 - Spacer bawah agar konten tidak tertutup.
 
 **Riwayat Order**
-- Mobile: kartu per order berisi Order ID (link invoice), tanggal, pelanggan, nilai transaksi, terbayar, sales, badge metode/status/status bayar, serta tombol **Invoice** dan **Detail**.
-- Desktop: tabel `Jadwal`, `Order ID`, `Pelanggan`, `Nilai Transaksi`, `Terbayar`, `Sales`, `Metode`, `Status`, `Status Bayar`, `Action`.
+- Mobile: kartu per order berisi Order ID (link invoice), tanggal, pelanggan, nilai transaksi, terbayar, sisa pembayaran, sales, badge metode/status/status bayar, serta tombol **Invoice** dan **Detail**.
+- Desktop: tabel `Jadwal`, `Order ID`, `Pelanggan`, `Nilai Transaksi`, `Terbayar`, `Sisa Pembayaran`, `Sales`, `Metode`, `Status`, `Status Bayar`, `Action`.
 - Sortable kolom tanggal/ID/amount.
 - Pagination.
 
