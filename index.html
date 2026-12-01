@@ -4570,10 +4570,8 @@
         </div>
 
         <div x-show="payableTab === 'advance'">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+          <div class="mb-4 max-w-xs">
             <div class="card kpi"><div class="kpi-label">Total Uang Muka</div><div class="kpi-value" x-text="rp(payableAdvanceTotal)"></div></div>
-            <div class="card kpi"><div class="kpi-label">Sudah Terpakai</div><div class="kpi-value text-emerald-600" x-text="rp(payableAdvanceUsedTotal)"></div></div>
-            <div class="card kpi"><div class="kpi-label">Belum Terpakai</div><div class="kpi-value text-amber-600" x-text="rp(payableAdvanceRemainingTotal)"></div></div>
           </div>
           <div class="table-wrap">
             <table class="data-table">

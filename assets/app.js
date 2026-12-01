@@ -4803,8 +4803,6 @@ function app() {
       return { open:'Belum terpakai', applied:'Terpakai', refunded:'Dikembalikan' }[status] || status;
     },
     get payableAdvanceTotal() { return this.payableAdvanceRows.reduce((sum, row) => sum + Math.max(0, (Number(row.amount) || 0) - (Number(row.refunded) || 0)), 0); },
-    get payableAdvanceUsedTotal() { return this.payableAdvanceRows.reduce((sum, row) => sum + (Number(row.applied) || 0), 0); },
-    get payableAdvanceRemainingTotal() { return this.payableAdvanceRows.reduce((sum, row) => sum + (Number(row.remaining) || 0), 0); },
     get filteredPurchaseOrders() {
       const q = this.poSearch.toLowerCase();
       return this.purchaseOrders.filter(po => {
