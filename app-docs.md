@@ -758,26 +758,31 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 2. Satu dokumen return bisa berisi banyak barang.
 3. Qty return dibatasi `qty terkirim − qty yang sudah diretur` (return rejected/cancelled tidak dihitung).
 4. Alasan return: salah kirim, barang rusak, kemasan rusak, expired, salah alamat, lainnya.
-   - Alasan **Expired** wajib mengisi kode produksi/tanggal expired.
+   - Alasan **Expired** hanya penanda; tidak wajib kode produksi.
    - Return di luar 14 hari wajib pengecualian yang disetujui Manager.
-5. Checklist **Kena PPN** default mengikuti invoice:
+5. Checklist **Kena PPN** selalu dapat diubah:
+   - default mengikuti invoice,
+   - jika invoice tanpa PPN tetapi checklist dicentang, dipakai tarif PPN global (default 11%),
    - aktif: total kompensasi = DPP + PPN,
    - tidak aktif: total kompensasi = DPP.
 6. Penyelesaian per baris: **Potong Tagihan**, **Ganti Barang**, **Ganti Uang**, atau **Hanya Stok**.
-7. Status: `pending_approval → approved → received → inspected → done` (+ `rejected` / `cancelled`).
+7. Status:
+   - `pending_approval → approved → done`
+   - Ganti Barang: `approved → inspected (Menunggu Pengganti) → done`
+   - Plus `rejected` / `cancelled`.
 8. Approval oleh Manager. Return buatan Manager langsung `approved`.
 9. Saat disetujui:
    - Potong Tagihan: kurangi piutang order; jika sudah lunas atau nilai return melebihi sisa piutang, kelebihan menjadi **Saldo Kredit Pelanggan**.
    - Jurnal: Dr Retur Penjualan, Dr PPN Keluaran, Cr Piutang Usaha / Cr Saldo Kredit Pelanggan.
    - Ganti Barang: tidak ada jurnal penjualan; menunggu pengiriman pengganti.
-10. **Terima Barang**: qty masuk `stockQuarantine`, bukan stok jual.
-11. **Inspeksi**: setiap barang dipecah menjadi:
-    - Layak Jual → stok jual,
-    - Perbaikan → `stockRepair`,
-    - Reject → kerugian sebesar harga modal.
-12. **Selesai Perbaikan**: qty berhasil masuk stok jual; qty gagal menjadi reject. Biaya perbaikan opsional.
+10. **Terima Barang** langsung membuka form **Inspeksi**.
+11. Inspeksi hanya membagi qty menjadi:
+    - **Kembali ke Stock**,
+    - **Reject** dengan alasan opsional.
+    - Reject dihitung sebagai kerugian sebesar harga modal.
+12. Tidak ada fitur perbaikan/karantina.
 13. **Kirim Pengganti**: stok pengganti berkurang; tidak ada pendapatan baru.
-14. Return selesai jika barang sudah diterima, inspeksi selesai, tidak ada sisa perbaikan, dan pengganti (jika ada) sudah dikirim.
+14. Return selesai jika inspeksi selesai dan pengganti (jika ada) sudah dikirim.
 15. **Saldo Kredit Pelanggan** tampil di Master Pelanggan dan dapat dikembalikan ke kas/bank melalui action **Kembalikan Saldo Kredit**.
 16. Return lama dimigrasi otomatis ke format baru tanpa mengubah stok, piutang, atau jurnal yang sudah terjadi.
 
