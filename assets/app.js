@@ -35,6 +35,8 @@ const PAGE_PERMISSION = {
   'delivery-detail': 'Order',
   'delivery-invoice': 'Order',
   returns: 'Order',
+  'sales-return-create': 'Order',
+  'sales-return-detail': 'Order',
   warehouses: 'Master Gudang',
   products: 'Master Produk',
   'product-create': 'Master Produk',
@@ -289,6 +291,7 @@ function seedData() {
     { id:'acc10', code:'3-3000', name:'Laba Ditahan', type:'equity', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Akumulasi laba' },
     { id:'acc11', code:'4-1000', name:'Pendapatan Penjualan', type:'revenue', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Pendapatan penjualan' },
     { id:'acc12', code:'4-2000', name:'Diskon Penjualan', type:'revenue', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Kontra pendapatan penjualan' },
+    { id:'acc32', code:'4-2100', name:'Retur Penjualan', type:'revenue', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Kontra pendapatan retur penjualan' },
     { id:'acc18', code:'4-9000', name:'Pendapatan Lain-lain', type:'revenue', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Pendapatan di luar penjualan utama' },
     { id:'acc19', code:'4-9100', name:'Pendapatan Jasa Pengiriman', type:'revenue', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Pendapatan jasa antar barang' },
     { id:'acc20', code:'4-9200', name:'Pendapatan Komisi', type:'revenue', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Komisi dari mitra' },
@@ -304,7 +307,8 @@ function seedData() {
     { id:'acc27', code:'5-1700', name:'Beban Leasing', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Biaya leasing kendaraan dan peralatan' },
     { id:'acc30', code:'5-1800', name:'Beban Overhead Produksi', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Beban pemakaian alat dan overhead produksi' },
     { id:'acc28', code:'1-1700', name:'Uang Muka Pembelian', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'DP dan pembayaran di awal ke supplier' },
-    { id:'acc29', code:'2-1200', name:'PPN Keluaran', type:'liability', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'PPN keluaran atas penjualan' }
+    { id:'acc29', code:'2-1200', name:'PPN Keluaran', type:'liability', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'PPN keluaran atas penjualan' },
+    { id:'acc31', code:'2-1300', name:'Saldo Kredit Pelanggan', type:'liability', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Saldo kredit pelanggan dari retur penjualan' }
   ];
 
   const journals = [];
@@ -683,6 +687,7 @@ function app() {
       this.ensureAttendanceRecaps();
       this.ensurePurchasePaymentData();
       this.ensureToolOverheadAccount();
+      this.ensureSalesReturnData();
       this.savedAt = parsed.savedAt || null;
       const session = parsed.session || {};
       if (session.userId) {
@@ -1551,6 +1556,92 @@ function app() {
         status:true, description:'Beban pemakaian alat dan overhead produksi'
       });
     },
+    ensureCustomerCreditAccount() {
+      if (!Array.isArray(this.accounts)) this.accounts = [];
+      if (!this.accounts.some(account => account.code === '2-1300')) {
+        this.accounts.push({
+          id:'acc31', code:'2-1300', name:'Saldo Kredit Pelanggan', type:'liability',
+          normalBalance:'credit', parentId:null, isCashBank:false, isSystem:true, isLocked:true,
+          status:true, description:'Saldo kredit pelanggan dari retur penjualan'
+        });
+      }
+      if (!this.accounts.some(account => account.code === '4-2100')) {
+        this.accounts.push({
+          id:'acc32', code:'4-2100', name:'Retur Penjualan', type:'revenue',
+          normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true,
+          status:true, description:'Kontra pendapatan retur penjualan'
+        });
+      }
+    },
+    ensureSalesReturnData() {
+      if (!Array.isArray(this.customers)) this.customers = [];
+      this.customers.forEach(customer => {
+        customer.creditBalance = Number(customer.creditBalance) || 0;
+      });
+      if (!Array.isArray(this.products)) this.products = [];
+      this.products.forEach(product => {
+        product.stockQuarantine = Number(product.stockQuarantine) || 0;
+        product.stockRepair = Number(product.stockRepair) || 0;
+      });
+      if (!Array.isArray(this.returns)) this.returns = [];
+      this.returns.forEach(row => this.migrateSalesReturn(row));
+      this.ensureCustomerCreditAccount();
+    },
+    migrateSalesReturn(row) {
+      if (!row || typeof row !== 'object') return;
+      const order = this.order(row.orderId) || {};
+      const orderItem = (order.items || []).find(item => item.productId === row.productId) || {};
+      if (!Array.isArray(row.items) || !row.items.length) {
+        const qty = Number(row.qty) || 0;
+        const net = Number(row.netPrice) || Number(row.price) || 0;
+        const tax = Number(row.taxAmount) || 0;
+        const type = row.type === 'change' ? 'replace' : 'credit';
+        row.resolution = row.resolution || type;
+        row.reason = row.reason || 'other';
+        row.reasonNote = row.reasonNote || row.description || '';
+        row.taxable = row.taxable !== undefined ? !!row.taxable : Number(row.taxRate) > 0;
+        row.taxRate = Number(row.taxRate) || 0;
+        row.dppAmount = Number(row.dppAmount) || net;
+        row.taxAmount = Number(row.taxAmount) || tax;
+        row.totalAmount = Number(row.totalAmount) || Number(row.price) || (row.dppAmount + row.taxAmount);
+        row.items = [{
+          productId:row.productId,
+          name:row.name || this.productName(row.productId),
+          qty,
+          deliveredQty:Number(orderItem.qty) || qty,
+          alreadyReturned:0,
+          price:Number(orderItem.price) || Number(row.price) || 0,
+          discPercent:Number(orderItem.discPercent) || 0,
+          netUnitPrice:qty > 0 ? net / qty : Number(row.price) || 0,
+          dppAmount:row.dppAmount,
+          taxAmount:row.taxAmount,
+          amount:row.totalAmount,
+          resolution:row.resolution,
+          condition:row.condition || 'good',
+          note:row.description || ''
+        }];
+      } else {
+        row.taxable = row.taxable !== false;
+        row.taxRate = Number(row.taxRate) || 0;
+        row.dppAmount = Number(row.dppAmount) || 0;
+        row.taxAmount = Number(row.taxAmount) || 0;
+        row.totalAmount = Number(row.totalAmount) || 0;
+        row.resolution = row.resolution || ((row.items || []).some(item => item.resolution === 'replace') ? 'replace' : 'credit');
+        row.reason = row.reason || 'other';
+        row.reasonNote = row.reasonNote || '';
+        row.history = Array.isArray(row.history) ? row.history : [];
+        row.items.forEach(item => {
+          item.resolution = item.resolution || row.resolution;
+          item.dppAmount = Number(item.dppAmount) || 0;
+          item.taxAmount = Number(item.taxAmount) || 0;
+          item.amount = Number(item.amount) || (item.dppAmount + item.taxAmount);
+        });
+      }
+      row.customerId = row.customerId || order.customerId || '';
+      row.deliveryId = row.deliveryId || '';
+      row.status = { pending_approval:'pending_approval', pending:'approved', return:'done', discard:'done', rejected:'rejected', cancelled:'cancelled' }[row.status] || row.status || 'pending_approval';
+      row.history = Array.isArray(row.history) ? row.history : [];
+    },
     applyExternalStore() {
       try {
         const parsed = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
@@ -1560,6 +1651,7 @@ function app() {
           if (parsed.data[key] !== undefined) this[key] = parsed.data[key];
         });
         this.ensureToolOverheadAccount();
+        this.ensureSalesReturnData();
         this.savedAt = parsed.savedAt || this.savedAt;
         if (parsed.session) {
           this.currentUserId = parsed.session.userId || null;
@@ -1626,7 +1718,7 @@ function app() {
       const order = {
         label:'Order', icon:'i-cart',
         page: this.role === 'Sales' ? 'order-customer' : 'orders',
-        match:['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns']
+        match:['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns','sales-return-create','sales-return-detail']
       };
       const customers = { label:'Pelanggan', icon:'i-users', page:'customers', match:['customers'] };
       const stock = { label:'Stock', icon:'i-boxes', page:'stock', match:['stock'] };
@@ -1657,7 +1749,7 @@ function app() {
         { title: 'Penjualan', items: [
           { page: 'customers', label: 'Master Pelanggan', icon: 'i-users', match: ['customers'] },
           { page: 'promos', label: 'Master Promo', icon: 'i-tag', match: ['promos'] },
-          { page: this.role === 'Sales' ? 'order-customer' : 'orders', label: 'Order', icon: 'i-cart', match: ['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns'] }
+          { page: this.role === 'Sales' ? 'order-customer' : 'orders', label: 'Order', icon: 'i-cart', match: ['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns','sales-return-create','sales-return-detail'] }
         ]},
         { title: 'Logistik', items: [
           { page: 'warehouses', label: 'Master Gudang', icon: 'i-warehouse', match: ['warehouses'] },
@@ -1739,6 +1831,8 @@ function app() {
         'delivery-detail': { title: 'Detail Surat Jalan', crumb: 'Order / Surat Jalan / Detail' },
         'delivery-invoice': { title: 'Preview Delivery', crumb: 'Order / Surat Jalan / Invoice' },
         returns: { title: 'Return', crumb: 'Order / Return' },
+        'sales-return-create': { title: 'Buat Return', crumb: 'Order / Return / Buat' },
+        'sales-return-detail': { title: 'Detail Return', crumb: 'Order / Return / Detail' },
         stock: { title: 'Stock', crumb: 'Stock' },
         'stock-product': { title: 'Stock Produk', crumb: 'Logistik / Stock Produk' },
         'stock-material': { title: 'Stock Barang', crumb: 'Logistik / Stock Barang' },
@@ -1943,9 +2037,14 @@ function app() {
         }
         case 'customer-modal': this.openCustomer(first(this.customers)); break;
         case 'promo-modal': this.openPromo(first(this.promos)); break;
-        case 'return-modal': {
-          const row = this.orders.find(item => (item.items || []).length);
-          if (row) { this.page = 'returns'; this.openReturn(row); }
+        case 'sales-return-create': {
+          const row = this.orders.find(item => ['shipping','success','partial'].includes(item.status) && (item.items || []).length);
+          if (row) this.openReturn(row);
+          break;
+        }
+        case 'sales-return-detail': {
+          const row = first(this.returns);
+          if (row) { this.salesReturnSelectedId = row.id; this.page = 'sales-return-detail'; }
           break;
         }
         case 'order-preview': {
@@ -2259,6 +2358,7 @@ function app() {
         this.navCollapsedGroups = Array.isArray(savedGroups) ? savedGroups : [];
       } catch (e) { this.navCollapsedGroups = []; }
       this.ensureOpeningBalanceAccount();
+      this.ensureSalesReturnData();
       if (this.ensureCashBankAccounts()) this.saveStore();
       this.syncOrderAudit();
       this.initHpp();
@@ -2481,6 +2581,12 @@ function app() {
       this.receiptDetailOpen = false;
       this.receiptHistoryOpen = false;
       this.purchaseReturnDetailOpen = false;
+      this.salesReturnInspectionOpen = false;
+      this.salesReturnRepairOpen = false;
+      this.salesReturnReplacementOpen = false;
+      this.salesReturnRefundOpen = false;
+      this.returnRejectOpen = false;
+      this.returnModalOpen = false;
       this.payableDetailOpen = false;
       this.payablePaymentOpen = false;
       this.recipePreviewOpen = false;
@@ -2562,6 +2668,7 @@ function app() {
           { label:'Konfirmasi', icon:'i-check', show:row.status === 'pending', run:() => this.confirmOrder(row) },
           { label:'Lihat Detail', icon:'i-eye', run:() => this.viewOrder(row.id) },
           { label:'Lihat Invoice', icon:'i-printer', run:() => this.viewInvoice(row.id) },
+          { label:'Return', icon:'i-refresh', show:['shipping','success','partial'].includes(row.status), run:() => this.openReturn(row) },
           { label:'Hapus', icon:'i-trash', danger:true, show:['pending','already'].includes(row.status), run:() => this.deleteOrder(row) }
         ];
         case 'orders-bulk': {
@@ -2580,20 +2687,24 @@ function app() {
           { label:'Hapus', icon:'i-trash', danger:true, show:row.status !== 'success', run:() => this.deleteDelivery(row) }
         ];
         case 'returns': {
-          const items = [{ label:'Lihat', icon:'i-eye', run:() => this.viewOrder(row.orderId) }];
+          const items = [{ label:'Detail', icon:'i-eye', run:() => { this.salesReturnSelectedId = row.id; this.go('sales-return-detail'); } }];
           if (row.status === 'pending_approval' && this.canApproveReturn) {
             items.push({ label:'Setujui', icon:'i-check', run:() => this.approveReturn(row) });
             items.push({ label:'Tolak', icon:'i-x', danger:true, run:() => this.openRejectReturn(row) });
           }
-          if (row.status === 'pending') items.push({ label:'Proses Return', icon:'i-check', run:() => this.processReturn(row) });
-          if (['pending_approval','rejected'].includes(row.status)) items.push({ label:'Batalkan', icon:'i-trash', danger:true, run:() => this.deleteReturn(row) });
-          if (['return','discard'].includes(row.status)) items.push({ label:'Selesai', icon:'i-circle-check', disabled:true });
+          if (row.status === 'approved') items.push({ label:'Terima Barang', icon:'i-box', run:() => this.receiveSalesReturn(row) });
+          if (row.status === 'received') items.push({ label:'Inspeksi', icon:'i-check', run:() => this.openSalesReturnInspection(row) });
+          if (['pending_approval','approved','rejected'].includes(row.status)) items.push({ label:'Batalkan', icon:'i-trash', danger:true, run:() => this.deleteReturn(row) });
           return items;
         }
-        case 'customers': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openCustomer(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-customer', row.id, 'Hapus pelanggan?', 'Pelanggan ' + row.name + ' akan dihapus.') }
-        ];
+        case 'customers': {
+          const items = [
+            { label:'Edit', icon:'i-pencil', run:() => this.openCustomer(row) },
+            { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-customer', row.id, 'Hapus pelanggan?', 'Pelanggan ' + row.name + ' akan dihapus.') }
+          ];
+          if (this.canRefundCustomerCredit && (Number(row.creditBalance) || 0) > 0) items.unshift({ label:'Kembalikan Saldo Kredit', icon:'i-banknote-down', run:() => this.openCustomerCreditRefund(row) });
+          return items;
+        }
         case 'promos': return [
           { label:'Edit', icon:'i-pencil', run:() => this.openPromo(row) },
           { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-promo', row.id, 'Hapus promo?', 'Promo ' + row.name + ' akan dihapus.') }
@@ -3194,6 +3305,24 @@ function app() {
         this.expenses = this.expenses.filter(i => i.id !== id);
         this.notify('Transaksi berhasil dihapus dan jurnal di-void');
       }
+      if (action === 'approve-sales-return') {
+        this.commitSalesReturnApproval(id);
+      }
+      if (action === 'receive-sales-return') {
+        this.commitSalesReturnReceive(id);
+      }
+      if (action === 'cancel-sales-return') {
+        const row = this.returns.find(item => item.id === id);
+        if (row && ['pending_approval','approved','rejected'].includes(row.status)) {
+          row.status = 'cancelled';
+          row.cancelledAt = todayISO();
+          row.cancelledBy = this.currentUser;
+          row.history = row.history || [];
+          row.history.push({ action:'cancelled', by:this.currentUser, byRole:this.role, at:todayISO(), note:'' });
+          this.persist();
+          this.notify('Return ' + row.code + ' dibatalkan');
+        }
+      }
       if (action === 'approve-return') {
         const r = this.returns.find(item => item.id === id);
         if (!r || r.status !== 'pending_approval' || !this.canApproveReturn) {
@@ -3535,9 +3664,9 @@ function app() {
         cancel: orders.filter(o => o.status === 'cancel').length
       };
       const returnsSummary = {
-        pending: returns.filter(r => r.status === 'pending').length,
-        return: returns.filter(r => r.status === 'return').length,
-        discard: returns.filter(r => r.status === 'discard').length
+        pending: returns.filter(r => !['done','rejected','cancelled','return','discard'].includes(r.status)).length,
+        return: returns.filter(r => ['done','return','discard'].includes(r.status)).length,
+        discard: returns.filter(r => ['rejected','cancelled'].includes(r.status)).length
       };
       return { delivery, billing, invoice, return:returnsSummary };
     },
@@ -3705,7 +3834,7 @@ function app() {
     get formatOrderCount() { return this.orders.length; },
     get displayOrderCount() { return this.orders.filter(o => !['cancel','failed'].includes(o.status)).length; },
     get displayDeliverySuccess() { return this.deliveries.filter(d => d.status === 'success').length; },
-    get displayReturnPending() { return this.returns.filter(r => r.status === 'pending').length; },
+    get displayReturnPending() { return this.returns.filter(r => !['done','rejected','cancelled','return','discard'].includes(r.status)).length; },
 
     /* ---------- PRICE TYPES ---------- */
     priceTypeById(id) { return (this.priceTypes || []).find(type => type.id === id) || {}; },
@@ -3783,6 +3912,7 @@ function app() {
         this.customers.unshift({
           id:'c' + Date.now(),
           code:nextSimpleCode(this.customers, 'C-'),
+          creditBalance:0,
           orderedToday:false,
           lastOrder:todayISO(),
           ...this.customerForm
@@ -6374,6 +6504,8 @@ function app() {
       this.notify('Return pembelian ' + code + ' berhasil diposting');
     },
     get canApproveReturn() { return this.role === 'Manager'; },
+    get canProcessSalesReturn() { return ['Admin','Manager','Supervisor','Developer','Logistik'].includes(this.role); },
+    get canRefundCustomerCredit() { return ['Admin','Manager','Developer'].includes(this.role); },
     approvePurchaseReturn(pr) {
       if (!this.canApproveReturn) { this.notify('Approval return hanya dapat dilakukan oleh Manager', 'error'); return; }
       if (!pr || pr.status !== 'pending_approval') { this.notify('Return ini tidak menunggu persetujuan', 'error'); return; }
@@ -11639,109 +11771,617 @@ function app() {
     /* ---------- RETURN ---------- */
     returnSearch: '', returnStatus: '',
     returnStatusBadge(status) {
-      return { pending_approval:'badge-yellow', pending:'badge-blue', return:'badge-green', discard:'badge-red', rejected:'badge-red' }[status] || 'badge-slate';
+      return {
+        pending_approval:'badge-yellow',
+        approved:'badge-blue',
+        received:'badge-cyan',
+        inspected:'badge-blue',
+        done:'badge-green',
+        rejected:'badge-red',
+        cancelled:'badge-stone',
+        pending:'badge-blue',
+        return:'badge-green',
+        discard:'badge-red'
+      }[status] || 'badge-slate';
     },
     returnStatusLabel(status) {
-      return { pending_approval:'Menunggu Persetujuan', pending:'Siap Diproses', return:'Masuk stok', discard:'Dihapus', rejected:'Ditolak' }[status] || status;
+      return {
+        pending_approval:'Menunggu Persetujuan',
+        approved:'Disetujui',
+        received:'Menunggu Inspeksi',
+        inspected:'Menunggu Penyelesaian',
+        done:'Selesai',
+        rejected:'Ditolak',
+        cancelled:'Dibatalkan',
+        pending:'Disetujui',
+        return:'Selesai',
+        discard:'Selesai'
+      }[status] || status;
     },
     get filteredReturns() {
       const q = this.returnSearch.toLowerCase();
       return this.returns.filter(r => {
-        if (q && !(r.code + ' ' + r.name + ' ' + this.customerName(this.order(r.orderId).customerId)).toLowerCase().includes(q)) return false;
+        const names = (r.items || []).map(item => item.name || this.productName(item.productId)).join(' ');
+        const haystack = [r.code, r.name, names, this.customerName(r.customerId || this.order(r.orderId).customerId), r.reasonNote].join(' ').toLowerCase();
+        if (q && !haystack.includes(q)) return false;
         if (this.returnStatus && r.status !== this.returnStatus) return false;
+        if (this.returnTaskTab && this.returnTaskTab !== 'all' && !this.returnTaskMatches(r, this.returnTaskTab)) return false;
         return true;
       });
     },
-    returnModalOpen: false, returnForm: { orderId:'', name:'', productId:'', qty:1, type:'change', condition:'good', description:'' },
+    returnTaskMatches(r, tab) {
+      if (tab === 'approval') return r.status === 'pending_approval';
+      if (tab === 'receive') return r.status === 'approved';
+      if (tab === 'inspect') return r.status === 'received';
+      if (tab === 'repair') return r.status === 'inspected' && (r.inspection && (r.inspection.lines || []).some(line => Number(line.qtyRepair) > 0)) && !r.repairDone;
+      if (tab === 'done') return r.status === 'done';
+      return true;
+    },
+    returnTaskTab: 'all', returnModalOpen: false,
+    salesReturnSelectedId: null,
+    salesReturnForm: {
+      orderId:'', deliveryId:'', customerId:'', date:todayISO(), source:'after-delivery',
+      reason:'wrong_item', reasonNote:'', batchNote:'', taxable:true, taxRate:0,
+      resolution:'credit', items:[], notes:'', exceptionApproved:false
+    },
+    salesReturnInspectionOpen: false,
+    salesReturnInspectionForm: { date:todayISO(), warehouseId:'wh1', lines:[] },
+    salesReturnRepairOpen: false,
+    salesReturnRepairForm: { productId:'', name:'', qtyRemaining:0, qtyOk:0, qtyFail:0, cost:0, note:'' },
+    salesReturnReplacementOpen: false,
+    salesReturnReplacementForm: { date:todayISO(), warehouseId:'wh1', lines:[] },
+    salesReturnRefundOpen: false,
+    salesReturnRefundForm: { customerId:'', amount:0, cashAccountId:'acc1', date:todayISO(), note:'' },
     returnRejectOpen: false, returnRejectId: null, returnRejectReason: '',
-    get returnFormAmount() {
-      const order = this.order(this.returnForm.orderId);
-      const item = (order.items || []).find(row => row.productId === this.returnForm.productId) || {};
-      const net = (Number(item.price) || 0) * (1 - (Number(item.discPercent) || 0) / 100) * (Number(this.returnForm.qty) || 0);
-      return Math.round(net * (1 + (Number(order.taxRate) || 0) / 100));
+    get salesReturnDoc() { return (this.returns || []).find(row => row.id === this.salesReturnSelectedId) || {}; },
+    get salesReturnOrder() { return this.order(this.salesReturnForm.orderId); },
+    get salesReturnCustomer() { return this.customer(this.salesReturnForm.customerId || this.salesReturnOrder.customerId); },
+    get salesReturnDays() {
+      const order = this.salesReturnOrder;
+      const delivery = (this.deliveries || []).find(row => (row.orderIds || []).includes(order.id));
+      const start = delivery ? (delivery.periodEnd || delivery.periodStart) : (order.date || order.schedule);
+      if (!start) return 0;
+      const startDate = new Date(start + 'T00:00:00');
+      const endDate = new Date((this.salesReturnForm.date || todayISO()) + 'T00:00:00');
+      if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return 0;
+      return Math.max(0, Math.floor((endDate - startDate) / 86400000));
     },
-    openReturn(o) {
-      const item = (o.items || [])[0] || {};
-      this.returnForm = {
-        orderId:o.id,
-        name:item.productId ? this.productName(item.productId) : '',
-        productId:item.productId || '',
-        qty:1,
-        type:'change',
-        condition:'good',
-        description:''
+    get salesReturnLate() { return this.salesReturnDays > 14; },
+    returnReasonLabel(reason) {
+      return {
+        wrong_item:'Salah kirim',
+        damaged:'Barang rusak',
+        packaging:'Kemasan rusak',
+        expired:'Expired',
+        wrong_delivery:'Salah alamat',
+        other:'Lainnya'
+      }[reason] || reason || '-';
+    },
+    returnResolutionLabel(resolution) {
+      return { credit:'Potong Tagihan', replace:'Ganti Barang', refund:'Ganti Uang', stock_only:'Hanya Stok' }[resolution] || resolution || '-';
+    },
+    salesReturnResolutionSummary(row) {
+      const set = new Set(((row && row.items) || []).map(item => item.resolution).filter(Boolean));
+      if (set.size > 1) return 'Campuran';
+      return this.returnResolutionLabel([...set][0] || (row && row.resolution) || 'credit');
+    },
+    get salesReturnOrderOptions() {
+      return (this.orders || [])
+        .filter(order => ['shipping','success','partial'].includes(order.status))
+        .filter(order => (order.items || []).some(item => this.salesReturnMaxQty(order.id, item.productId) > 0));
+    },
+    openSalesReturnCreateEmpty() {
+      this.salesReturnSelectedId = null;
+      this.salesReturnForm = {
+        orderId:'', deliveryId:'', customerId:'', date:todayISO(), source:'manual',
+        reason:'wrong_item', reasonNote:'', batchNote:'', taxable:true, taxRate:0,
+        resolution:'credit', items:[], notes:'', exceptionApproved:false
       };
-      this.returnModalOpen = true;
+      this.go('sales-return-create');
     },
-    saveReturn() {
-      const order = this.order(this.returnForm.orderId);
-      if (!order.id) { this.notify('Order tidak ditemukan', 'error'); return; }
-      if (!this.returnForm.productId) { this.notify('Pilih barang yang diretur', 'error'); return; }
-      if (!this.returnForm.description) { this.notify('Keterangan return wajib diisi', 'error'); return; }
-      const item = (order.items || []).find(i => i.productId === this.returnForm.productId) || {};
-      const qty = Math.max(1, Number(this.returnForm.qty) || 1);
+    returnLineDpp(line) { return Math.max(0, (Number(line.netUnitPrice) || 0) * (Number(line.qty) || 0)); },
+    returnLineTax(line) {
+      if (!this.salesReturnForm.taxable) return 0;
+      return Math.round(this.returnLineDpp(line) * (Number(this.salesReturnForm.taxRate) || 0)) / 100;
+    },
+    returnLineAmount(line) { return this.returnLineDpp(line) + this.returnLineTax(line); },
+    get salesReturnTotals() {
+      const lines = (this.salesReturnForm.items || []).filter(line => Number(line.qty) > 0);
+      const dpp = lines.reduce((sum, line) => sum + this.returnLineDpp(line), 0);
+      const tax = lines.reduce((sum, line) => sum + this.returnLineTax(line), 0);
+      return { dpp, tax, total:dpp + tax };
+    },
+    salesReturnReturnedQty(orderId, productId) {
+      return (this.returns || [])
+        .filter(row => row.orderId === orderId && !['rejected','cancelled'].includes(row.status))
+        .reduce((sum, row) => sum + (row.items || [])
+          .filter(item => item.productId === productId)
+          .reduce((lineSum, item) => lineSum + (Number(item.qty) || 0), 0), 0);
+    },
+    salesReturnMaxQty(orderId, productId) {
+      const order = this.order(orderId);
+      const item = (order.items || []).find(row => row.productId === productId);
+      if (!item) return 0;
+      return Math.max(0, (Number(item.qty) || 0) - this.salesReturnReturnedQty(orderId, productId));
+    },
+    buildSalesReturnItems(order) {
+      const subtotal = Number(order.subtotal) || 0;
+      const itemDiscount = Number(order.discount) || 0;
+      const customPercent = Number(order.customDiscount) || 0;
+      const customValue = order.dpp != null
+        ? Math.max(0, subtotal - itemDiscount - (Number(order.dpp) || 0))
+        : Math.max(0, (subtotal - itemDiscount) * customPercent / 100);
+      const totalNet = Math.max(0, subtotal - itemDiscount);
+      return (order.items || []).filter(item => item.productId).map(item => {
+        const qty = Number(item.qty) || 0;
+        const price = Number(item.price) || 0;
+        const discPercent = Number(item.discPercent) || 0;
+        const gross = price * qty;
+        const net = gross - gross * discPercent / 100;
+        const headerShare = totalNet > 0 ? net / totalNet * customValue : 0;
+        const dppTotal = Math.max(0, net - headerShare);
+        const maxQty = this.salesReturnMaxQty(order.id, item.productId);
+        return {
+          productId:item.productId,
+          name:this.productName(item.productId),
+          qty:0,
+          deliveredQty:qty,
+          alreadyReturned:qty - maxQty,
+          maxQty,
+          price,
+          discPercent,
+          netUnitPrice:qty > 0 ? dppTotal / qty : 0,
+          resolution:this.salesReturnForm.resolution || 'credit',
+          condition:'good',
+          note:''
+        };
+      }).filter(item => item.maxQty > 0);
+    },
+    startSalesReturnCreate(orderOrId, source = 'after-delivery', deliveryId = '') {
+      const order = typeof orderOrId === 'string' ? this.order(orderOrId) : orderOrId;
+      if (!order || !order.id) { this.notify('Order tidak ditemukan', 'error'); return; }
+      if (!['shipping','success','partial'].includes(order.status)) {
+        this.notify('Return hanya untuk order yang sudah dikirim', 'error'); return;
+      }
       const taxRate = Number(order.taxRate) || 0;
-      const netPrice = (Number(item.price) || 0) * (1 - (Number(item.discPercent) || 0) / 100) * qty;
-      const price = Math.round(netPrice * (1 + taxRate / 100));
+      this.salesReturnSelectedId = null;
+      this.salesReturnForm = {
+        orderId:order.id,
+        deliveryId:deliveryId || this.selectedDeliveryId || '',
+        customerId:order.customerId,
+        date:todayISO(),
+        source,
+        reason:'wrong_item',
+        reasonNote:'',
+        batchNote:'',
+        taxable:taxRate > 0,
+        taxRate,
+        resolution:'credit',
+        items:this.buildSalesReturnItems(order),
+        notes:''
+      };
+      this.go('sales-return-create');
+    },
+    openReturn(order) {
+      return this.startSalesReturnCreate(order, 'delivery-check', this.selectedDeliveryId || '');
+    },
+    onSalesReturnOrderChange() {
+      const order = this.salesReturnOrder;
+      if (!order.id) { this.salesReturnForm.items = []; return; }
+      this.salesReturnForm.customerId = order.customerId;
+      this.salesReturnForm.taxRate = Number(order.taxRate) || 0;
+      this.salesReturnForm.taxable = this.salesReturnForm.taxRate > 0;
+      this.salesReturnForm.items = this.buildSalesReturnItems(order);
+    },
+    saveSalesReturn() {
+      const form = this.salesReturnForm;
+      const order = this.salesReturnOrder;
+      if (!order.id) { this.notify('Pilih order/invoice terlebih dahulu', 'error'); return; }
+      const rows = (form.items || []).filter(row => Number(row.qty) > 0);
+      if (!rows.length) { this.notify('Isi minimal 1 qty return', 'error'); return; }
+      if (!String(form.reasonNote || '').trim()) { this.notify('Keterangan return wajib diisi', 'error'); return; }
+      if (this.salesReturnLate && !['expired','damaged'].includes(form.reason) && !form.exceptionApproved) { this.notify('Return melewati batas 14 hari. Centang pengecualian yang disetujui Manager.', 'error'); return; }
+      if (form.reason === 'expired' && !String(form.batchNote || '').trim()) { this.notify('Kode produksi / tanggal expired wajib diisi', 'error'); return; }
+      for (const row of rows) {
+        const maxQty = this.salesReturnMaxQty(order.id, row.productId);
+        if (Number(row.qty) > maxQty + 0.0001) { this.notify('Qty melebihi sisa untuk ' + row.name + '. Maksimal ' + this.fmt(maxQty), 'error'); return; }
+        if (!['credit','replace','refund','stock_only'].includes(row.resolution)) { this.notify('Pilih penyelesaian untuk ' + row.name, 'error'); return; }
+      }
+      const taxable = !!form.taxable && Number(form.taxRate) > 0;
+      const taxRate = taxable ? Number(form.taxRate) || 0 : 0;
+      const items = rows.map(row => {
+        const dpp = Math.round(this.returnLineDpp(row) * 100) / 100;
+        const tax = Math.round(dpp * taxRate) / 100;
+        return {
+          ...row,
+          qty:Number(row.qty) || 0,
+          dppAmount:dpp,
+          taxAmount:tax,
+          amount:dpp + tax,
+          resolution:row.resolution,
+          condition:row.condition || 'good'
+        };
+      });
+      const dppAmount = items.reduce((sum, row) => sum + row.dppAmount, 0);
+      const taxAmount = items.reduce((sum, row) => sum + row.taxAmount, 0);
+      const totalAmount = dppAmount + taxAmount;
       const autoApprove = this.role === 'Manager';
-      this.returns.unshift({
+      const doc = {
         id:'r' + Date.now(),
         code:this.nextCode('RTN', this.returns),
         orderId:order.id,
-        productId:this.returnForm.productId,
-        name:this.returnForm.name || this.productName(this.returnForm.productId),
-        qty,
-        netPrice,
+        deliveryId:form.deliveryId || '',
+        customerId:order.customerId,
+        date:form.date || todayISO(),
+        source:form.source || 'after-delivery',
+        reason:form.reason || 'other',
+        reasonNote:String(form.reasonNote || '').trim(),
+        batchNote:String(form.batchNote || '').trim(),
+        taxable,
         taxRate,
-        taxAmount:Math.max(0, price - netPrice),
-        price,
-        type:this.returnForm.type,
-        condition:this.returnForm.condition,
-        action:this.returnForm.type === 'change' ? 'discard' : 'return',
-        status:autoApprove ? 'pending' : 'pending_approval',
+        dppAmount,
+        taxAmount,
+        totalAmount,
+        resolution:form.resolution || 'credit',
+        items,
+        status:autoApprove ? 'approved' : 'pending_approval',
         approvedBy:autoApprove ? this.currentUser : '',
         approvedAt:autoApprove ? todayISO() : '',
         rejectedBy:'',
         rejectedAt:'',
         rejectReason:'',
-        description:this.returnForm.description,
+        receivedBy:'',
+        receivedAt:'',
+        warehouseId:'',
+        inspection:null,
+        repairs:[],
+        lossValue:0,
+        settlement:null,
+        replacementSent:null,
+        notes:form.notes || '',
         by:this.currentUser,
-        date:todayISO()
-      });
+        history:[{ action:autoApprove ? 'approved' : 'submitted', by:this.currentUser, byRole:this.role, at:todayISO(), note:autoApprove ? 'Dibuat dan langsung disetujui Manager' : 'Return diajukan' }],
+        createdAt:todayISO(),
+        updatedAt:todayISO()
+      };
+      const first = items[0];
+      doc.productId = first.productId;
+      doc.name = first.name;
+      doc.qty = items.reduce((sum, row) => sum + row.qty, 0);
+      doc.price = totalAmount;
+      doc.netPrice = dppAmount;
+      doc.type = items.some(row => row.resolution === 'replace') ? 'change' : 'cut';
+      doc.condition = first.condition;
+      doc.action = doc.type === 'change' ? 'discard' : 'return';
+      doc.description = doc.reasonNote;
+      this.returns.unshift(doc);
+      if (autoApprove) this.settleSalesReturn(doc);
+      this.salesReturnSelectedId = doc.id;
       this.returnModalOpen = false;
       this.persist();
-      this.notify(autoApprove ? 'Return barang dibuat dan langsung disetujui Manager' : 'Return barang diajukan untuk persetujuan Manager');
+      this.notify(autoApprove ? 'Return dibuat dan langsung disetujui Manager' : 'Return diajukan untuk persetujuan Manager');
+      this.go('sales-return-detail');
     },
-    approveReturn(r) {
-      if (!this.canApproveReturn) { this.notify('Approval return hanya dapat dilakukan oleh Manager', 'error'); return; }
-      if (!r || r.status !== 'pending_approval') { this.notify('Return ini tidak menunggu persetujuan', 'error'); return; }
-      this.askSave('approve-return', r.id, 'Return ' + r.code + ' akan disetujui dan siap diproses.', 'Setujui');
+    settleSalesReturn(row) {
+      if (!row || row.settlement) return;
+      const creditLines = (row.items || []).filter(item => ['credit','refund'].includes(item.resolution));
+      if (!creditLines.length) {
+        row.settlement = { type:'replacement', receivableApplied:0, creditAdded:0, journalId:'' };
+        return;
+      }
+      const creditTotal = creditLines.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const dppTotal = creditLines.reduce((sum, item) => sum + (Number(item.dppAmount) || 0), 0);
+      const taxTotal = creditLines.reduce((sum, item) => sum + (Number(item.taxAmount) || 0), 0);
+      const receivable = (this.receivables || []).find(item => item.orderId === row.orderId);
+      let applied = 0;
+      if (receivable) {
+        const unpaid = Math.max(0, Number(receivable.unpaid) || 0);
+        applied = Math.min(unpaid, creditTotal);
+        if (applied > 0) {
+          receivable.total = Math.max(0, (Number(receivable.total) || 0) - applied);
+          receivable.unpaid = Math.max(0, unpaid - applied);
+        }
+      }
+      const creditAdded = Math.max(0, creditTotal - applied);
+      if (creditAdded > 0) {
+        const customer = this.customer(row.customerId);
+        customer.creditBalance = (Number(customer.creditBalance) || 0) + creditAdded;
+      }
+      const revenueAccount = this.accountByCode('4-2100') || this.accountByCode('4-2000');
+      const taxAccount = this.accountByCode('2-1200');
+      const receivableAccount = this.accountByCode('1-1300');
+      const creditAccount = this.accountByCode('2-1300');
+      const lines = [];
+      if (dppTotal > 0 && revenueAccount.id) lines.push({ accountId:revenueAccount.id, debit:dppTotal, credit:0, memo:'Retur penjualan ' + row.code });
+      if (taxTotal > 0 && taxAccount.id) lines.push({ accountId:taxAccount.id, debit:taxTotal, credit:0, memo:'PPN retur ' + row.code });
+      if (applied > 0 && receivableAccount.id) lines.push({ accountId:receivableAccount.id, debit:0, credit:applied, memo:'Kurangi piutang ' + row.code });
+      if (creditAdded > 0 && creditAccount.id) lines.push({ accountId:creditAccount.id, debit:0, credit:creditAdded, memo:'Saldo kredit pelanggan ' + row.code });
+      const journal = lines.length ? this.createSystemJournal({
+        date:row.date || todayISO(),
+        description:'Retur penjualan ' + row.code,
+        source:'sales-return',
+        sourceId:row.id,
+        lines,
+        by:this.currentUser,
+        byRole:this.role
+      }) : null;
+      row.settlement = {
+        type:applied > 0 && creditAdded > 0 ? 'mixed' : (creditAdded > 0 ? 'customer-credit' : 'receivable'),
+        receivableApplied:applied,
+        creditAdded,
+        journalId:journal ? journal.id : ''
+      };
+      row.history = row.history || [];
+      row.history.push({ action:'settled', by:this.currentUser, byRole:this.role, at:todayISO(), note:'Piutang ' + this.rp(applied) + ' • Saldo kredit ' + this.rp(creditAdded) });
     },
-    openRejectReturn(r) {
+    approveReturn(row) {
       if (!this.canApproveReturn) { this.notify('Approval return hanya dapat dilakukan oleh Manager', 'error'); return; }
-      this.returnRejectId = r.id;
+      if (!row || row.status !== 'pending_approval') { this.notify('Return ini tidak menunggu persetujuan', 'error'); return; }
+      this.askConfirm('approve-sales-return', row.id, 'Setujui return?', 'Return ' + row.code + ' akan disetujui dan kompensasi pelanggan diproses.', false, 'Setujui');
+    },
+    commitSalesReturnApproval(id) {
+      const row = (this.returns || []).find(item => item.id === id);
+      if (!row || !this.canApproveReturn || row.status !== 'pending_approval') return;
+      row.status = 'approved';
+      row.approvedBy = this.currentUser;
+      row.approvedAt = todayISO();
+      row.history = row.history || [];
+      row.history.push({ action:'approved', by:this.currentUser, byRole:this.role, at:todayISO(), note:'' });
+      this.settleSalesReturn(row);
+      this.persist();
+      this.notify('Return ' + row.code + ' disetujui');
+    },
+    receiveSalesReturn(row) {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak memproses return', 'error'); return; }
+      if (!row || row.status !== 'approved') { this.notify('Return harus disetujui sebelum diterima', 'error'); return; }
+      this.askConfirm('receive-sales-return', row.id, 'Terima barang return?', 'Barang akan masuk stok menunggu inspeksi.', false, 'Terima');
+    },
+    commitSalesReturnReceive(id) {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak memproses return', 'error'); return; }
+      const row = (this.returns || []).find(item => item.id === id);
+      if (!row || row.status !== 'approved') return;
+      const delivery = this.delivery(row.deliveryId);
+      row.warehouseId = delivery.warehouseId || row.warehouseId || 'wh1';
+      (row.items || []).forEach(item => {
+        const product = this.product(item.productId);
+        if (!product.id) return;
+        product.stockQuarantine = (Number(product.stockQuarantine) || 0) + (Number(item.qty) || 0);
+        this.stockMovements.unshift({
+          id:'mv' + Date.now() + Math.random().toString(16).slice(2),
+          date:todayISO(),
+          productId:product.id,
+          materialId:'',
+          warehouseId:row.warehouseId,
+          type:'return-received',
+          qty:Number(item.qty) || 0,
+          value:0,
+          unitCost:Number(product.cost) || 0,
+          refType:'sales-return',
+          refId:row.id,
+          refNumber:row.code,
+          createdAt:todayISO()
+        });
+      });
+      row.status = 'received';
+      row.receivedBy = this.currentUser;
+      row.receivedAt = todayISO();
+      row.history.push({ action:'received', by:this.currentUser, byRole:this.role, at:todayISO(), note:row.warehouseId });
+      this.persist();
+      this.notify('Barang return diterima dan menunggu inspeksi');
+    },
+    openSalesReturnInspection(row) {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak melakukan inspeksi', 'error'); return; }
+      if (!row || row.status !== 'received') { this.notify('Barang belum diterima', 'error'); return; }
+      this.salesReturnSelectedId = row.id;
+      this.salesReturnInspectionForm = {
+        date:todayISO(),
+        warehouseId:row.warehouseId || 'wh1',
+        lines:(row.items || []).map(item => ({
+          productId:item.productId,
+          name:item.name || this.productName(item.productId),
+          qty:Number(item.qty) || 0,
+          qtyRestock:0,
+          qtyRepair:0,
+          qtyReject:0,
+          rejectReason:''
+        }))
+      };
+      this.salesReturnInspectionOpen = true;
+    },
+    saveSalesReturnInspection() {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak melakukan inspeksi', 'error'); return; }
+      const row = this.salesReturnDoc;
+      if (!row.id) return;
+      const lines = this.salesReturnInspectionForm.lines || [];
+      for (const line of lines) {
+        const allocated = (Number(line.qtyRestock) || 0) + (Number(line.qtyRepair) || 0) + (Number(line.qtyReject) || 0);
+        if (Math.abs(allocated - (Number(line.qty) || 0)) > 0.0001) {
+          this.notify('Alokasi inspeksi ' + line.name + ' belum sama dengan qty return', 'error');
+          return;
+        }
+        if (Number(line.qtyReject) > 0 && !String(line.rejectReason || '').trim()) {
+          this.notify('Alasan reject wajib diisi untuk ' + line.name, 'error');
+          return;
+        }
+      }
+      lines.forEach(line => {
+        const product = this.product(line.productId);
+        if (!product.id) return;
+        const qty = Number(line.qty) || 0;
+        const restock = Number(line.qtyRestock) || 0;
+        const repair = Number(line.qtyRepair) || 0;
+        const reject = Number(line.qtyReject) || 0;
+        product.stockQuarantine = Math.max(0, (Number(product.stockQuarantine) || 0) - qty);
+        if (restock > 0) {
+          product.stock = (Number(product.stock) || 0) + restock;
+          this.stockMovements.unshift({ id:'mv' + Date.now() + Math.random().toString(16).slice(2), date:this.salesReturnInspectionForm.date, productId:product.id, materialId:'', warehouseId:this.salesReturnInspectionForm.warehouseId, type:'return-restock', qty:restock, value:restock * (Number(product.cost) || 0), unitCost:Number(product.cost) || 0, refType:'sales-return', refId:row.id, refNumber:row.code, createdAt:todayISO() });
+        }
+        if (repair > 0) {
+          product.stockRepair = (Number(product.stockRepair) || 0) + repair;
+          this.stockMovements.unshift({ id:'mv' + Date.now() + Math.random().toString(16).slice(2), date:this.salesReturnInspectionForm.date, productId:product.id, materialId:'', warehouseId:this.salesReturnInspectionForm.warehouseId, type:'return-repair', qty:repair, value:repair * (Number(product.cost) || 0), unitCost:Number(product.cost) || 0, refType:'sales-return', refId:row.id, refNumber:row.code, createdAt:todayISO() });
+        }
+        if (reject > 0) {
+          const loss = reject * (Number(product.cost) || 0);
+          row.lossValue = (Number(row.lossValue) || 0) + loss;
+          this.stockMovements.unshift({ id:'mv' + Date.now() + Math.random().toString(16).slice(2), date:this.salesReturnInspectionForm.date, productId:product.id, materialId:'', warehouseId:this.salesReturnInspectionForm.warehouseId, type:'return-reject', qty:-reject, value:-loss, unitCost:Number(product.cost) || 0, refType:'sales-return', refId:row.id, refNumber:row.code, createdAt:todayISO(), note:line.rejectReason || '' });
+        }
+      });
+      row.inspection = { by:this.currentUser, at:todayISO(), warehouseId:this.salesReturnInspectionForm.warehouseId, lines:JSON.parse(JSON.stringify(lines)) };
+      row.status = 'inspected';
+      row.history.push({ action:'inspected', by:this.currentUser, byRole:this.role, at:todayISO(), note:'Kerugian reject ' + this.rp(row.lossValue || 0) });
+      this.salesReturnInspectionOpen = false;
+      this.finalizeSalesReturnIfReady(row);
+      this.persist();
+      this.notify('Inspeksi return disimpan');
+    },
+    salesReturnRepairRemaining(row, productId) {
+      if (!row || !row.inspection) return 0;
+      const line = (row.inspection.lines || []).find(item => item.productId === productId);
+      const total = Number(line && line.qtyRepair) || 0;
+      const done = (row.repairs || []).filter(item => item.productId === productId).reduce((sum, item) => sum + (Number(item.qtyOk) || 0) + (Number(item.qtyFail) || 0), 0);
+      return Math.max(0, total - done);
+    },
+    openSalesReturnRepair(productId) {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak memproses perbaikan', 'error'); return; }
+      const row = this.salesReturnDoc;
+      const line = ((row.inspection && row.inspection.lines) || []).find(item => item.productId === productId);
+      const remaining = this.salesReturnRepairRemaining(row, productId);
+      if (remaining <= 0) { this.notify('Tidak ada qty perbaikan tersisa', 'error'); return; }
+      this.salesReturnRepairForm = { productId, name:line ? line.name : this.productName(productId), qtyRemaining:remaining, qtyOk:remaining, qtyFail:0, cost:0, note:'' };
+      this.salesReturnRepairOpen = true;
+    },
+    saveSalesReturnRepair() {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak memproses perbaikan', 'error'); return; }
+      const row = this.salesReturnDoc;
+      const form = this.salesReturnRepairForm;
+      const ok = Math.max(0, Number(form.qtyOk) || 0);
+      const fail = Math.max(0, Number(form.qtyFail) || 0);
+      if (Math.abs(ok + fail - Number(form.qtyRemaining)) > 0.0001) { this.notify('Jumlah berhasil + gagal harus sama dengan qty perbaikan', 'error'); return; }
+      const product = this.product(form.productId);
+      if (!product.id) return;
+      product.stockRepair = Math.max(0, (Number(product.stockRepair) || 0) - (ok + fail));
+      if (ok > 0) product.stock = (Number(product.stock) || 0) + ok;
+      if (fail > 0) {
+        const loss = fail * (Number(product.cost) || 0);
+        row.lossValue = (Number(row.lossValue) || 0) + loss;
+        this.stockMovements.unshift({ id:'mv' + Date.now() + Math.random().toString(16).slice(2), date:todayISO(), productId:product.id, materialId:'', warehouseId:row.warehouseId || 'wh1', type:'return-repair-fail', qty:-fail, value:-loss, unitCost:Number(product.cost) || 0, refType:'sales-return', refId:row.id, refNumber:row.code, createdAt:todayISO() });
+      }
+      row.repairs = row.repairs || [];
+      row.repairs.push({ productId:form.productId, qtyOk:ok, qtyFail:fail, cost:Number(form.cost) || 0, by:this.currentUser, at:todayISO(), note:form.note || '' });
+      row.history.push({ action:'repair', by:this.currentUser, byRole:this.role, at:todayISO(), note:this.fmt(ok) + ' berhasil • ' + this.fmt(fail) + ' gagal' });
+      this.salesReturnRepairOpen = false;
+      this.finalizeSalesReturnIfReady(row);
+      this.persist();
+      this.notify('Hasil perbaikan disimpan');
+    },
+    openSalesReturnReplacement(row) {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak mengirim pengganti', 'error'); return; }
+      const lines = (row.items || []).filter(item => item.resolution === 'replace');
+      if (!lines.length) { this.notify('Return ini tidak memakai ganti barang', 'error'); return; }
+      this.salesReturnReplacementForm = {
+        date:todayISO(),
+        warehouseId:row.warehouseId || 'wh1',
+        lines:lines.map(item => ({ productId:item.productId, name:item.name || this.productName(item.productId), qty:Number(item.qty) || 0, max:Number(this.product(item.productId).stock) || 0 }))
+      };
+      this.salesReturnReplacementOpen = true;
+    },
+    saveSalesReturnReplacement() {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak mengirim pengganti', 'error'); return; }
+      const row = this.salesReturnDoc;
+      const lines = this.salesReturnReplacementForm.lines || [];
+      for (const line of lines) {
+        if ((Number(line.qty) || 0) > (Number(this.product(line.productId).stock) || 0) + 0.0001) {
+          this.notify('Stok pengganti ' + line.name + ' tidak mencukupi', 'error');
+          return;
+        }
+      }
+      lines.forEach(line => {
+        const product = this.product(line.productId);
+        if (!product.id) return;
+        const qty = Number(line.qty) || 0;
+        if (qty <= 0) return;
+        product.stock = Math.max(0, (Number(product.stock) || 0) - qty);
+        this.stockMovements.unshift({ id:'mv' + Date.now() + Math.random().toString(16).slice(2), date:this.salesReturnReplacementForm.date, productId:product.id, materialId:'', warehouseId:this.salesReturnReplacementForm.warehouseId, type:'return-replacement', qty:-qty, value:-qty * (Number(product.cost) || 0), unitCost:Number(product.cost) || 0, refType:'sales-return', refId:row.id, refNumber:row.code, createdAt:todayISO() });
+      });
+      row.replacementSent = { at:todayISO(), by:this.currentUser, warehouseId:this.salesReturnReplacementForm.warehouseId, lines:JSON.parse(JSON.stringify(lines)) };
+      row.history.push({ action:'replacement', by:this.currentUser, byRole:this.role, at:todayISO(), note:'Pengganti dikirim' });
+      this.salesReturnReplacementOpen = false;
+      this.finalizeSalesReturnIfReady(row);
+      this.persist();
+      this.notify('Pengiriman pengganti dicatat');
+    },
+    finalizeSalesReturnIfReady(row) {
+      if (!row || row.status !== 'inspected') return;
+      const repairRemaining = ((row.inspection && row.inspection.lines) || []).reduce((sum, line) => sum + this.salesReturnRepairRemaining(row, line.productId), 0);
+      if (repairRemaining > 0) { row.repairDone = false; return; }
+      row.repairDone = true;
+      const needsReplacement = (row.items || []).some(item => item.resolution === 'replace');
+      if (needsReplacement && !row.replacementSent) return;
+      row.status = 'done';
+      row.completedAt = todayISO();
+      row.history = row.history || [];
+      row.history.push({ action:'done', by:this.currentUser, byRole:this.role, at:todayISO(), note:'Return selesai' });
+    },
+    openCustomerCreditRefund(customer) {
+      if (!this.canRefundCustomerCredit) { this.notify('Role Anda tidak berhak mengembalikan saldo kredit', 'error'); return; }
+      if (!customer || !customer.id || (Number(customer.creditBalance) || 0) <= 0) { this.notify('Tidak ada saldo kredit', 'error'); return; }
+      this.salesReturnRefundForm = { customerId:customer.id, amount:Number(customer.creditBalance) || 0, cashAccountId:this.cashAccountOptions()[0]?.id || 'acc1', date:todayISO(), note:'' };
+      this.salesReturnRefundOpen = true;
+    },
+    saveCustomerCreditRefund() {
+      if (!this.canRefundCustomerCredit) { this.notify('Role Anda tidak berhak mengembalikan saldo kredit', 'error'); return; }
+      const form = this.salesReturnRefundForm;
+      const customer = this.customer(form.customerId);
+      const amount = Math.max(0, Number(form.amount) || 0);
+      const balance = Number(customer.creditBalance) || 0;
+      if (amount <= 0) { this.notify('Nominal refund harus lebih dari 0', 'error'); return; }
+      if (amount > balance + 0.0001) { this.notify('Nominal melebihi saldo kredit', 'error'); return; }
+      const cash = this.accountById(form.cashAccountId);
+      if (!cash.id || !cash.isCashBank || !cash.status) { this.notify('Pilih akun Kas/Bank yang aktif', 'error'); return; }
+      const creditAccount = this.accountByCode('2-1300');
+      const journal = this.createSystemJournal({
+        date:form.date || todayISO(),
+        description:'Pengembalian saldo kredit ' + customer.name,
+        source:'customer-credit-refund',
+        sourceId:customer.id,
+        lines:[
+          { accountId:creditAccount.id, debit:amount, credit:0, memo:'Saldo kredit ' + customer.name },
+          { accountId:cash.id, debit:0, credit:amount, memo:'Kas keluar refund' }
+        ],
+        by:this.currentUser,
+        byRole:this.role
+      });
+      customer.creditBalance = Math.max(0, balance - amount);
+      customer.creditHistory = customer.creditHistory || [];
+      customer.creditHistory.unshift({ action:'refund', amount, date:form.date || todayISO(), by:this.currentUser, note:form.note || '', journalId:journal ? journal.id : '' });
+      this.salesReturnRefundOpen = false;
+      this.persist();
+      this.notify('Saldo kredit ' + customer.name + ' dikembalikan');
+    },
+    openRejectReturn(row) {
+      if (!this.canApproveReturn) { this.notify('Approval return hanya dapat dilakukan oleh Manager', 'error'); return; }
+      this.returnRejectId = row.id;
       this.returnRejectReason = '';
       this.returnRejectOpen = true;
     },
     submitRejectReturn() {
-      const r = this.returns.find(item => item.id === this.returnRejectId);
-      if (!r) return;
+      const row = this.returns.find(item => item.id === this.returnRejectId);
+      if (!row) return;
       if (!String(this.returnRejectReason || '').trim()) { this.notify('Alasan penolakan wajib diisi', 'error'); return; }
-      r.status = 'rejected';
-      r.rejectedBy = this.currentUser;
-      r.rejectedAt = todayISO();
-      r.rejectReason = String(this.returnRejectReason).trim();
+      row.status = 'rejected';
+      row.rejectedBy = this.currentUser;
+      row.rejectedAt = todayISO();
+      row.rejectReason = String(this.returnRejectReason).trim();
+      row.history = row.history || [];
+      row.history.push({ action:'rejected', by:this.currentUser, byRole:this.role, at:todayISO(), note:row.rejectReason });
       this.returnRejectOpen = false;
       this.persist();
       this.notify('Return barang ditolak');
     },
-    processReturn(r) {
-      if (!r || r.status !== 'pending') { this.notify('Return harus disetujui Manager sebelum diproses', 'error'); return; }
-      this.askConfirm('process-return', r.id, 'Proses return?', 'Return ' + r.code + ' akan diproses dan stok barang diperbarui.', false);
-    },
-    deleteReturn(r) {
-      if (!r || !['pending_approval','rejected'].includes(r.status)) { this.notify('Return yang sudah disetujui tidak dapat dihapus', 'error'); return; }
-      this.askConfirm('delete-return', r.id, 'Batalkan return?', 'Data return ' + r.code + ' akan dihapus.');
+    deleteReturn(row) {
+      if (!this.canProcessSalesReturn) { this.notify('Role Anda tidak berhak membatalkan return', 'error'); return; }
+      if (!row || !['pending_approval','approved','rejected'].includes(row.status)) { this.notify('Return ini tidak dapat dibatalkan', 'error'); return; }
+      this.askConfirm('cancel-sales-return', row.id, 'Batalkan return?', 'Return ' + row.code + ' akan dibatalkan.');
     },
 
     /* ---------- STOCK ---------- */
@@ -14359,6 +14999,7 @@ function app() {
       this.materialStockTab = 'active';
       this.rebuildAllMaterialCosts();
       this.ensureAttendanceRecaps();
+      this.ensureSalesReturnData();
       this.persist();
       if (!this.canvasMode) this.notify('Data dummy berhasil diisi. Silakan jelajahi modul aplikasi.');
       this.go('dashboard');

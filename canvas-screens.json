@@ -192,12 +192,12 @@
     "page": "returns"
   },
   {
-    "id": "return-modal",
-    "name": "Modal Return",
+    "id": "sales-return-create",
+    "name": "Buat Return Penjualan",
     "group": "penjualan",
     "groupName": "Penjualan",
     "page": "returns",
-    "setup": "return-modal"
+    "setup": "sales-return-create"
   },
   {
     "id": "order-preview",
@@ -1150,5 +1150,13 @@
     "state": {
       "payrollCreateOpen": true
     }
+  },
+  {
+    "id": "sales-return-detail",
+    "name": "Detail Return Penjualan",
+    "group": "penjualan",
+    "groupName": "Penjualan",
+    "page": "returns",
+    "setup": "sales-return-detail"
   }
 ]

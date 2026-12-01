@@ -605,6 +605,8 @@ Setiap label grup dapat diklik untuk **expand/collapse**. Chevron berputar saat 
 | Invoice Delivery | `/dashboard/order/delivery/invoice/{delivery}` | `Order Admin` |
 | Produk Delivery | `/dashboard/order/delivery/product/{delivery}` | `Order Admin` |
 | Return | `/dashboard/order/retur` | `Order Admin` |
+| Buat Return Penjualan | `/dashboard/order/retur/create` | `Order Admin` |
+| Detail Return Penjualan | `/dashboard/order/retur/{return}` | `Order Admin` |
 | Stock Produk | `/dashboard/inventory/stock-product` | `Stock` |
 | Stock Barang | `/dashboard/inventory/stock-material` | `Stock` |
 | Buat Produksi | `/dashboard/inventory/stock-product/production-create` | `Stock` |
@@ -745,18 +747,39 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 5. Piutang yang lunas pindah ke tab **Lunas**.
 6. Riwayat pembayaran menampilkan bukti pembayaran; jika belum ada bukti, tombol **Upload** tersedia.
 
-### 7.4 Return
+### 7.4 Return Penjualan
 
-1. Return dibuat dari detail surat jalan (per order).
-2. Pilih barang, qty (maksimum qty terkirim), jenis return:
-   - **Ganti Barang** → status akhir `discard` (stok tidak dikembalikan pada proses ini).
-   - **Potong Harga** → status akhir `return` dan stok dikembalikan.
-3. Kondisi barang: bagus/rusak.
-4. Return berstatus `pending_approval` hingga disetujui Manager.
-5. Manager dapat menyetujui atau menolak dengan alasan; return buatan Manager otomatis disetujui.
-6. Setelah disetujui, status menjadi `pending` (Siap Diproses).
-7. Aksi **Proses** mengubah total order/piutang/stok sesuai jenis return.
-8. Return yang belum disetujui atau ditolak dapat dibatalkan/dihapus.
+1. Return dapat dibuat dari:
+   - menu **Return → Buat Return**,
+   - **Order Detail**,
+   - **Invoice**,
+   - **Surat Jalan Detail**,
+   - action **Return** pada daftar order yang sudah dikirim.
+2. Satu dokumen return bisa berisi banyak barang.
+3. Qty return dibatasi `qty terkirim − qty yang sudah diretur` (return rejected/cancelled tidak dihitung).
+4. Alasan return: salah kirim, barang rusak, kemasan rusak, expired, salah alamat, lainnya.
+   - Alasan **Expired** wajib mengisi kode produksi/tanggal expired.
+   - Return di luar 14 hari wajib pengecualian yang disetujui Manager.
+5. Checklist **Kena PPN** default mengikuti invoice:
+   - aktif: total kompensasi = DPP + PPN,
+   - tidak aktif: total kompensasi = DPP.
+6. Penyelesaian per baris: **Potong Tagihan**, **Ganti Barang**, **Ganti Uang**, atau **Hanya Stok**.
+7. Status: `pending_approval → approved → received → inspected → done` (+ `rejected` / `cancelled`).
+8. Approval oleh Manager. Return buatan Manager langsung `approved`.
+9. Saat disetujui:
+   - Potong Tagihan: kurangi piutang order; jika sudah lunas atau nilai return melebihi sisa piutang, kelebihan menjadi **Saldo Kredit Pelanggan**.
+   - Jurnal: Dr Retur Penjualan, Dr PPN Keluaran, Cr Piutang Usaha / Cr Saldo Kredit Pelanggan.
+   - Ganti Barang: tidak ada jurnal penjualan; menunggu pengiriman pengganti.
+10. **Terima Barang**: qty masuk `stockQuarantine`, bukan stok jual.
+11. **Inspeksi**: setiap barang dipecah menjadi:
+    - Layak Jual → stok jual,
+    - Perbaikan → `stockRepair`,
+    - Reject → kerugian sebesar harga modal.
+12. **Selesai Perbaikan**: qty berhasil masuk stok jual; qty gagal menjadi reject. Biaya perbaikan opsional.
+13. **Kirim Pengganti**: stok pengganti berkurang; tidak ada pendapatan baru.
+14. Return selesai jika barang sudah diterima, inspeksi selesai, tidak ada sisa perbaikan, dan pengganti (jika ada) sudah dikirim.
+15. **Saldo Kredit Pelanggan** tampil di Master Pelanggan dan dapat dikembalikan ke kas/bank melalui action **Kembalikan Saldo Kredit**.
+16. Return lama dimigrasi otomatis ke format baru tanpa mengubah stok, piutang, atau jurnal yang sudah terjadi.
 
 ### 7.5 Stock
 

@@ -396,13 +396,13 @@
       "previewH": 900
     },
     {
-      "id": "return-modal",
-      "name": "Modal Return",
-      "src": "index.html?canvas=return-modal",
+      "id": "sales-return-create",
+      "name": "Buat Return Penjualan",
+      "src": "index.html?canvas=sales-return-create",
       "group": "penjualan",
       "virtual": true,
       "w": 1440,
-      "preview": "canvas/previews/return-modal.jpg",
+      "preview": "canvas/previews/sales-return-create.jpg",
       "previewW": 1440,
       "previewH": 900
     },
@@ -502,6 +502,17 @@
       "virtual": true,
       "w": 1440,
       "preview": "canvas/previews/action-menu.jpg",
+      "previewW": 1440,
+      "previewH": 900
+    },
+    {
+      "id": "sales-return-detail",
+      "name": "Detail Return Penjualan",
+      "src": "index.html?canvas=sales-return-detail",
+      "group": "penjualan",
+      "virtual": true,
+      "w": 1440,
+      "preview": "canvas/previews/sales-return-detail.jpg",
       "previewW": 1440,
       "previewH": 900
     },
