@@ -761,13 +761,17 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
    - Alasan **Expired** hanya penanda; tidak wajib kode produksi.
    - Return di luar 14 hari wajib pengecualian yang disetujui Manager.
 5. Harga return memakai **harga invoice per barang** pada invoice terkait.
-   - Subtotal return = qty return × harga invoice.
+   - **Nilai Return** = total qty return × harga invoice.
+   - Ringkasan return menampilkan:
+     - **Nilai Return**,
+     - **PPN 11%**,
+     - **Nilai Ganti Barang** (baris dengan penyelesaian Ganti Barang),
+     - **Nilai Potong Tagihan** (baris dengan penyelesaian Potong Tagihan).
    - Checklist **Kena PPN** selalu dapat diubah:
      - default mengikuti invoice,
-     - jika dicentang, PPN = 11% × subtotal return,
-     - PPN **mengurangkan** total, bukan menambah/mark up,
-     - total kompensasi = subtotal return − PPN,
-     - jika tidak dicentang: total kompensasi = subtotal return.
+     - PPN 11% **hanya dihitung dari nilai potong tagihan**, bukan dari seluruh nilai return,
+     - nilai potong tagihan = subtotal baris potong tagihan − PPN,
+     - baris Ganti Barang tidak dikenai PPN.
 6. Penyelesaian per baris: **Potong Tagihan**, **Ganti Barang**, **Ganti Uang**, atau **Hanya Stok**.
 7. Status:
    - `pending_approval → approved → done`
@@ -776,8 +780,8 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 8. Approval oleh Manager. Return buatan Manager langsung `approved`.
 9. Saat disetujui:
    - Potong Tagihan: kurangi piutang order; jika sudah lunas atau nilai return melebihi sisa piutang, kelebihan menjadi **Saldo Kredit Pelanggan**.
-   - Jurnal: Dr Retur Penjualan dan Cr Piutang Usaha / Cr Saldo Kredit Pelanggan sebesar total kompensasi.
-   - PPN tidak menambah total kompensasi; nilai PPN ditampilkan sebagai pengurang subtotal.
+   - Jurnal: Dr Retur Penjualan dan Cr Piutang Usaha / Cr Saldo Kredit Pelanggan sebesar nilai potong tagihan (setelah PPN) ditambah ganti uang.
+   - Nilai Ganti Barang tidak masuk jurnal penjualan; hanya mengurangi stok saat pengganti dikirim.
    - Ganti Barang: tidak ada jurnal penjualan; menunggu pengiriman pengganti.
 10. **Terima Barang** langsung membuka form **Inspeksi**.
 11. Inspeksi hanya membagi qty menjadi:

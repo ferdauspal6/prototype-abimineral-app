@@ -1642,6 +1642,11 @@ function app() {
           item.amount = Number(item.amount) || (legacyAmount ? item.subtotalAmount + item.taxAmount : Math.max(0, item.subtotalAmount - item.taxAmount));
         });
       }
+      const itemRows = row.items || [];
+      row.creditAmount = Number(row.creditAmount) || itemRows.filter(item => (item.resolution || 'credit') === 'credit').reduce((sum, item) => sum + (Number(item.subtotalAmount) || 0), 0);
+      row.replaceAmount = Number(row.replaceAmount) || itemRows.filter(item => item.resolution === 'replace').reduce((sum, item) => sum + (Number(item.subtotalAmount) || 0), 0);
+      row.refundAmount = Number(row.refundAmount) || itemRows.filter(item => item.resolution === 'refund').reduce((sum, item) => sum + (Number(item.subtotalAmount) || 0), 0);
+      row.potongTagihanAmount = Number(row.potongTagihanAmount) || Math.max(0, row.creditAmount - (Number(row.taxAmount) || 0));
       row.customerId = row.customerId || order.customerId || '';
       row.deliveryId = row.deliveryId || '';
       row.status = { pending_approval:'pending_approval', pending:'approved', return:'done', discard:'done', rejected:'rejected', cancelled:'cancelled' }[row.status] || row.status || 'pending_approval';
@@ -11907,6 +11912,7 @@ function app() {
     get salesReturnEffectiveTaxRate() { return Number(this.salesReturnForm.taxRate) || Number(this.taxSettings.ppnRate) || 11; },
     returnLineTax(line) {
       if (!this.salesReturnForm.taxable) return 0;
+      if ((line.resolution || 'credit') !== 'credit') return 0;
       return Math.round(this.returnLineSubtotal(line) * this.salesReturnEffectiveTaxRate) / 100;
     },
     returnLineTotal(line) { return Math.max(0, this.returnLineSubtotal(line) - this.returnLineTax(line)); },
@@ -11914,8 +11920,12 @@ function app() {
     get salesReturnTotals() {
       const lines = (this.salesReturnForm.items || []).filter(line => Number(line.qty) > 0);
       const subtotal = lines.reduce((sum, line) => sum + this.returnLineSubtotal(line), 0);
+      const credit = lines.filter(line => (line.resolution || 'credit') === 'credit').reduce((sum, line) => sum + this.returnLineSubtotal(line), 0);
+      const replace = lines.filter(line => line.resolution === 'replace').reduce((sum, line) => sum + this.returnLineSubtotal(line), 0);
+      const refund = lines.filter(line => line.resolution === 'refund').reduce((sum, line) => sum + this.returnLineSubtotal(line), 0);
       const tax = lines.reduce((sum, line) => sum + this.returnLineTax(line), 0);
-      return { subtotal, tax, total:Math.max(0, subtotal - tax) };
+      const potongTagihan = Math.max(0, credit - tax);
+      return { subtotal, credit, replace, refund, tax, potongTagihan, total:potongTagihan + refund };
     },
     salesReturnReturnedQty(orderId, productId) {
       return (this.returns || [])
@@ -12021,7 +12031,7 @@ function app() {
       const taxRate = taxable ? this.salesReturnEffectiveTaxRate : 0;
       const items = rows.map(row => {
         const subtotal = Math.round(this.returnLineSubtotal(row) * 100) / 100;
-        const tax = Math.round(subtotal * taxRate) / 100;
+        const tax = (taxable && row.resolution === 'credit') ? Math.round(subtotal * taxRate) / 100 : 0;
         return {
           ...row,
           qty:Number(row.qty) || 0,
@@ -12035,7 +12045,11 @@ function app() {
       });
       const subtotalAmount = items.reduce((sum, row) => sum + row.subtotalAmount, 0);
       const taxAmount = items.reduce((sum, row) => sum + row.taxAmount, 0);
-      const totalAmount = Math.max(0, subtotalAmount - taxAmount);
+      const replaceAmount = items.filter(row => row.resolution === 'replace').reduce((sum, row) => sum + row.subtotalAmount, 0);
+      const creditAmount = items.filter(row => row.resolution === 'credit').reduce((sum, row) => sum + row.subtotalAmount, 0);
+      const refundAmount = items.filter(row => row.resolution === 'refund').reduce((sum, row) => sum + row.subtotalAmount, 0);
+      const potongTagihanAmount = Math.max(0, creditAmount - taxAmount);
+      const totalAmount = subtotalAmount;
       const autoApprove = this.role === 'Manager';
       const doc = {
         id:'r' + Date.now(),
@@ -12051,7 +12065,11 @@ function app() {
         taxable,
         taxRate,
         subtotalAmount,
+        creditAmount,
+        replaceAmount,
+        refundAmount,
         taxAmount,
+        potongTagihanAmount,
         totalAmount,
         resolution:form.resolution || 'credit',
         items,
