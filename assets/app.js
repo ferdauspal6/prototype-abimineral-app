@@ -1601,6 +1601,7 @@ function app() {
         row.taxRate = Number(row.taxRate) || 0;
         row.dppAmount = Number(row.dppAmount) || net;
         row.taxAmount = Number(row.taxAmount) || tax;
+        row.subtotalAmount = Number(row.subtotalAmount) || row.dppAmount;
         row.totalAmount = Number(row.totalAmount) || Number(row.price) || (row.dppAmount + row.taxAmount);
         row.items = [{
           productId:row.productId,
@@ -1611,7 +1612,9 @@ function app() {
           price:Number(orderItem.price) || Number(row.price) || 0,
           discPercent:Number(orderItem.discPercent) || 0,
           netUnitPrice:qty > 0 ? net / qty : Number(row.price) || 0,
+          invoiceUnitPrice:qty > 0 ? net / qty : Number(row.price) || 0,
           dppAmount:row.dppAmount,
+          subtotalAmount:row.subtotalAmount,
           taxAmount:row.taxAmount,
           amount:row.totalAmount,
           resolution:row.resolution,
@@ -1619,9 +1622,11 @@ function app() {
           note:row.description || ''
         }];
       } else {
+        const legacyAmount = !Number(row.subtotalAmount) && Number(row.dppAmount) > 0;
         row.taxable = row.taxable !== false;
         row.taxRate = Number(row.taxRate) || 0;
         row.dppAmount = Number(row.dppAmount) || 0;
+        row.subtotalAmount = Number(row.subtotalAmount) || row.dppAmount;
         row.taxAmount = Number(row.taxAmount) || 0;
         row.totalAmount = Number(row.totalAmount) || 0;
         row.resolution = row.resolution || ((row.items || []).some(item => item.resolution === 'replace') ? 'replace' : 'credit');
@@ -1631,8 +1636,10 @@ function app() {
         row.items.forEach(item => {
           item.resolution = item.resolution || row.resolution;
           item.dppAmount = Number(item.dppAmount) || 0;
+          item.subtotalAmount = Number(item.subtotalAmount) || item.dppAmount;
+          item.invoiceUnitPrice = Number(item.invoiceUnitPrice) || Number(item.netUnitPrice) || Number(item.price) || 0;
           item.taxAmount = Number(item.taxAmount) || 0;
-          item.amount = Number(item.amount) || (item.dppAmount + item.taxAmount);
+          item.amount = Number(item.amount) || (legacyAmount ? item.subtotalAmount + item.taxAmount : Math.max(0, item.subtotalAmount - item.taxAmount));
         });
       }
       row.customerId = row.customerId || order.customerId || '';
@@ -2037,7 +2044,13 @@ function app() {
         case 'promo-modal': this.openPromo(first(this.promos)); break;
         case 'sales-return-create': {
           const row = this.orders.find(item => ['shipping','success','partial'].includes(item.status) && (item.items || []).length);
-          if (row) this.openReturn(row);
+          if (row) {
+            this.openReturn(row);
+            const line = (this.salesReturnForm.items || [])[0];
+            if (line) line.qty = Math.min(1, Number(line.maxQty) || 0);
+            this.salesReturnForm.taxable = true;
+            this.salesReturnForm.reasonNote = 'Contoh return barang';
+          }
           break;
         }
         case 'sales-return-detail': {
@@ -11890,18 +11903,19 @@ function app() {
       };
       this.go('sales-return-create');
     },
-    returnLineDpp(line) { return Math.max(0, (Number(line.netUnitPrice) || 0) * (Number(line.qty) || 0)); },
+    returnLineSubtotal(line) { return Math.max(0, (Number(line.netUnitPrice) || 0) * (Number(line.qty) || 0)); },
     get salesReturnEffectiveTaxRate() { return Number(this.salesReturnForm.taxRate) || Number(this.taxSettings.ppnRate) || 11; },
     returnLineTax(line) {
       if (!this.salesReturnForm.taxable) return 0;
-      return Math.round(this.returnLineDpp(line) * this.salesReturnEffectiveTaxRate) / 100;
+      return Math.round(this.returnLineSubtotal(line) * this.salesReturnEffectiveTaxRate) / 100;
     },
-    returnLineAmount(line) { return this.returnLineDpp(line) + this.returnLineTax(line); },
+    returnLineTotal(line) { return Math.max(0, this.returnLineSubtotal(line) - this.returnLineTax(line)); },
+    returnLineAmount(line) { return this.returnLineSubtotal(line); },
     get salesReturnTotals() {
       const lines = (this.salesReturnForm.items || []).filter(line => Number(line.qty) > 0);
-      const dpp = lines.reduce((sum, line) => sum + this.returnLineDpp(line), 0);
+      const subtotal = lines.reduce((sum, line) => sum + this.returnLineSubtotal(line), 0);
       const tax = lines.reduce((sum, line) => sum + this.returnLineTax(line), 0);
-      return { dpp, tax, total:dpp + tax };
+      return { subtotal, tax, total:Math.max(0, subtotal - tax) };
     },
     salesReturnReturnedQty(orderId, productId) {
       return (this.returns || [])
@@ -12006,21 +12020,22 @@ function app() {
       const taxable = !!form.taxable;
       const taxRate = taxable ? this.salesReturnEffectiveTaxRate : 0;
       const items = rows.map(row => {
-        const dpp = Math.round(this.returnLineDpp(row) * 100) / 100;
-        const tax = Math.round(dpp * taxRate) / 100;
+        const subtotal = Math.round(this.returnLineSubtotal(row) * 100) / 100;
+        const tax = Math.round(subtotal * taxRate) / 100;
         return {
           ...row,
           qty:Number(row.qty) || 0,
-          dppAmount:dpp,
+          invoiceUnitPrice:Number(row.netUnitPrice) || 0,
+          subtotalAmount:subtotal,
           taxAmount:tax,
-          amount:dpp + tax,
+          amount:Math.max(0, subtotal - tax),
           resolution:row.resolution,
           condition:row.condition || 'good'
         };
       });
-      const dppAmount = items.reduce((sum, row) => sum + row.dppAmount, 0);
+      const subtotalAmount = items.reduce((sum, row) => sum + row.subtotalAmount, 0);
       const taxAmount = items.reduce((sum, row) => sum + row.taxAmount, 0);
-      const totalAmount = dppAmount + taxAmount;
+      const totalAmount = Math.max(0, subtotalAmount - taxAmount);
       const autoApprove = this.role === 'Manager';
       const doc = {
         id:'r' + Date.now(),
@@ -12035,7 +12050,7 @@ function app() {
         batchNote:String(form.batchNote || '').trim(),
         taxable,
         taxRate,
-        dppAmount,
+        subtotalAmount,
         taxAmount,
         totalAmount,
         resolution:form.resolution || 'credit',
@@ -12065,7 +12080,7 @@ function app() {
       doc.name = first.name;
       doc.qty = items.reduce((sum, row) => sum + row.qty, 0);
       doc.price = totalAmount;
-      doc.netPrice = dppAmount;
+      doc.netPrice = subtotalAmount;
       doc.type = items.some(row => row.resolution === 'replace') ? 'change' : 'cut';
       doc.condition = first.condition;
       doc.action = doc.type === 'change' ? 'discard' : 'return';
@@ -12086,8 +12101,6 @@ function app() {
         return;
       }
       const creditTotal = creditLines.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-      const dppTotal = creditLines.reduce((sum, item) => sum + (Number(item.dppAmount) || 0), 0);
-      const taxTotal = creditLines.reduce((sum, item) => sum + (Number(item.taxAmount) || 0), 0);
       const receivable = (this.receivables || []).find(item => item.orderId === row.orderId);
       let applied = 0;
       if (receivable) {
@@ -12104,12 +12117,10 @@ function app() {
         customer.creditBalance = (Number(customer.creditBalance) || 0) + creditAdded;
       }
       const revenueAccount = this.accountByCode('4-2100') || this.accountByCode('4-2000');
-      const taxAccount = this.accountByCode('2-1200');
       const receivableAccount = this.accountByCode('1-1300');
       const creditAccount = this.accountByCode('2-1300');
       const lines = [];
-      if (dppTotal > 0 && revenueAccount.id) lines.push({ accountId:revenueAccount.id, debit:dppTotal, credit:0, memo:'Retur penjualan ' + row.code });
-      if (taxTotal > 0 && taxAccount.id) lines.push({ accountId:taxAccount.id, debit:taxTotal, credit:0, memo:'PPN retur ' + row.code });
+      if (creditTotal > 0 && revenueAccount.id) lines.push({ accountId:revenueAccount.id, debit:creditTotal, credit:0, memo:'Retur penjualan ' + row.code });
       if (applied > 0 && receivableAccount.id) lines.push({ accountId:receivableAccount.id, debit:0, credit:applied, memo:'Kurangi piutang ' + row.code });
       if (creditAdded > 0 && creditAccount.id) lines.push({ accountId:creditAccount.id, debit:0, credit:creditAdded, memo:'Saldo kredit pelanggan ' + row.code });
       const journal = lines.length ? this.createSystemJournal({

@@ -1460,7 +1460,7 @@
                   <div><div class="text-slate-400">Dikirim</div><div class="font-medium" x-text="fmt(line.deliveredQty)"></div></div>
                   <div><div class="text-slate-400">Sudah Retur</div><div class="font-medium" x-text="fmt(line.alreadyReturned)"></div></div>
                   <div><label class="label">Qty Return</label><input type="number" min="0" :max="line.maxQty" class="input input-sm text-right" x-model.number="line.qty"><div class="text-[10px] text-slate-400 mt-1" x-text="'Maks ' + fmt(line.maxQty)"></div></div>
-                  <div><div class="text-slate-400">Harga</div><div class="font-medium" x-text="rp(line.price)"></div></div>
+                  <div><div class="text-slate-400">Harga Invoice</div><div class="font-medium" x-text="rp(line.netUnitPrice)"></div></div>
                   <div><label class="label">Penyelesaian</label><select class="select input-sm" x-model="line.resolution"><option value="credit">Potong Tagihan</option><option value="replace">Ganti Barang</option><option value="refund">Ganti Uang</option><option value="stock_only">Hanya Stok</option></select></div>
                   <div><label class="label">Kondisi</label><select class="select input-sm" x-model="line.condition"><option value="good">Bagus</option><option value="damaged">Rusak</option><option value="expired">Expired</option></select></div>
                 </div>
@@ -1470,7 +1470,7 @@
           </div>
           <div class="hidden lg:block table-wrap">
             <table class="data-table">
-              <thead><tr><th>Barang</th><th class="num">Dikirim</th><th class="num">Sudah Retur</th><th class="num">Qty Return</th><th class="num">Harga</th><th class="num">DPP / Unit</th><th>Penyelesaian</th><th>Kondisi</th><th class="num">Subtotal</th></tr></thead>
+              <thead><tr><th>Barang</th><th class="num">Dikirim</th><th class="num">Sudah Retur</th><th class="num">Qty Return</th><th class="num">Harga Invoice</th><th>Penyelesaian</th><th>Kondisi</th><th class="num">Subtotal</th></tr></thead>
               <tbody>
                 <template x-for="line in salesReturnForm.items" :key="line.productId">
                   <tr>
@@ -1478,22 +1478,22 @@
                     <td class="num" x-text="fmt(line.deliveredQty)"></td>
                     <td class="num text-slate-500" x-text="fmt(line.alreadyReturned)"></td>
                     <td class="num"><input type="number" min="0" :max="line.maxQty" class="input input-sm w-24 text-right" x-model.number="line.qty"><div class="text-[10px] text-slate-400 mt-1" x-text="'Maks ' + fmt(line.maxQty)"></div></td>
-                    <td class="num" x-text="rp(line.price)"></td>
-                    <td class="num" x-text="rp2(line.netUnitPrice)"></td>
+                    <td class="num" x-text="rp(line.netUnitPrice)"></td>
                     <td><select class="select input-sm" x-model="line.resolution"><option value="credit">Potong Tagihan</option><option value="replace">Ganti Barang</option><option value="refund">Ganti Uang</option><option value="stock_only">Hanya Stok</option></select></td>
                     <td><select class="select input-sm" x-model="line.condition"><option value="good">Bagus</option><option value="damaged">Rusak</option><option value="expired">Expired</option></select></td>
                     <td class="num font-semibold" x-text="rp(returnLineAmount(line))"></td>
                   </tr>
                 </template>
-                <tr x-show="!(salesReturnForm.items || []).length"><td colspan="9"><div class="empty py-6"><div class="font-semibold">Pilih order terlebih dahulu</div><div class="text-xs text-slate-400">Barang yang sudah dikirim akan muncul di sini.</div></div></td></tr>
+                <tr x-show="!(salesReturnForm.items || []).length"><td colspan="8"><div class="empty py-6"><div class="font-semibold">Pilih order terlebih dahulu</div><div class="text-xs text-slate-400">Barang yang sudah dikirim akan muncul di sini.</div></div></td></tr>
               </tbody>
             </table>
           </div>
           <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">DPP Return</div><div class="font-bold" x-text="rp(salesReturnTotals.dpp)"></div></div>
-            <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">PPN</div><div class="font-bold" x-text="rp(salesReturnTotals.tax)"></div></div>
+            <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Subtotal Return</div><div class="font-bold" x-text="rp(salesReturnTotals.subtotal)"></div></div>
+            <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">PPN 11% (dikurangkan)</div><div class="font-bold text-red-600" x-text="salesReturnTotals.tax ? '-' + rp(salesReturnTotals.tax) : rp(0)"></div></div>
             <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2"><div class="text-[11px] text-slate-500">Total Kompensasi</div><div class="font-bold text-blue-700" x-text="rp(salesReturnTotals.total)"></div></div>
           </div>
+          <div class="mt-2 text-[11px] text-slate-400">PPN 11% dikurangkan dari subtotal return. Total kompensasi = subtotal − PPN.</div>
         </div>
       </section>
 
@@ -1518,19 +1518,21 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mb-4 text-xs">
+            <div class="grid grid-cols-2 lg:grid-cols-6 gap-2 mb-4 text-xs">
               <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">Tanggal</div><div class="font-semibold mt-1" x-text="dateShort(salesReturnDoc.date)"></div></div>
               <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">Alasan</div><div class="font-semibold mt-1" x-text="returnReasonLabel(salesReturnDoc.reason)"></div></div>
               <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">Penyelesaian</div><div class="font-semibold mt-1" x-text="salesReturnResolutionSummary(salesReturnDoc)"></div></div>
-              <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">PPN</div><div class="font-semibold mt-1" x-text="salesReturnDoc.taxable ? rp(salesReturnDoc.taxAmount) : 'Tidak kena PPN'"></div></div>
+              <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">Subtotal Return</div><div class="font-semibold mt-1" x-text="rp(salesReturnDoc.subtotalAmount || salesReturnDoc.dppAmount || 0)"></div></div>
+              <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">PPN 11% (dikurangkan)</div><div class="font-semibold mt-1 text-red-600" x-text="salesReturnDoc.taxable ? '-' + rp(salesReturnDoc.taxAmount) : 'Tidak kena PPN'"></div></div>
               <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2"><div class="text-slate-500">Total Kompensasi</div><div class="font-bold text-blue-700 mt-1" x-text="rp(salesReturnDoc.totalAmount)"></div></div>
             </div>
+            <div class="text-[11px] text-slate-400 -mt-2 mb-4">PPN 11% dikurangkan dari subtotal return. Total kompensasi = subtotal − PPN.</div>
 
             <div class="card p-4 mb-4">
               <div class="section-title mb-3">Barang Return</div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty</th><th class="num">DPP</th><th class="num">PPN</th><th class="num">Total</th><th>Penyelesaian</th><th>Kondisi</th></tr></thead><tbody>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty</th><th class="num">Harga Invoice</th><th class="num">Subtotal</th><th class="num">PPN</th><th class="num">Total</th><th>Penyelesaian</th><th>Kondisi</th></tr></thead><tbody>
                 <template x-for="item in (salesReturnDoc.items || [])" :key="item.productId">
-                  <tr><td><div class="font-semibold" x-text="item.name || productName(item.productId)"></div><span class="sub" x-text="product(item.productId).code"></span></td><td class="num" x-text="fmt(item.qty)"></td><td class="num" x-text="rp(item.dppAmount)"></td><td class="num" x-text="rp(item.taxAmount)"></td><td class="num font-semibold" x-text="rp(item.amount)"></td><td><span class="badge badge-slate" x-text="returnResolutionLabel(item.resolution)"></span></td><td x-text="item.condition === 'good' ? 'Bagus' : (item.condition === 'expired' ? 'Expired' : 'Rusak')"></td></tr>
+                  <tr><td><div class="font-semibold" x-text="item.name || productName(item.productId)"></div><span class="sub" x-text="product(item.productId).code"></span></td><td class="num" x-text="fmt(item.qty)"></td><td class="num" x-text="rp(item.invoiceUnitPrice || item.netUnitPrice || item.price)"></td><td class="num" x-text="rp(item.subtotalAmount || item.dppAmount || 0)"></td><td class="num text-red-600" x-text="item.taxAmount ? '-' + rp(item.taxAmount) : '-'"></td><td class="num font-semibold" x-text="rp(item.amount || 0)"></td><td><span class="badge badge-slate" x-text="returnResolutionLabel(item.resolution)"></span></td><td x-text="item.condition === 'good' ? 'Bagus' : (item.condition === 'expired' ? 'Expired' : 'Rusak')"></td></tr>
                 </template>
               </tbody></table></div>
             </div>

@@ -760,11 +760,14 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 4. Alasan return: salah kirim, barang rusak, kemasan rusak, expired, salah alamat, lainnya.
    - Alasan **Expired** hanya penanda; tidak wajib kode produksi.
    - Return di luar 14 hari wajib pengecualian yang disetujui Manager.
-5. Checklist **Kena PPN** selalu dapat diubah:
-   - default mengikuti invoice,
-   - jika invoice tanpa PPN tetapi checklist dicentang, dipakai tarif PPN global (default 11%),
-   - aktif: total kompensasi = DPP + PPN,
-   - tidak aktif: total kompensasi = DPP.
+5. Harga return memakai **harga invoice per barang** pada invoice terkait.
+   - Subtotal return = qty return × harga invoice.
+   - Checklist **Kena PPN** selalu dapat diubah:
+     - default mengikuti invoice,
+     - jika dicentang, PPN = 11% × subtotal return,
+     - PPN **mengurangkan** total, bukan menambah/mark up,
+     - total kompensasi = subtotal return − PPN,
+     - jika tidak dicentang: total kompensasi = subtotal return.
 6. Penyelesaian per baris: **Potong Tagihan**, **Ganti Barang**, **Ganti Uang**, atau **Hanya Stok**.
 7. Status:
    - `pending_approval → approved → done`
@@ -773,7 +776,8 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 8. Approval oleh Manager. Return buatan Manager langsung `approved`.
 9. Saat disetujui:
    - Potong Tagihan: kurangi piutang order; jika sudah lunas atau nilai return melebihi sisa piutang, kelebihan menjadi **Saldo Kredit Pelanggan**.
-   - Jurnal: Dr Retur Penjualan, Dr PPN Keluaran, Cr Piutang Usaha / Cr Saldo Kredit Pelanggan.
+   - Jurnal: Dr Retur Penjualan dan Cr Piutang Usaha / Cr Saldo Kredit Pelanggan sebesar total kompensasi.
+   - PPN tidak menambah total kompensasi; nilai PPN ditampilkan sebagai pengurang subtotal.
    - Ganti Barang: tidak ada jurnal penjualan; menunggu pengiriman pengganti.
 10. **Terima Barang** langsung membuka form **Inspeksi**.
 11. Inspeksi hanya membagi qty menjadi:
