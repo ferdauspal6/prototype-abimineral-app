@@ -711,13 +711,18 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
    - sisa order dihitung dari jumlah order aktual,
    - jika sisa 0, Kredit aktif,
    - jika diisi 0, Kredit langsung aktif.
-9. Order dari role Admin masuk status **Belum disetujui** dan menunggu Manager; role lain langsung **Belum diproses**.
-10. Pelanggan dengan piutang aktif mendapat modal **Tagihan Belum Lunas** saat klik Order. Alert berlaku untuk semua role yang punya akses Order (Sales, Admin, Manager, Supervisor, Developer), termasuk dari card Dashboard “Kunjungan Hari Ini”. Jika memilih **Tetap Order**, Sales lanjut ke kamera sedangkan role lain langsung ke form order; status order menjadi **Belum disetujui**.
-11. Admin mengonfirmasi order yang sudah disetujui → status `already`, `due_date` diisi +2 minggu.
-12. Invoice dapat dicetak (single atau multiple).
-13. Langkah **foto order** hanya untuk role **Sales**; role lain langsung masuk halaman Buat Order.
-14. Template invoice dan surat jalan **tanpa logo** agar aman dicetak di printer dot matrix.
-15. Bulk action Order memiliki **Cetak + Konfirmasi**: membuka preview invoice dengan tombol Konfirmasi dan validasi order mana yang bisa dikonfirmasi.
+9. Jika pelanggan memiliki **Saldo Kredit Pelanggan**, form order menampilkan checklist **Gunakan Saldo Kredit**:
+   - saldo dipakai maksimal sebesar total order,
+   - grand total invoice tetap; saldo kredit ditampilkan sebagai pengurang dan **Total Bayar** = total − saldo kredit,
+   - saldo direservasi saat order dibuat dan benar-benar dipotong saat surat jalan dikonfirmasi,
+   - saldo yang sedang direservasi tidak bisa direfund.
+10. Order dari role Admin masuk status **Belum disetujui** dan menunggu Manager; role lain langsung **Belum diproses**.
+11. Pelanggan dengan piutang aktif mendapat modal **Tagihan Belum Lunas** saat klik Order. Alert berlaku untuk semua role yang punya akses Order (Sales, Admin, Manager, Supervisor, Developer), termasuk dari card Dashboard “Kunjungan Hari Ini”. Jika memilih **Tetap Order**, Sales lanjut ke kamera sedangkan role lain langsung ke form order; status order menjadi **Belum disetujui**.
+12. Admin mengonfirmasi order yang sudah disetujui → status `already`, `due_date` diisi +2 minggu.
+13. Invoice dapat dicetak (single atau multiple).
+14. Langkah **foto order** hanya untuk role **Sales**; role lain langsung masuk halaman Buat Order.
+15. Template invoice dan surat jalan **tanpa logo** agar aman dicetak di printer dot matrix.
+16. Bulk action Order memiliki **Cetak + Konfirmasi**: membuka preview invoice dengan tombol Konfirmasi dan validasi order mana yang bisa dikonfirmasi.
 
 ### 7.2 Surat Jalan / Delivery
 
@@ -732,7 +737,8 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
    - Tunai otomatis masuk akun **Kas**.
    - Transfer memilih **akun bank tujuan per order**.
    - Submit → delivery `success`, order `success`/`paid` atau `partial`, piutang dibuat bila ada sisa.
-   - Jurnal penjualan dan HPP dibuat otomatis: Dr Kas/Bank/Piutang total, Cr Pendapatan (DPP), Cr PPN Keluaran (jika ada); Dr HPP, Cr Persediaan.
+   - Jika order memakai **Saldo Kredit**, saldo dipotong saat konfirmasi dan menjadi bagian pembayaran.
+   - Jurnal penjualan dan HPP dibuat otomatis: Dr Kas/Bank/Piutang/Saldo Kredit Pelanggan, Cr Pendapatan (DPP), Cr PPN Keluaran (jika ada); Dr HPP, Cr Persediaan.
 7. Jika dihapus, stok dikembalikan dan order kembali `already`.
 
 ### 7.3 Piutang → Penagihan → Pembayaran
@@ -792,6 +798,7 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 13. **Kirim Pengganti**: stok pengganti berkurang; tidak ada pendapatan baru.
 14. Return selesai jika inspeksi selesai dan pengganti (jika ada) sudah dikirim.
 15. **Saldo Kredit Pelanggan** tampil di Master Pelanggan dan dapat dikembalikan ke kas/bank melalui action **Kembalikan Saldo Kredit**.
+    - Refund hanya boleh memakai saldo yang tidak sedang direservasi ke order berjalan.
 16. Return lama dimigrasi otomatis ke format baru tanpa mengubah stok, piutang, atau jurnal yang sudah terjadi.
 
 ### 7.5 Stock

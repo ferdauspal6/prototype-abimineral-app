@@ -2045,6 +2045,18 @@ function app() {
           if (row) { this.selectedDeliveryId = row.id; this.page = 'delivery-invoice'; }
           break;
         }
+        case 'order-create': {
+          const customer = first(this.customers);
+          const product = this.products.find(item => item.status && (Number(item.stock) || 0) > 5) || first(this.products);
+          if (customer) {
+            customer.creditBalance = Math.max(Number(customer.creditBalance) || 0, 100000);
+            this.startOrder(customer);
+            if (product) this.cart = { [product.id]: 2 };
+            this.paymentMethod = 'Tunai';
+            this.useCreditBalance = true;
+          }
+          break;
+        }
         case 'customer-modal': this.openCustomer(first(this.customers)); break;
         case 'promo-modal': this.openPromo(first(this.promos)); break;
         case 'sales-return-create': {
@@ -2717,7 +2729,7 @@ function app() {
             { label:'Edit', icon:'i-pencil', run:() => this.openCustomer(row) },
             { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-customer', row.id, 'Hapus pelanggan?', 'Pelanggan ' + row.name + ' akan dihapus.') }
           ];
-          if (this.canRefundCustomerCredit && (Number(row.creditBalance) || 0) > 0) items.unshift({ label:'Kembalikan Saldo Kredit', icon:'i-banknote-down', run:() => this.openCustomerCreditRefund(row) });
+          if (this.canRefundCustomerCredit && this.customerAvailableCredit(row.id) > 0) items.unshift({ label:'Kembalikan Saldo Kredit', icon:'i-banknote-down', run:() => this.openCustomerCreditRefund(row) });
           return items;
         }
         case 'promos': return [
@@ -11100,6 +11112,7 @@ function app() {
       this.customDiscount = 0;
       this.orderSearch = '';
       this.orderStockOverride = false;
+      this.useCreditBalance = false;
       this.go('order-create');
     },
     proceedOrderWithDebt() {
@@ -11148,25 +11161,47 @@ function app() {
     },
     get selectedCustomer() { return this.customer(this.selectedCustomerId); },
     cart: {}, orderSearch: '', paymentMethod: '', customDiscount: 0, orderTab: 'order',
-    orderStockOverride: false,
+    orderStockOverride: false, useCreditBalance: false,
     get filteredOrderProducts() {
       const q = this.orderSearch.toLowerCase();
       return this.products.filter(p => p.status && (!q || (p.name + ' ' + p.code).toLowerCase().includes(q)));
     },
     get orderHistory() { return this.orders.filter(o => o.customerId === this.selectedCustomerId); },
+    customerCreditReserved(customerId) {
+      return (this.orders || [])
+        .filter(order => order.customerId === customerId && Number(order.creditApplied) > 0 && !order.creditConsumed && !['rejected','cancelled','cancel'].includes(order.status))
+        .reduce((sum, order) => sum + (Number(order.creditApplied) || 0), 0);
+    },
+    customerAvailableCredit(customerId) {
+      return Math.max(0, (Number(this.customer(customerId).creditBalance) || 0) - this.customerCreditReserved(customerId));
+    },
+    get orderAvailableCredit() { return this.customerAvailableCredit(this.selectedCustomerId); },
+    get orderCreditApplied() { return this.useCreditBalance ? Math.min(this.orderAvailableCredit, this.cartTotal) : 0; },
+    get cartPayableTotal() { return Math.max(0, this.cartTotal - this.orderCreditApplied); },
+    orderPayableTotal(order) { return Math.max(0, (Number(order && order.total) || 0) - (Number(order && order.creditApplied) || 0)); },
+    orderCreditOnDelivery(order) {
+      if (!order || !order.id) return 0;
+      if (order.creditConsumed) return Number(order.creditApplied) || 0;
+      const reserved = Number(order.creditApplied) || 0;
+      if (reserved <= 0) return 0;
+      return Math.min(reserved, Number(this.customer(order.customerId).creditBalance) || 0, Number(order.total) || 0);
+    },
     orderPaidAmount(order) {
       const id = typeof order === 'string' ? order : (order && order.id);
       if (!id) return 0;
+      const source = typeof order === 'string' ? this.order(id) : order;
+      const credit = source && Number(source.creditApplied) > 0 && !['rejected','cancelled','cancel'].includes(source.status) ? (Number(source.creditApplied) || 0) : 0;
       const receivable = (this.receivables || []).find(row => row.orderId === id);
-      if (!receivable) return 0;
-      return Math.max(0, (Number(receivable.cash) || 0) + (Number(receivable.transfer) || 0));
+      if (!receivable) return credit;
+      return Math.max(0, (Number(receivable.cash) || 0) + (Number(receivable.transfer) || 0) + credit);
     },
     orderRemainingAmount(order) {
       const id = typeof order === 'string' ? order : (order && order.id);
       if (!id) return 0;
+      const source = typeof order === 'string' ? this.order(id) : order;
       const receivable = (this.receivables || []).find(row => row.orderId === id);
       if (receivable) return Math.max(0, Number(receivable.unpaid) || 0);
-      return Math.max(0, (Number(order && order.total) || 0) - this.orderPaidAmount(order));
+      return Math.max(0, (Number(source && source.total) || 0) - this.orderPaidAmount(source));
     },
     qty(id) { return Number(this.cart[id] || 0); },
     setQty(id, value) {
@@ -11272,6 +11307,7 @@ function app() {
       });
       const outstanding = this.customerOutstandingTotal(c.id);
       const requiresApproval = this.role === 'Admin' || this.orderForceApproval || outstanding > 0;
+      const creditApplied = this.orderCreditApplied;
       const order = {
         id,
         code:this.nextCode('INV', this.orders),
@@ -11290,7 +11326,7 @@ function app() {
         approvedBy:'',
         approvedAt:'',
         rejectReason:'',
-        payment:'unpaid',
+        payment:creditApplied > 0 ? (creditApplied >= this.cartTotal ? 'paid' : 'partial') : 'unpaid',
         delivery:'full',
         radius:'onsite',
         date:todayISO(),
@@ -11302,6 +11338,9 @@ function app() {
         tax:this.cartTax,
         taxRate:this.customer(c.id).ppnEnabled ? (Number(this.taxSettings.ppnRate) || 0) : 0,
         total:this.cartTotal,
+        creditApplied,
+        creditConsumed:false,
+        payableTotal:Math.max(0, this.cartTotal - creditApplied),
         customDiscount:Number(this.customDiscount) || 0,
         paymentMethod:this.paymentMethod,
         stockApplied:true,
@@ -11317,8 +11356,10 @@ function app() {
       this.paymentMethod = '';
       this.customDiscount = 0;
       this.orderForceApproval = false;
+      this.useCreditBalance = false;
       this.persist();
-      this.notify(requiresApproval ? 'Order dibuat dan menunggu persetujuan Manager' : 'Order berhasil dibuat');
+      const creditNote = creditApplied > 0 ? ' • Saldo kredit ' + this.rp(creditApplied) : '';
+      this.notify((requiresApproval ? 'Order dibuat dan menunggu persetujuan Manager' : 'Order berhasil dibuat') + creditNote);
       this.go(this.role === 'Sales' ? 'order-success' : 'invoice');
     },
     get selectedOrder() { return this.order(this.selectedOrderId) || this.orders[0] || {}; },
@@ -11612,7 +11653,7 @@ function app() {
       this.selectedDeliveryId = d.id;
       this.deliveryReadOnly = readonly;
       this.checkRows = this.deliveryOrders(d).map(o => ({
-        orderId:o.id, code:o.code, customerId:o.customerId, date:o.schedule || o.date, amount:o.total,
+        orderId:o.id, code:o.code, customerId:o.customerId, date:o.schedule || o.date, amount:this.orderPayableTotal(o),
         paymentMethod:o.paymentMethod || '',
         cash:0, transfer:0,
         transferAccountId:o.transferAccountId || (d.transferAccounts && d.transferAccounts[o.id]) || this.defaultBankAccountId
@@ -11634,12 +11675,13 @@ function app() {
       const taxAccount = this.accountByCode('2-1200');
       const cogsAccount = this.accountByCode('5-1000');
       const inventoryAccount = this.accountByCode('1-1400');
+      const customerCreditAccount = this.accountByCode('2-1300');
       const journalIds = [];
       const transferAccounts = {};
       for (const row of this.checkRows) {
         const order = this.order(row.orderId);
         if (!order.id) continue;
-        const amount = Number(order.total) || 0;
+        const amount = Math.max(0, (Number(order.total) || 0) - this.orderCreditOnDelivery(order));
         const cash = Math.max(0, Math.min(Number(row.cash) || 0, amount));
         const transfer = Math.max(0, Math.min(Number(row.transfer) || 0, amount - cash));
         const bankAccount = this.accountById(row.transferAccountId);
@@ -11650,7 +11692,17 @@ function app() {
       this.checkRows.forEach(row => {
         const order = this.order(row.orderId);
         if (!order.id) return;
-        const amount = Number(order.total) || 0;
+        const grossAmount = Number(order.total) || 0;
+        let creditApplied = this.orderCreditOnDelivery(order);
+        if (creditApplied > 0 && !order.creditConsumed) {
+          const creditCustomer = this.customer(order.customerId);
+          creditCustomer.creditBalance = Math.max(0, (Number(creditCustomer.creditBalance) || 0) - creditApplied);
+          creditCustomer.creditHistory = creditCustomer.creditHistory || [];
+          creditCustomer.creditHistory.unshift({ action:'used', amount:creditApplied, date:todayISO(), orderId:order.id, orderCode:order.code, by:this.currentUser, note:'Potong saldo kredit order ' + order.code });
+          order.creditApplied = creditApplied;
+          order.creditConsumed = true;
+        }
+        const amount = Math.max(0, grossAmount - creditApplied);
         let cash = Math.max(0, Math.min(Number(row.cash) || 0, amount));
         let transfer = Math.max(0, Math.min(Number(row.transfer) || 0, amount - cash));
         const paid = cash + transfer;
@@ -11660,7 +11712,8 @@ function app() {
         if (transfer > 0 && (!bankAccount.id || bankAccount.cashType !== 'bank' || !bankAccount.status)) error = 'Pilih akun bank tujuan transfer untuk ' + order.code;
         if (error) return;
         order.status = 'success';
-        order.payment = paid <= 0 ? 'unpaid' : (unpaid > 0 ? 'partial' : 'paid');
+        const settled = paid + creditApplied;
+        order.payment = unpaid <= 0 ? 'paid' : (settled > 0 ? 'partial' : 'unpaid');
         order.transferAccountId = transfer > 0 ? bankAccount.id : (order.transferAccountId || '');
         if (transfer > 0) transferAccounts[order.id] = bankAccount.id;
         let rec = this.receivables.find(r => r.orderId === order.id);
@@ -11682,7 +11735,8 @@ function app() {
         }
         rec.cash = (Number(rec.cash) || 0) + cash;
         rec.transfer = (Number(rec.transfer) || 0) + transfer;
-        rec.total = Math.max(Number(rec.total) || 0, amount);
+        rec.total = amount;
+        rec.creditApplied = creditApplied;
         rec.unpaid = Math.max(0, Number(rec.total) - rec.cash - rec.transfer);
         if (transfer > 0) rec.transferAccountId = bankAccount.id;
         let saleJournal = null;
@@ -11690,9 +11744,10 @@ function app() {
           const lines = [];
           if (cash > 0) lines.push({ accountId:cashAccount.id, debit:cash, credit:0, memo:'Kas penjualan ' + order.code });
           if (transfer > 0) lines.push({ accountId:bankAccount.id, debit:transfer, credit:0, memo:'Transfer penjualan ' + order.code });
+          if (creditApplied > 0 && customerCreditAccount.id) lines.push({ accountId:customerCreditAccount.id, debit:creditApplied, credit:0, memo:'Saldo kredit order ' + order.code });
           if (unpaid > 0) lines.push({ accountId:receivableAccount.id, debit:unpaid, credit:0, memo:'Piutang penjualan ' + order.code });
           const orderTax = Number(order.tax) || 0;
-          const orderDpp = Math.max(0, amount - orderTax);
+          const orderDpp = Math.max(0, grossAmount - orderTax);
           if (orderTax > 0 && taxAccount.id) lines.push({ accountId:taxAccount.id, debit:0, credit:orderTax, memo:'PPN Keluaran ' + order.code });
           lines.push({ accountId:revenueAccount.id, debit:0, credit:orderDpp, memo:'Pendapatan penjualan ' + order.code });
           saleJournal = this.createSystemJournal({
@@ -12286,8 +12341,10 @@ function app() {
     },
     openCustomerCreditRefund(customer) {
       if (!this.canRefundCustomerCredit) { this.notify('Role Anda tidak berhak mengembalikan saldo kredit', 'error'); return; }
-      if (!customer || !customer.id || (Number(customer.creditBalance) || 0) <= 0) { this.notify('Tidak ada saldo kredit', 'error'); return; }
-      this.salesReturnRefundForm = { customerId:customer.id, amount:Number(customer.creditBalance) || 0, cashAccountId:this.cashAccountOptions()[0]?.id || 'acc1', date:todayISO(), note:'' };
+      if (!customer || !customer.id) { this.notify('Pelanggan tidak ditemukan', 'error'); return; }
+      const available = this.customerAvailableCredit(customer.id);
+      if (available <= 0) { this.notify('Tidak ada saldo kredit yang tersedia', 'error'); return; }
+      this.salesReturnRefundForm = { customerId:customer.id, amount:available, cashAccountId:this.cashAccountOptions()[0]?.id || 'acc1', date:todayISO(), note:'' };
       this.salesReturnRefundOpen = true;
     },
     saveCustomerCreditRefund() {
@@ -12295,9 +12352,9 @@ function app() {
       const form = this.salesReturnRefundForm;
       const customer = this.customer(form.customerId);
       const amount = Math.max(0, Number(form.amount) || 0);
-      const balance = Number(customer.creditBalance) || 0;
+      const balance = this.customerAvailableCredit(customer.id);
       if (amount <= 0) { this.notify('Nominal refund harus lebih dari 0', 'error'); return; }
-      if (amount > balance + 0.0001) { this.notify('Nominal melebihi saldo kredit', 'error'); return; }
+      if (amount > balance + 0.0001) { this.notify('Nominal melebihi saldo kredit yang tersedia', 'error'); return; }
       const cash = this.accountById(form.cashAccountId);
       if (!cash.id || !cash.isCashBank || !cash.status) { this.notify('Pilih akun Kas/Bank yang aktif', 'error'); return; }
       const creditAccount = this.accountByCode('2-1300');

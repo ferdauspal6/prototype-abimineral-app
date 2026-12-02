@@ -88,7 +88,8 @@
     "name": "Buat Order",
     "group": "penjualan",
     "groupName": "Penjualan",
-    "page": "order-create"
+    "page": "order-create",
+    "setup": "order-create"
   },
   {
     "id": "order-create-history",

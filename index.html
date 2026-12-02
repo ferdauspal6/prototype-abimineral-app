@@ -808,6 +808,17 @@
                   <div><label class="label">Metode Pembayaran <span class="req">*</span></label><select class="select" x-model="paymentMethod"><option value="">Pilih metode</option><option>Tunai</option><option value="Kredit" :disabled="!creditAvailable">Kredit</option><option>Transfer</option></select><div class="mt-1 text-[10px]" :class="creditAvailable ? 'text-emerald-600' : 'text-amber-600'" x-text="creditAvailable ? 'Kredit aktif.' : 'Kredit tersedia setelah ' + customerCreditRemaining(customer(selectedCustomerId)) + ' order lagi.'"></div></div>
                   <div x-show="role === 'Admin'"><label class="label">Diskon Khusus (%)</label><div class="input-group"><input type="number" min="0" max="100" class="input" x-model.number="customDiscount"><span class="addon"><svg class="icon icon-xs"><use href="#i-percent"></use></svg></span></div></div>
                 </div>
+                <div x-show="(Number(selectedCustomer.creditBalance) || 0) > 0" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                  <label class="flex items-center gap-2 text-sm font-medium text-emerald-800">
+                    <input type="checkbox" class="checkbox" x-model="useCreditBalance" :disabled="orderAvailableCredit <= 0">
+                    Gunakan Saldo Kredit
+                    <span class="ml-auto font-bold tabular-nums" x-text="rp(orderCreditApplied)"></span>
+                  </label>
+                  <div class="text-[11px] text-emerald-700 mt-1">
+                    Tersedia <b x-text="rp(orderAvailableCredit)"></b>
+                    <span x-show="orderCreditApplied > 0"> • Terpakai <b x-text="rp(orderCreditApplied)"></b></span>
+                  </div>
+                </div>
                 <div class="table-wrap">
                   <table class="data-table">
                     <thead><tr><th>Produk</th><th class="num">Qty</th><th class="num">Disc</th><th class="num">Total</th></tr></thead>
@@ -829,6 +840,8 @@
                   <div class="flex justify-between" x-show="cartTax > 0"><span class="text-slate-500">DPP</span><span x-text="rp(cartDpp)"></span></div>
                   <div class="flex justify-between" x-show="cartTax > 0"><span class="text-slate-500">PPN <span x-text="(taxSettings.ppnRate || 0) + '%'"></span></span><span x-text="rp(cartTax)"></span></div>
                   <div class="flex justify-between border-t border-slate-200 pt-2 mt-2 text-base font-bold"><span>Grand Total</span><span x-text="rp(cartTotal)"></span></div>
+                  <div x-show="orderCreditApplied > 0" class="flex justify-between text-emerald-700"><span>Saldo Kredit</span><span x-text="'- ' + rp(orderCreditApplied)"></span></div>
+                  <div x-show="orderCreditApplied > 0" class="flex justify-between text-base font-bold"><span>Total Bayar</span><span x-text="rp(cartPayableTotal)"></span></div>
                 </div>
                 <button class="btn btn-primary w-full" @click="openOrderPreview()" :disabled="cartCount === 0">Preview Order <svg class="icon icon-sm"><use href="#i-chevron-right"></use></svg></button>
               </div>
@@ -1052,7 +1065,9 @@
                 <div class="flex justify-between" x-show="Number(selectedOrder.tax) > 0"><span class="text-slate-500">DPP</span><span x-text="rp(selectedOrder.dpp || (selectedOrder.total - selectedOrder.tax))"></span></div>
                 <div class="flex justify-between" x-show="Number(selectedOrder.tax) > 0"><span class="text-slate-500">PPN <span x-text="(selectedOrder.taxRate || 0) + '%'"></span></span><span x-text="rp(selectedOrder.tax)"></span></div>
                 <div class="flex justify-between border-t border-slate-300 pt-2 mt-2 font-bold text-base"><span>Grand Total</span><span x-text="rp(selectedOrder.total)"></span></div>
-                <div class="text-[10px] text-slate-500 italic text-right">*** nilai sesuai grand total</div>
+                <div x-show="(selectedOrder.creditApplied || 0) > 0" class="flex justify-between text-emerald-700"><span>Saldo Kredit</span><span x-text="'- ' + rp(selectedOrder.creditApplied)"></span></div>
+                <div x-show="(selectedOrder.creditApplied || 0) > 0" class="flex justify-between font-bold text-base"><span>Total Setelah Saldo Kredit</span><span x-text="rp(orderPayableTotal(selectedOrder))"></span></div>
+                <div class="text-[10px] text-slate-500 italic text-right">*** grand total sebelum saldo kredit</div>
               </div>
             </div>
             <div class="grid grid-cols-4 gap-3 mt-12 text-center text-xs">
@@ -1126,6 +1141,8 @@
                   <div class="flex justify-between" x-show="Number(order.tax) > 0"><span class="text-slate-500">DPP</span><span x-text="rp(order.dpp || (order.total - order.tax))"></span></div>
                   <div class="flex justify-between" x-show="Number(order.tax) > 0"><span class="text-slate-500">PPN <span x-text="(order.taxRate || 0) + '%'"></span></span><span x-text="rp(order.tax)"></span></div>
                   <div class="flex justify-between border-t border-slate-300 pt-2 mt-2 font-bold text-base"><span>Grand Total</span><span x-text="rp(order.total)"></span></div>
+                  <div x-show="(order.creditApplied || 0) > 0" class="flex justify-between text-emerald-700"><span>Saldo Kredit</span><span x-text="'- ' + rp(order.creditApplied)"></span></div>
+                  <div x-show="(order.creditApplied || 0) > 0" class="flex justify-between font-bold text-base"><span>Total Setelah Saldo Kredit</span><span x-text="rp(orderPayableTotal(order))"></span></div>
                 </div>
               </div>
               <div class="grid grid-cols-4 gap-3 mt-8 text-center text-xs">
@@ -5586,7 +5603,7 @@
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Kembalikan Saldo Kredit</div><div class="modal-desc" x-text="customerName(salesReturnRefundForm.customerId)"></div></div><button class="icon-btn" @click="salesReturnRefundOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
       <div class="modal-body space-y-4">
-        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">Saldo tersedia: <b x-text="rp(customer(salesReturnRefundForm.customerId).creditBalance || 0)"></b></div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">Saldo tersedia: <b x-text="rp(customerAvailableCredit(salesReturnRefundForm.customerId))"></b></div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="label">Tanggal</label><input type="date" class="input" x-model="salesReturnRefundForm.date"></div>
           <div><label class="label">Nominal</label><input type="text" inputmode="numeric" class="input text-right" x-money="salesReturnRefundForm.amount"></div>
@@ -5676,6 +5693,8 @@
           <div class="flex justify-between" x-show="cartTax > 0"><span class="text-slate-500">DPP</span><span x-text="rp(cartDpp)"></span></div>
           <div class="flex justify-between" x-show="cartTax > 0"><span class="text-slate-500">PPN <span x-text="(taxSettings.ppnRate || 0) + '%'"></span></span><span x-text="rp(cartTax)"></span></div>
           <div class="flex justify-between border-t pt-2 mt-2 font-bold text-base"><span>Grand Total</span><span x-text="rp(cartTotal)"></span></div>
+          <div x-show="orderCreditApplied > 0" class="flex justify-between text-emerald-700"><span>Saldo Kredit</span><span x-text="'- ' + rp(orderCreditApplied)"></span></div>
+          <div x-show="orderCreditApplied > 0" class="flex justify-between font-bold text-base"><span>Total Bayar</span><span x-text="rp(cartPayableTotal)"></span></div>
         </div></div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="closeOrderPreview()">Batal</button><button class="btn btn-primary" @click="submitOrder()">Submit <svg class="icon icon-sm"><use href="#i-chevron-right"></use></svg></button></div>
