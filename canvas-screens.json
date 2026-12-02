@@ -201,6 +201,14 @@
     "setup": "sales-return-create"
   },
   {
+    "id": "sales-return-review",
+    "name": "Review Return Penjualan",
+    "group": "penjualan",
+    "groupName": "Penjualan",
+    "page": "returns",
+    "setup": "sales-return-review"
+  },
+  {
     "id": "order-preview",
     "name": "Preview Order",
     "group": "penjualan",
@@ -1159,5 +1167,13 @@
     "groupName": "Penjualan",
     "page": "returns",
     "setup": "sales-return-detail"
+  },
+  {
+    "id": "return-shipment",
+    "name": "Surat Jalan Return",
+    "group": "penjualan",
+    "groupName": "Penjualan",
+    "page": "returns",
+    "setup": "return-shipment"
   }
 ]

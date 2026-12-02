@@ -687,13 +687,13 @@
           <button class="icon-btn" @click="go(role === 'Sales' ? 'dashboard' : 'orders')"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
           <div class="seg">
             <button class="seg-btn" :class="{ 'active': orderViewTab === 'schedule' }" @click="orderViewTab = 'schedule'">Jadwal</button>
-            <button class="seg-btn" :class="{ 'active': orderViewTab === 'all' }" @click="orderViewTab = 'all'">Semua</button>
+            <button class="seg-btn" :class="{ 'active': orderViewTab === 'all' }" @click="orderViewTab = 'all'">Semua Pelanggan</button>
           </div>
         </div>
         <div class="card p-3 mb-4">
           <div class="flex flex-wrap items-center gap-2">
             <div class="input-icon flex-1 min-w-[220px]"><svg class="icon icon-sm"><use href="#i-search"></use></svg><input class="input" placeholder="Cari nama pelanggan, kode, atau alamat..." x-model="orderCustomerSearch"></div>
-            <div class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-1.5 py-1">
+            <div x-show="orderViewTab === 'schedule'" class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-1.5 py-1">
               <button class="icon-btn icon-btn-sm" @click="shiftOrderDate(-1)"><svg class="icon icon-sm"><use href="#i-chevron-left"></use></svg></button>
               <input type="date" class="border-0 bg-transparent text-xs font-semibold outline-none" x-model="orderDate">
               <button class="icon-btn icon-btn-sm" @click="shiftOrderDate(1)"><svg class="icon icon-sm"><use href="#i-chevron-right"></use></svg></button>
@@ -920,6 +920,10 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex flex-wrap items-center gap-2">
+            <div class="seg">
+              <button class="seg-btn" :class="{ 'active': orderListView === 'schedule' }" @click="orderListView = 'schedule'">Jadwal</button>
+              <button class="seg-btn" :class="{ 'active': orderListView === 'all' }" @click="orderListView = 'all'">Semua</button>
+            </div>
             <div class="input-icon w-56"><svg class="icon icon-sm"><use href="#i-search"></use></svg><input class="input" placeholder="Cari order / pelanggan..." x-model="orderSearch"></div>
             <div class="relative" @click.outside="orderCustomerOpen = false">
               <button class="btn btn-outline min-w-[8.5rem] max-w-[14rem] justify-between text-left" @click="orderCustomerOpen = !orderCustomerOpen">
@@ -949,7 +953,7 @@
                 </div>
               </div>
             </div>
-            <input type="date" class="input w-40" x-model="orderDate" title="Tanggal order" aria-label="Tanggal order">
+            <input type="date" class="input w-40" x-model="orderDate" x-show="orderListView === 'schedule'" title="Tanggal order" aria-label="Tanggal order">
             <select class="select w-32" x-model="orderSales">
               <option value="">Sales</option>
               <template x-for="s in orderSalesOptions" :key="s"><option :value="s" x-text="s"></option></template>
@@ -1361,18 +1365,20 @@
             <button class="seg-btn" @click="go('deliveries')">Surat Jalan <span class="badge badge-blue" x-text="deliveries.length"></span></button>
             <button class="seg-btn active">Return <span class="badge badge-amber" x-text="returns.length"></span></button>
           </div>
-          <button class="btn btn-primary" @click="openSalesReturnCreateEmpty()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Return</button>
+          <button x-show="canCreateSalesReturn" class="btn btn-primary" @click="openSalesReturnCreateEmpty()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Return</button>
         </div>
         <div class="seg flex-wrap mb-3">
           <button class="seg-btn" :class="{ 'active': returnTaskTab === 'all' }" @click="returnTaskTab = 'all'">Semua</button>
           <button class="seg-btn" :class="{ 'active': returnTaskTab === 'approval' }" @click="returnTaskTab = 'approval'">Perlu Disetujui</button>
+          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'pickup' }" @click="returnTaskTab = 'pickup'">Perlu Dijemput</button>
           <button class="seg-btn" :class="{ 'active': returnTaskTab === 'receive' }" @click="returnTaskTab = 'receive'">Menunggu Diterima</button>
+          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'inspect' }" @click="returnTaskTab = 'inspect'">Perlu Inspeksi</button>
           <button class="seg-btn" :class="{ 'active': returnTaskTab === 'replacement' }" @click="returnTaskTab = 'replacement'">Menunggu Pengganti</button>
           <button class="seg-btn" :class="{ 'active': returnTaskTab === 'done' }" @click="returnTaskTab = 'done'">Selesai</button>
         </div>
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <div class="input-icon w-56"><svg class="icon icon-sm"><use href="#i-search"></use></svg><input class="input" placeholder="Cari return / pelanggan..." x-model="returnSearch"></div>
-          <select class="select w-52" x-model="returnStatus"><option value="">Semua Status</option><option value="pending_approval">Menunggu Persetujuan</option><option value="approved">Disetujui</option><option value="received">Menunggu Inspeksi</option><option value="inspected">Menunggu Pengganti</option><option value="done">Selesai</option><option value="rejected">Ditolak</option><option value="cancelled">Dibatalkan</option></select>
+          <select class="select w-52" x-model="returnStatus"><option value="">Semua Status</option><option value="pending_approval">Menunggu Persetujuan</option><option value="pickup">Perlu Dijemput</option><option value="received">Menunggu Inspeksi</option><option value="waiting_replacement">Menunggu Pengganti</option><option value="done">Selesai</option><option value="rejected">Ditolak</option><option value="cancelled">Dibatalkan</option></select>
         </div>
         <div class="lg:hidden space-y-2">
           <template x-for="(r, i) in filteredReturns" :key="r.id">
@@ -1478,8 +1484,20 @@
                   <div><div class="text-slate-400">Sudah Retur</div><div class="font-medium" x-text="fmt(line.alreadyReturned)"></div></div>
                   <div><label class="label">Qty Return</label><input type="number" min="0" :max="line.maxQty" class="input input-sm text-right" x-model.number="line.qty"><div class="text-[10px] text-slate-400 mt-1" x-text="'Maks ' + fmt(line.maxQty)"></div></div>
                   <div><div class="text-slate-400">Harga Invoice</div><div class="font-medium" x-text="rp(line.netUnitPrice)"></div></div>
-                  <div><label class="label">Penyelesaian</label><select class="select input-sm" x-model="line.resolution"><option value="credit">Potong Tagihan</option><option value="replace">Ganti Barang</option><option value="refund">Ganti Uang</option><option value="stock_only">Hanya Stok</option></select></div>
+                  <div><label class="label">Penyelesaian</label><select class="select input-sm" x-model="line.resolution"><option value="credit">Ganti Biaya</option><option value="replace">Ganti Barang</option></select></div>
                   <div><label class="label">Kondisi</label><select class="select input-sm" x-model="line.condition"><option value="good">Bagus</option><option value="damaged">Rusak</option><option value="expired">Expired</option></select></div>
+                </div>
+                <div class="mt-3">
+                  <label class="label">Foto Return</label>
+                  <input type="file" accept="image/*" multiple class="input input-sm" @change="handleReturnPhotos($event, salesReturnForm.items.indexOf(line))">
+                  <div class="flex flex-wrap gap-1.5 mt-2" x-show="(line.photos || []).length">
+                    <template x-for="(photo, pi) in (line.photos || [])" :key="pi">
+                      <div class="relative">
+                        <img :src="photo" class="h-14 w-14 rounded-lg object-cover border border-slate-200 cursor-pointer" @click="openReturnPhoto(photo)">
+                        <button type="button" class="absolute -right-1 -top-1 h-5 w-5 rounded-full bg-red-600 text-white text-[10px]" @click="removeReturnPhoto(salesReturnForm.items.indexOf(line), pi)">×</button>
+                      </div>
+                    </template>
+                  </div>
                 </div>
               </div>
             </template>
@@ -1487,7 +1505,7 @@
           </div>
           <div class="hidden lg:block table-wrap">
             <table class="data-table">
-              <thead><tr><th>Barang</th><th class="num">Dikirim</th><th class="num">Sudah Retur</th><th class="num">Qty Return</th><th class="num">Harga Invoice</th><th>Penyelesaian</th><th>Kondisi</th><th class="num">Subtotal</th></tr></thead>
+              <thead><tr><th>Barang</th><th class="num">Dikirim</th><th class="num">Sudah Retur</th><th class="num">Qty Return</th><th class="num">Harga Invoice</th><th>Penyelesaian</th><th>Kondisi</th><th>Foto</th><th class="num">Subtotal</th></tr></thead>
               <tbody>
                 <template x-for="line in salesReturnForm.items" :key="line.productId">
                   <tr>
@@ -1496,12 +1514,23 @@
                     <td class="num text-slate-500" x-text="fmt(line.alreadyReturned)"></td>
                     <td class="num"><input type="number" min="0" :max="line.maxQty" class="input input-sm w-24 text-right" x-model.number="line.qty"><div class="text-[10px] text-slate-400 mt-1" x-text="'Maks ' + fmt(line.maxQty)"></div></td>
                     <td class="num" x-text="rp(line.netUnitPrice)"></td>
-                    <td><select class="select input-sm" x-model="line.resolution"><option value="credit">Potong Tagihan</option><option value="replace">Ganti Barang</option><option value="refund">Ganti Uang</option><option value="stock_only">Hanya Stok</option></select></td>
+                    <td><select class="select input-sm" x-model="line.resolution"><option value="credit">Ganti Biaya</option><option value="replace">Ganti Barang</option></select></td>
                     <td><select class="select input-sm" x-model="line.condition"><option value="good">Bagus</option><option value="damaged">Rusak</option><option value="expired">Expired</option></select></td>
+                    <td>
+                      <input type="file" accept="image/*" multiple class="block w-40 text-[10px]" @change="handleReturnPhotos($event, salesReturnForm.items.indexOf(line))">
+                      <div class="flex flex-wrap gap-1 mt-1.5" x-show="(line.photos || []).length">
+                        <template x-for="(photo, pi) in (line.photos || [])" :key="pi">
+                          <div class="relative">
+                            <img :src="photo" class="h-10 w-10 rounded object-cover border border-slate-200 cursor-pointer" @click="openReturnPhoto(photo)">
+                            <button type="button" class="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-red-600 text-white text-[9px]" @click="removeReturnPhoto(salesReturnForm.items.indexOf(line), pi)">×</button>
+                          </div>
+                        </template>
+                      </div>
+                    </td>
                     <td class="num font-semibold" x-text="rp(returnLineAmount(line))"></td>
                   </tr>
                 </template>
-                <tr x-show="!(salesReturnForm.items || []).length"><td colspan="8"><div class="empty py-6"><div class="font-semibold">Pilih order terlebih dahulu</div><div class="text-xs text-slate-400">Barang yang sudah dikirim akan muncul di sini.</div></div></td></tr>
+                <tr x-show="!(salesReturnForm.items || []).length"><td colspan="9"><div class="empty py-6"><div class="font-semibold">Pilih order terlebih dahulu</div><div class="text-xs text-slate-400">Barang yang sudah dikirim akan muncul di sini.</div></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -1509,10 +1538,87 @@
             <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Nilai Return</div><div class="font-bold" x-text="rp(salesReturnTotals.subtotal)"></div></div>
             <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">PPN 11%</div><div class="font-bold text-red-600" x-text="rp(salesReturnTotals.tax)"></div></div>
             <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Nilai Ganti Barang</div><div class="font-bold text-amber-600" x-text="rp(salesReturnTotals.replace)"></div></div>
-            <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2"><div class="text-[11px] text-slate-500">Nilai Potong Tagihan</div><div class="font-bold text-blue-700" x-text="rp(salesReturnTotals.potongTagihan)"></div></div>
+            <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2"><div class="text-[11px] text-slate-500">Nilai Ganti Biaya</div><div class="font-bold text-blue-700" x-text="rp(salesReturnTotals.biaya)"></div></div>
           </div>
-          <div class="mt-2 text-[11px] text-slate-400">PPN 11% hanya dihitung dari nilai potong tagihan.</div>
+          <div class="mt-2 text-[11px] text-slate-400">PPN 11% hanya dihitung dari nilai Ganti Biaya.</div>
         </div>
+      </section>
+
+      <!-- SALES RETURN REVIEW -->
+      <section x-show="page === 'sales-return-review'">
+        <template x-if="salesReturnReviewDoc && salesReturnReviewDoc.id">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <button class="icon-btn" @click="go('sales-return-detail')"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+                <div><div class="section-title">Review Return</div><div class="text-[11px] text-slate-400" x-text="salesReturnReviewDoc.code + ' • ' + customerName(salesReturnReviewDoc.customerId) + ' • ' + (order(salesReturnReviewDoc.orderId).code || '-')"></div></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button class="btn btn-outline btn-sm text-red-600" @click="openRejectReturn(salesReturnReviewDoc)">Tolak</button>
+                <button class="btn btn-primary btn-sm" @click="saveSalesReturnReview()"><svg class="icon icon-sm"><use href="#i-check"></use></svg> Setujui Return</button>
+              </div>
+            </div>
+
+            <div class="card p-4 mb-4">
+              <div class="section-title mb-3">Barang Return</div>
+              <div class="lg:hidden space-y-2">
+                <template x-for="(line, index) in salesReturnReviewForm.items" :key="line.productId">
+                  <div class="rounded-xl border border-slate-200 p-3">
+                    <div class="font-semibold text-sm" x-text="line.name"></div>
+                    <div class="text-[11px] text-slate-400" x-text="product(line.productId).code + ' • Dikirim ' + fmt(line.deliveredQty)"></div>
+                    <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
+                      <div><label class="label">Qty Disetujui</label><input type="number" min="0" :max="line.maxQty" class="input input-sm text-right" x-model.number="line.qtyApproved"></div>
+                      <div><label class="label">Penyelesaian</label><select class="select input-sm" x-model="line.resolution"><option value="credit">Ganti Biaya</option><option value="replace">Ganti Barang</option></select></div>
+                    </div>
+                    <div class="mt-2 text-xs text-slate-500">Harga Invoice <b x-text="rp(line.invoiceUnitPrice || line.netUnitPrice || line.price)"></b></div>
+                    <div class="mt-3" x-show="(line.photos || []).length">
+                      <div class="label">Foto</div>
+                      <div class="flex flex-wrap gap-1.5">
+                        <template x-for="(photo, pi) in (line.photos || [])" :key="pi">
+                          <img :src="photo" class="h-14 w-14 rounded-lg object-cover border border-slate-200 cursor-pointer" @click="openReturnPhoto(photo)">
+                        </template>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+              <div class="hidden lg:block table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Barang</th><th>Foto</th><th class="num">Qty Sales</th><th class="num">Qty Disetujui</th><th>Penyelesaian</th><th class="num">Harga Invoice</th><th class="num">Subtotal</th><th class="num">PPN</th><th class="num">Total</th></tr></thead>
+                  <tbody>
+                    <template x-for="line in salesReturnReviewForm.items" :key="line.productId">
+                      <tr>
+                        <td><div class="font-semibold" x-text="line.name"></div><span class="sub" x-text="'Dikirim ' + fmt(line.deliveredQty) + ' • Maks ' + fmt(line.maxQty)"></span></td>
+                        <td>
+                          <div class="flex flex-wrap gap-1" x-show="(line.photos || []).length">
+                            <template x-for="(photo, pi) in (line.photos || [])" :key="pi">
+                              <img :src="photo" class="h-10 w-10 rounded object-cover border border-slate-200 cursor-pointer" @click="openReturnPhoto(photo)">
+                            </template>
+                          </div>
+                          <span x-show="!(line.photos || []).length" class="text-slate-400 text-xs">-</span>
+                        </td>
+                        <td class="num" x-text="fmt(returnItemQty(line, 'qtySales'))"></td>
+                        <td class="num"><input type="number" min="0" :max="line.maxQty" class="input input-sm w-24 text-right" x-model.number="line.qtyApproved"></td>
+                        <td><select class="select input-sm" x-model="line.resolution"><option value="credit">Ganti Biaya</option><option value="replace">Ganti Barang</option></select></td>
+                        <td class="num" x-text="rp(line.invoiceUnitPrice || line.netUnitPrice || line.price)"></td>
+                        <td class="num" x-text="rp(returnLineSubtotal(line, line.qtyApproved))"></td>
+                        <td class="num text-red-600" x-text="rp(returnLineTax(line, line.qtyApproved, salesReturnReviewDoc.taxable, salesReturnReviewDoc.taxRate))"></td>
+                        <td class="num font-semibold" x-text="rp(returnLineTotal(line, line.qtyApproved, salesReturnReviewDoc.taxable, salesReturnReviewDoc.taxRate))"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+              <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Nilai Return</div><div class="font-bold" x-text="rp(salesReturnReviewTotals.subtotal)"></div></div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">PPN 11%</div><div class="font-bold text-red-600" x-text="rp(salesReturnReviewTotals.tax)"></div></div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Nilai Ganti Barang</div><div class="font-bold text-amber-600" x-text="rp(salesReturnReviewTotals.replace)"></div></div>
+                <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2"><div class="text-[11px] text-slate-500">Nilai Ganti Biaya</div><div class="font-bold text-blue-700" x-text="rp(salesReturnReviewTotals.biaya)"></div></div>
+              </div>
+              <div class="mt-4"><label class="label">Catatan Review (opsional)</label><input class="input" x-model="salesReturnReviewForm.note" placeholder="Contoh: qty disesuaikan setelah cek fisik"></div>
+            </div>
+          </div>
+        </template>
       </section>
 
       <!-- SALES RETURN DETAIL -->
@@ -1526,13 +1632,14 @@
                 <span class="badge" :class="returnStatusBadge(salesReturnDoc.status)" x-text="returnStatusLabel(salesReturnDoc.status)"></span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button x-show="salesReturnDoc.status === 'pending_approval' && canApproveReturn" class="btn btn-primary btn-sm" @click="approveReturn(salesReturnDoc)">Setujui</button>
-                <button x-show="salesReturnDoc.status === 'pending_approval' && canApproveReturn" class="btn btn-outline btn-sm text-red-600" @click="openRejectReturn(salesReturnDoc)">Tolak</button>
-                <button x-show="canProcessSalesReturn && salesReturnDoc.status === 'approved'" class="btn btn-primary btn-sm" @click="receiveSalesReturn(salesReturnDoc)">Terima Barang</button>
-                <button x-show="canProcessSalesReturn && salesReturnDoc.status === 'received'" class="btn btn-primary btn-sm" @click="openSalesReturnInspection(salesReturnDoc)">Inspeksi</button>
+                <button x-show="salesReturnDoc.status === 'pending_approval' && canReviewSalesReturn" class="btn btn-primary btn-sm" @click="openSalesReturnReview(salesReturnDoc)">Review & Setujui</button>
+                <button x-show="salesReturnDoc.status === 'pending_approval' && canReviewSalesReturn" class="btn btn-outline btn-sm text-red-600" @click="openRejectReturn(salesReturnDoc)">Tolak</button>
+                <button x-show="salesReturnDoc.pickupId" class="btn btn-outline btn-sm" @click="openReturnShipment(salesReturnDoc.pickupId)">Surat Jalan Penjemputan</button>
+                <button x-show="canReceiveSalesReturn && ['pickup','received'].includes(salesReturnDoc.status)" class="btn btn-primary btn-sm" @click="receiveSalesReturn(salesReturnDoc)">Terima & Inspeksi</button>
+                <button x-show="canIssueReturnShipment && salesReturnDoc.status === 'waiting_replacement' && (salesReturnDoc.items || []).some(i => i.resolution === 'replace')" class="btn btn-primary btn-sm" @click="openSalesReturnReplacement(salesReturnDoc)">Surat Jalan Pengembalian</button>
+                <button x-show="salesReturnDoc.replacementShipmentId" class="btn btn-outline btn-sm" @click="openReturnShipment(salesReturnDoc.replacementShipmentId)">Cetak Pengembalian</button>
                 <button x-show="canRefundCustomerCredit && salesReturnDoc.settlement && salesReturnDoc.settlement.creditAdded > 0" class="btn btn-outline btn-sm" @click="openCustomerCreditRefund(customer(salesReturnDoc.customerId))">Refund Saldo</button>
-                <button x-show="canProcessSalesReturn && salesReturnDoc.status === 'inspected' && (salesReturnDoc.items || []).some(i => i.resolution === 'replace') && !salesReturnDoc.replacementSent" class="btn btn-primary btn-sm" @click="openSalesReturnReplacement(salesReturnDoc)">Kirim Pengganti</button>
-                <button x-show="canProcessSalesReturn && ['pending_approval','approved','rejected'].includes(salesReturnDoc.status)" class="btn btn-outline btn-sm text-red-600" @click="deleteReturn(salesReturnDoc)">Batalkan</button>
+                <button x-show="['pending_approval','approved','rejected'].includes(salesReturnDoc.status)" class="btn btn-outline btn-sm text-red-600" @click="deleteReturn(salesReturnDoc)">Batalkan</button>
               </div>
             </div>
 
@@ -1545,15 +1652,39 @@
               <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">Nilai Return</div><div class="font-semibold mt-1" x-text="rp(salesReturnDoc.subtotalAmount || salesReturnDoc.dppAmount || 0)"></div></div>
               <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">PPN 11%</div><div class="font-semibold mt-1 text-red-600" x-text="salesReturnDoc.taxable ? rp(salesReturnDoc.taxAmount) : 'Tidak kena PPN'"></div></div>
               <div class="rounded-lg border border-slate-200 bg-white px-3 py-2"><div class="text-slate-400">Nilai Ganti Barang</div><div class="font-semibold mt-1 text-amber-600" x-text="rp(salesReturnDoc.replaceAmount || 0)"></div></div>
-              <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2"><div class="text-slate-500">Nilai Potong Tagihan</div><div class="font-bold text-blue-700 mt-1" x-text="rp(salesReturnDoc.potongTagihanAmount || 0)"></div></div>
+              <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2"><div class="text-slate-500">Nilai Ganti Biaya</div><div class="font-bold text-blue-700 mt-1" x-text="rp(salesReturnDoc.biayaAmount || salesReturnDoc.potongTagihanAmount || 0)"></div></div>
             </div>
-            <div class="text-[11px] text-slate-400 -mt-2 mb-4">PPN 11% hanya dihitung dari nilai potong tagihan.</div>
+            <div class="text-[11px] text-slate-400 -mt-2 mb-4">PPN 11% hanya dihitung dari nilai Ganti Biaya.</div>
+
+            <div x-show="salesReturnDoc.pickupId" class="card p-4 mb-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div><div class="section-title">Surat Jalan Return — Penjemputan</div><div class="text-[11px] text-slate-400" x-text="(returnShipments.find(s => s.id === salesReturnDoc.pickupId) || {}).code || '-'"></div></div>
+                <button class="btn btn-outline btn-sm" @click="openReturnShipment(salesReturnDoc.pickupId)"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak</button>
+              </div>
+            </div>
+            <div x-show="salesReturnDoc.replacementShipmentId" class="card p-4 mb-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div><div class="section-title">Surat Jalan Return — Pengembalian</div><div class="text-[11px] text-slate-400" x-text="(returnShipments.find(s => s.id === salesReturnDoc.replacementShipmentId) || {}).code || '-'"></div></div>
+                <button class="btn btn-outline btn-sm" @click="openReturnShipment(salesReturnDoc.replacementShipmentId)"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak</button>
+              </div>
+            </div>
 
             <div class="card p-4 mb-4">
               <div class="section-title mb-3">Barang Return</div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty</th><th class="num">Harga Invoice</th><th class="num">Subtotal</th><th class="num">PPN</th><th class="num">Total</th><th>Penyelesaian</th><th>Kondisi</th></tr></thead><tbody>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th>Foto</th><th class="num">Qty Disetujui</th><th class="num">Qty Diterima</th><th class="num">Harga Invoice</th><th class="num">Subtotal</th><th class="num">PPN</th><th class="num">Total</th><th>Penyelesaian</th><th>Kondisi</th></tr></thead><tbody>
                 <template x-for="item in (salesReturnDoc.items || [])" :key="item.productId">
-                  <tr><td><div class="font-semibold" x-text="item.name || productName(item.productId)"></div><span class="sub" x-text="product(item.productId).code"></span></td><td class="num" x-text="fmt(item.qty)"></td><td class="num" x-text="rp(item.invoiceUnitPrice || item.netUnitPrice || item.price)"></td><td class="num" x-text="rp(item.subtotalAmount || item.dppAmount || 0)"></td><td class="num text-red-600" x-text="item.taxAmount ? '-' + rp(item.taxAmount) : '-'"></td><td class="num font-semibold" x-text="rp(item.amount || 0)"></td><td><span class="badge badge-slate" x-text="returnResolutionLabel(item.resolution)"></span></td><td x-text="item.condition === 'good' ? 'Bagus' : (item.condition === 'expired' ? 'Expired' : 'Rusak')"></td></tr>
+                  <tr>
+                    <td><div class="font-semibold" x-text="item.name || productName(item.productId)"></div><span class="sub" x-text="product(item.productId).code"></span></td>
+                    <td><div class="flex flex-wrap gap-1" x-show="(item.photos || []).length"><template x-for="(photo, pi) in (item.photos || [])" :key="pi"><img :src="photo" class="h-9 w-9 rounded object-cover border border-slate-200 cursor-pointer" @click="openReturnPhoto(photo)"></template></div><span x-show="!(item.photos || []).length" class="text-slate-400 text-xs">-</span></td>
+                    <td class="num" x-text="fmt(returnItemQty(item, 'qtyApproved'))"></td>
+                    <td class="num" x-text="fmt(returnItemQty(item, 'qtyReceived'))"></td>
+                    <td class="num" x-text="rp(item.invoiceUnitPrice || item.netUnitPrice || item.price)"></td>
+                    <td class="num" x-text="rp(item.subtotalAmount || item.dppAmount || 0)"></td>
+                    <td class="num text-red-600" x-text="item.taxAmount ? '-' + rp(item.taxAmount) : '-'"></td>
+                    <td class="num font-semibold" x-text="rp(item.amount || 0)"></td>
+                    <td><span class="badge badge-slate" x-text="returnResolutionLabel(item.resolution)"></span></td>
+                    <td x-text="item.condition === 'good' ? 'Bagus' : (item.condition === 'expired' ? 'Expired' : 'Rusak')"></td>
+                  </tr>
                 </template>
               </tbody></table></div>
             </div>
@@ -1570,9 +1701,9 @@
             <div x-show="salesReturnDoc.inspection" class="card p-4 mb-4">
               <div class="section-title mb-3">Hasil Inspeksi</div>
               <div class="text-[11px] text-slate-500 mb-2" x-text="'Kerugian reject: ' + rp(salesReturnDoc.lossValue || 0)"></div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Kembali ke Stock</th><th class="num">Reject</th><th>Alasan Reject</th></tr></thead><tbody>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty Disetujui</th><th class="num">Qty Diterima</th><th class="num">Kembali ke Stock</th><th class="num">Reject</th><th>Alasan Reject</th><th>Catatan Selisih</th></tr></thead><tbody>
                 <template x-for="line in (salesReturnDoc.inspection?.lines || [])" :key="line.productId">
-                  <tr><td x-text="line.name || productName(line.productId)"></td><td class="num text-emerald-600" x-text="fmt(line.qtyRestock)"></td><td class="num text-red-600" x-text="fmt(line.qtyReject)"></td><td x-text="line.rejectReason || '-'"></td></tr>
+                  <tr><td x-text="line.name || productName(line.productId)"></td><td class="num" x-text="fmt(line.qtyApproved)"></td><td class="num" x-text="fmt(line.qtyReceived)"></td><td class="num text-emerald-600" x-text="fmt(line.qtyRestock)"></td><td class="num text-red-600" x-text="fmt(line.qtyReject)"></td><td x-text="line.rejectReason || '-'"></td><td x-text="line.discrepancyNote || '-'"></td></tr>
                 </template>
               </tbody></table></div>
             </div>
@@ -1581,6 +1712,82 @@
               <div class="section-title mb-3">Riwayat</div>
               <div class="space-y-2">
                 <template x-for="(h, i) in (salesReturnDoc.history || [])" :key="i"><div class="text-xs text-slate-500"><b x-text="h.by"></b> • <span x-text="h.action"></span> • <span x-text="dateShort(h.at)"></span><div x-text="h.note"></div></div></template>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- RETURN SHIPMENT PRINT -->
+      <section x-show="page === 'return-shipment'">
+        <template x-if="selectedReturnShipment && selectedReturnShipment.id">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 no-print">
+              <div class="flex items-center gap-2">
+                <button class="icon-btn" @click="salesReturnSelectedId = selectedReturnShipment.returnId; go('sales-return-detail')"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+                <span class="badge badge-slate" x-text="selectedReturnShipment.code"></span>
+                <span class="badge badge-blue" x-text="selectedReturnShipment.type === 'pickup' ? 'Penjemputan' : 'Pengembalian'"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button x-show="canIssueReturnShipment" class="btn btn-outline btn-sm" @click="openReturnShipmentEdit(selectedReturnShipment)"><svg class="icon icon-sm"><use href="#i-pencil"></use></svg> Edit</button>
+                <button class="btn btn-primary btn-sm" @click="printPage()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Print</button>
+              </div>
+            </div>
+            <div class="card p-4 lg:p-6 overflow-x-auto">
+              <div class="print-area min-w-[760px]">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                  <div><div class="font-bold">CV TOU MASAGENA MINERAL</div><div class="text-xs text-slate-500">Jl. Dharma Praja, Kersik Putih</div></div>
+                  <div class="text-right">
+                    <div class="text-lg font-bold tracking-widest" x-text="selectedReturnShipment.type === 'pickup' ? 'SURAT JALAN RETURN — PENJEMPUTAN' : 'SURAT JALAN RETURN — PENGEMBALIAN'"></div>
+                    <div class="text-xs text-slate-500" x-text="selectedReturnShipment.code"></div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4 py-4 text-xs">
+                  <div><div class="text-slate-400">Tanggal</div><div class="font-semibold" x-text="dateShort(selectedReturnShipment.date)"></div></div>
+                  <div><div class="text-slate-400">Driver</div><div class="font-semibold" x-text="selectedReturnShipment.driver || '-'"></div></div>
+                  <div><div class="text-slate-400">Armada</div><div class="font-semibold" x-text="selectedReturnShipment.car || '-'"></div></div>
+                  <div><div class="text-slate-400">Gudang</div><div class="font-semibold" x-text="warehouseName(selectedReturnShipment.warehouseId)"></div></div>
+                  <div><div class="text-slate-400">Return</div><div class="font-semibold" x-text="selectedReturnShipment.returnCode || '-'"></div></div>
+                </div>
+                <div class="grid grid-cols-2 gap-6 py-4 text-xs border-t border-slate-200">
+                  <div class="space-y-1">
+                    <div><span class="inline-block w-28 text-slate-400">Pelanggan</span><b x-text="customerName(selectedReturnShipment.customerId)"></b></div>
+                    <div><span class="inline-block w-28 text-slate-400">Alamat</span><span x-text="customer(selectedReturnShipment.customerId).address || '-'"></span></div>
+                    <div><span class="inline-block w-28 text-slate-400">Telepon</span><span x-text="customer(selectedReturnShipment.customerId).phone || '-'"></span></div>
+                  </div>
+                  <div class="space-y-1">
+                    <div><span class="inline-block w-32 text-slate-400">Invoice</span><span x-text="order(selectedReturnShipment.orderId).code || '-'"></span></div>
+                    <div><span class="inline-block w-32 text-slate-400">No. Return</span><span x-text="selectedReturnShipment.returnCode || '-'"></span></div>
+                    <div><span class="inline-block w-32 text-slate-400">Dibuat oleh</span><span x-text="selectedReturnShipment.createdBy || '-'"></span></div>
+                  </div>
+                </div>
+                <table class="w-full text-xs border border-slate-900" style="border-collapse:collapse">
+                  <thead><tr class="bg-slate-100">
+                    <th class="border border-slate-900 px-2 py-1.5 text-left">No</th>
+                    <th class="border border-slate-900 px-2 py-1.5 text-left">Produk</th>
+                    <th class="border border-slate-900 px-2 py-1.5 text-right">Qty</th>
+                    <th class="border border-slate-900 px-2 py-1.5 text-right">Satuan</th>
+                    <th class="border border-slate-900 px-2 py-1.5 text-left">Keterangan</th>
+                  </tr></thead>
+                  <tbody>
+                    <template x-for="(line, idx) in (selectedReturnShipment.lines || [])" :key="idx">
+                      <tr>
+                        <td class="border border-slate-900 px-2 py-1.5" x-text="idx + 1"></td>
+                        <td class="border border-slate-900 px-2 py-1.5" x-text="line.name || productName(line.productId)"></td>
+                        <td class="border border-slate-900 px-2 py-1.5 text-right" x-text="fmt(line.qty)"></td>
+                        <td class="border border-slate-900 px-2 py-1.5 text-right" x-text="line.unit || product(line.productId).unit || '-'"></td>
+                        <td class="border border-slate-900 px-2 py-1.5" x-text="selectedReturnShipment.type === 'pickup' ? (returnResolutionLabel(line.resolution) + (line.condition ? ' • ' + (line.condition === 'good' ? 'Bagus' : (line.condition === 'expired' ? 'Expired' : 'Rusak')) : '')) : (line.note || '-')"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+                <div class="flex justify-end mt-4"><div class="w-64 text-xs space-y-1.5"><div class="flex justify-between"><span class="text-slate-500">Total Qty</span><span class="font-bold" x-text="fmt((selectedReturnShipment.lines || []).reduce((sum, line) => sum + (Number(line.qty) || 0), 0))"></span></div></div></div>
+                <div class="grid grid-cols-4 gap-3 mt-14 text-center text-xs">
+                  <div><div class="text-slate-500 mb-12">Admin</div><div class="border-t border-slate-400 pt-1">Admin</div></div>
+                  <div><div class="text-slate-500 mb-12">Gudang</div><div class="border-t border-slate-400 pt-1">Gudang</div></div>
+                  <div><div class="text-slate-500 mb-12">Driver/Helper</div><div class="border-t border-slate-400 pt-1">Driver/Helper</div></div>
+                  <div><div class="text-slate-500 mb-12">Customer</div><div class="border-t border-slate-400 pt-1">Customer</div></div>
+                </div>
               </div>
             </div>
           </div>
@@ -5544,7 +5751,7 @@
   <!-- SALES RETURN INSPECTION MODAL -->
   <div x-show="salesReturnInspectionOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="salesReturnInspectionOpen = false">
     <div class="modal-panel modal-xl">
-      <div class="modal-head"><div><div class="modal-title">Inspeksi Barang Return</div><div class="modal-desc">Isi qty yang kembali ke stok dan qty yang reject.</div></div><button class="icon-btn" @click="salesReturnInspectionOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-head"><div><div class="modal-title">Penerimaan & Inspeksi Return</div><div class="modal-desc">Masukkan qty diterima dari gudang, lalu bagi menjadi stok dan reject.</div></div><button class="icon-btn" @click="salesReturnInspectionOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
       <div class="modal-body space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div><label class="label">Tanggal Inspeksi</label><input type="date" class="input" x-model="salesReturnInspectionForm.date"></div>
@@ -5554,23 +5761,27 @@
           <template x-for="(line, index) in salesReturnInspectionForm.lines" :key="index">
             <div class="rounded-xl border border-slate-200 p-3">
               <div class="font-semibold text-sm" x-text="line.name"></div>
-              <div class="text-[11px] text-slate-400 mt-0.5" x-text="'Qty return ' + fmt(line.qty) + ' • Belum dialokasikan ' + fmt((Number(line.qty)||0) - (Number(line.qtyRestock)||0) - (Number(line.qtyReject)||0))"></div>
+              <div class="text-[11px] text-slate-400 mt-0.5" x-text="'Disetujui ' + fmt(line.qtyApproved) + ' • Diterima ' + fmt(line.qtyReceived) + ' • Belum dialokasikan ' + fmt((Number(line.qtyReceived)||0) - (Number(line.qtyRestock)||0) - (Number(line.qtyReject)||0))"></div>
               <div class="grid grid-cols-2 gap-2 mt-3">
+                <div><label class="label">Qty Diterima</label><input type="number" min="0" :max="line.qtyApproved" class="input input-sm text-right" x-model.number="line.qtyReceived"></div>
                 <div><label class="label">Kembali ke Stock</label><input type="number" min="0" class="input input-sm text-right" x-model.number="line.qtyRestock"></div>
                 <div><label class="label">Reject</label><input type="number" min="0" class="input input-sm text-right" x-model.number="line.qtyReject"></div>
+                <div><label class="label">Catatan Selisih</label><input class="input input-sm" x-model="line.discrepancyNote" placeholder="Opsional"></div>
               </div>
               <div class="mt-2"><label class="label">Alasan Reject</label><input class="input input-sm" x-model="line.rejectReason" placeholder="Opsional"></div>
             </div>
           </template>
         </div>
-        <div class="hidden lg:block table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty Return</th><th class="num">Kembali ke Stock</th><th class="num">Reject</th><th>Alasan Reject</th></tr></thead><tbody>
+        <div class="hidden lg:block table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty Disetujui</th><th class="num">Qty Diterima</th><th class="num">Kembali ke Stock</th><th class="num">Reject</th><th>Alasan Reject</th><th>Catatan Selisih</th></tr></thead><tbody>
           <template x-for="(line, index) in salesReturnInspectionForm.lines" :key="index">
             <tr>
-              <td><div class="font-semibold" x-text="line.name"></div><span class="sub" x-text="'Belum dialokasikan: ' + fmt((Number(line.qty)||0) - (Number(line.qtyRestock)||0) - (Number(line.qtyReject)||0))"></span></td>
-              <td class="num font-semibold" x-text="fmt(line.qty)"></td>
+              <td><div class="font-semibold" x-text="line.name"></div><span class="sub" x-text="'Belum dialokasikan: ' + fmt((Number(line.qtyReceived)||0) - (Number(line.qtyRestock)||0) - (Number(line.qtyReject)||0))"></span></td>
+              <td class="num font-semibold" x-text="fmt(line.qtyApproved)"></td>
+              <td class="num"><input type="number" min="0" :max="line.qtyApproved" class="input input-sm w-24 text-right" x-model.number="line.qtyReceived"></td>
               <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="line.qtyRestock"></td>
               <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="line.qtyReject"></td>
               <td><input class="input input-sm" x-model="line.rejectReason" placeholder="Opsional"></td>
+              <td><input class="input input-sm" x-model="line.discrepancyNote" placeholder="Opsional"></td>
             </tr>
           </template>
         </tbody></table></div>
@@ -5582,19 +5793,21 @@
   <!-- SALES RETURN REPLACEMENT MODAL -->
   <div x-show="salesReturnReplacementOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="salesReturnReplacementOpen = false">
     <div class="modal-panel modal-lg">
-      <div class="modal-head"><div><div class="modal-title">Kirim Barang Pengganti</div><div class="modal-desc">Stok pengganti akan berkurang.</div></div><button class="icon-btn" @click="salesReturnReplacementOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-head"><div><div class="modal-title">Surat Jalan Return — Pengembalian</div><div class="modal-desc">Qty pengganti mengikuti qty yang disetujui Manager.</div></div><button class="icon-btn" @click="salesReturnReplacementOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
       <div class="modal-body space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div><label class="label">Tanggal Kirim</label><input type="date" class="input" x-model="salesReturnReplacementForm.date"></div>
           <div><label class="label">Gudang</label><select class="select" x-model="salesReturnReplacementForm.warehouseId"><template x-for="w in warehouses" :key="w.id"><option :value="w.id" x-text="w.name"></option></template></select></div>
+          <div><label class="label">Driver</label><input class="input" x-model="salesReturnReplacementForm.driver" placeholder="Nama driver"></div>
+          <div><label class="label">Armada</label><input class="input" x-model="salesReturnReplacementForm.car" placeholder="Nomor armada"></div>
         </div>
         <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Stok</th><th class="num">Qty Pengganti</th></tr></thead><tbody>
           <template x-for="(line, index) in salesReturnReplacementForm.lines" :key="index">
-            <tr><td x-text="line.name"></td><td class="num" x-text="fmt(product(line.productId).stock)"></td><td class="num"><input type="number" min="0" class="input input-sm w-28 text-right" x-model.number="line.qty"></td></tr>
+            <tr><td x-text="line.name"></td><td class="num" x-text="fmt(product(line.productId).stock)"></td><td class="num font-semibold" x-text="fmt(line.qty)"></td></tr>
           </template>
         </tbody></table></div>
       </div>
-      <div class="modal-foot"><button class="btn btn-outline" @click="salesReturnReplacementOpen = false">Batal</button><button class="btn btn-primary" @click="saveSalesReturnReplacement()">Kirim Pengganti</button></div>
+      <div class="modal-foot"><button class="btn btn-outline" @click="salesReturnReplacementOpen = false">Batal</button><button class="btn btn-primary" @click="saveSalesReturnReplacement()">Buat Surat Jalan</button></div>
     </div>
   </div>
 
@@ -5623,6 +5836,30 @@
         <div><label class="label">Alasan Penolakan <span class="req">*</span></label><textarea class="textarea" x-model="returnRejectReason" placeholder="Contoh: barang tidak sesuai atau sudah melewati batas return"></textarea></div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="returnRejectOpen = false">Batal</button><button class="btn btn-danger" @click="submitRejectReturn()">Tolak Return</button></div>
+    </div>
+  </div>
+
+  <!-- RETURN SHIPMENT EDIT MODAL -->
+  <div x-show="returnShipmentEditOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="returnShipmentEditOpen = false">
+    <div class="modal-panel modal-md">
+      <div class="modal-head"><div><div class="modal-title">Edit Surat Jalan Return</div><div class="modal-desc">Atur tanggal, driver, armada, dan gudang.</div></div><button class="icon-btn" @click="returnShipmentEditOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body space-y-4">
+        <div><label class="label">Tanggal</label><input type="date" class="input" x-model="returnShipmentEditForm.date"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="label">Driver</label><input class="input" x-model="returnShipmentEditForm.driver"></div>
+          <div><label class="label">Armada</label><input class="input" x-model="returnShipmentEditForm.car"></div>
+        </div>
+        <div><label class="label">Gudang</label><select class="select" x-model="returnShipmentEditForm.warehouseId"><template x-for="w in warehouses" :key="w.id"><option :value="w.id" x-text="w.name"></option></template></select></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-outline" @click="returnShipmentEditOpen = false">Batal</button><button class="btn btn-primary" @click="saveReturnShipmentEdit()">Simpan</button></div>
+    </div>
+  </div>
+
+  <!-- RETURN PHOTO PREVIEW -->
+  <div x-show="returnPhotoPreview.open" x-transition.opacity class="modal-backdrop no-print" @click.self="closeReturnPhoto()">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head"><div><div class="modal-title">Foto Return</div></div><button class="icon-btn" @click="closeReturnPhoto()"><svg class="icon"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body flex items-center justify-center bg-slate-950 rounded-b-xl"><img :src="returnPhotoPreview.url" class="max-h-[75vh] max-w-full object-contain" alt="Foto return"></div>
     </div>
   </div>
 

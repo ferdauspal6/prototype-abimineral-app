@@ -755,51 +755,56 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 
 ### 7.4 Return Penjualan
 
-1. Return dapat dibuat dari:
-   - menu **Return → Buat Return**,
-   - **Order Detail**,
-   - **Invoice**,
-   - **Surat Jalan Detail**,
-   - action **Return** pada daftar order yang sudah dikirim.
-2. Satu dokumen return bisa berisi banyak barang.
-3. Qty return dibatasi `qty terkirim − qty yang sudah diretur` (return rejected/cancelled tidak dihitung).
-4. Alasan return: salah kirim, barang rusak, kemasan rusak, expired, salah alamat, lainnya.
-   - Alasan **Expired** hanya penanda; tidak wajib kode produksi.
-   - Return di luar 14 hari wajib pengecualian yang disetujui Manager.
-5. Harga return memakai **harga invoice per barang** pada invoice terkait.
-   - **Nilai Return** = total qty return × harga invoice.
-   - Ringkasan return menampilkan:
-     - **Nilai Return**,
-     - **PPN 11%**,
-     - **Nilai Ganti Barang** (baris dengan penyelesaian Ganti Barang),
-     - **Nilai Potong Tagihan** (baris dengan penyelesaian Potong Tagihan).
-   - Checklist **Kena PPN** selalu dapat diubah:
-     - default mengikuti invoice,
-     - PPN 11% **hanya dihitung dari nilai potong tagihan**, bukan dari seluruh nilai return,
-     - nilai potong tagihan = subtotal baris potong tagihan − PPN,
-     - baris Ganti Barang tidak dikenai PPN.
-6. Penyelesaian per baris: **Potong Tagihan**, **Ganti Barang**, **Ganti Uang**, atau **Hanya Stok**.
-7. Status:
-   - `pending_approval → approved → done`
-   - Ganti Barang: `approved → inspected (Menunggu Pengganti) → done`
-   - Plus `rejected` / `cancelled`.
-8. Approval oleh Manager. Return buatan Manager langsung `approved`.
-9. Saat disetujui:
-   - Potong Tagihan: kurangi piutang order; jika sudah lunas atau nilai return melebihi sisa piutang, kelebihan menjadi **Saldo Kredit Pelanggan**.
-   - Jurnal: Dr Retur Penjualan dan Cr Piutang Usaha / Cr Saldo Kredit Pelanggan sebesar nilai potong tagihan (setelah PPN) ditambah ganti uang.
-   - Nilai Ganti Barang tidak masuk jurnal penjualan; hanya mengurangi stok saat pengganti dikirim.
-   - Ganti Barang: tidak ada jurnal penjualan; menunggu pengiriman pengganti.
-10. **Terima Barang** langsung membuka form **Inspeksi**.
-11. Inspeksi hanya membagi qty menjadi:
-    - **Kembali ke Stock**,
-    - **Reject** dengan alasan opsional.
-    - Reject dihitung sebagai kerugian sebesar harga modal.
-12. Tidak ada fitur perbaikan/karantina.
-13. **Kirim Pengganti**: stok pengganti berkurang; tidak ada pendapatan baru.
-14. Return selesai jika inspeksi selesai dan pengganti (jika ada) sudah dikirim.
-15. **Saldo Kredit Pelanggan** tampil di Master Pelanggan dan dapat dikembalikan ke kas/bank melalui action **Kembalikan Saldo Kredit**.
-    - Refund hanya boleh memakai saldo yang tidak sedang direservasi ke order berjalan.
-16. Return lama dimigrasi otomatis ke format baru tanpa mengubah stok, piutang, atau jurnal yang sudah terjadi.
+1. Return dibuat dari menu **Return**, **Order Detail**, **Invoice**, **Surat Jalan Detail**, atau action **Return** pada order yang sudah dikirim.
+2. **Sales** mengisi return dari invoice toko:
+   - qty return per barang,
+   - foto per baris (bisa lebih dari satu gambar dari galeri),
+   - alasan dan keterangan,
+   - penyelesaian per baris: **Ganti Barang** atau **Ganti Biaya**.
+3. Qty return dibatasi `qty terkirim − qty sudah diretur`.
+4. **Manager** melakukan review:
+   - melihat foto per produk,
+   - mengubah qty per baris,
+   - mengubah penyelesaian Ganti Barang ↔ Ganti Biaya,
+   - menyetujui atau menolak.
+5. Setelah disetujui, sistem menerbitkan **Surat Jalan Return — Penjemputan** dengan format mirip surat jalan pengiriman.
+6. Barang dijemput. Gudang mengecek fisik secara manual, lalu **Admin** mengisi penerimaan:
+   - qty disetujui,
+   - qty diterima,
+   - qty kembali ke stock,
+   - qty reject,
+   - alasan reject dan catatan selisih.
+7. Validasi: `kembali ke stock + reject = qty diterima`.
+8. Jika qty diterima berbeda dari qty disetujui, selisih dicatat sebagai diskrepansi.
+9. **Ganti Barang**:
+   - setelah inspeksi, Admin/Manager menerbitkan **Surat Jalan Return — Pengembalian**,
+   - qty pengganti mengikuti qty yang disetujui Manager,
+   - return selesai setelah surat jalan pengembalian dibuat.
+10. **Ganti Biaya**:
+    - barang tetap dijemput dan diinspeksi untuk menentukan stock/reject,
+    - tidak ada surat jalan pengembalian,
+    - settlement dilakukan setelah inspeksi,
+    - nilai dihitung dari qty diterima final, dibatasi qty disetujui Manager,
+    - PPN 11% hanya dihitung dari bagian Ganti Biaya.
+11. Aturan settlement Ganti Biaya:
+    - jika masih ada piutang → potong piutang,
+    - jika lunas → masuk **Saldo Kredit Pelanggan**,
+    - jika piutang lebih kecil → piutang lunas, kelebihan masuk Saldo Kredit Pelanggan.
+12. Jurnal settlement:
+    - Dr Retur Penjualan,
+    - Cr Piutang Usaha,
+    - Cr Saldo Kredit Pelanggan.
+13. **Saldo Kredit Pelanggan**:
+    - tampil di Master Pelanggan,
+    - dapat direfund ke Kas/Bank,
+    - dapat dipakai sebagai potongan order baru lewat **Gunakan Saldo Kredit**.
+14. Status return:
+    - `pending_approval → approved/pickup → received → inspected`
+    - Ganti Barang: `waiting_replacement → done`
+    - Ganti Biaya: `done`
+    - Plus `rejected` / `cancelled`.
+15. Tab daftar return: Semua, Perlu Disetujui, Perlu Dijemput, Menunggu Diterima, Perlu Inspeksi, Menunggu Pengganti, Selesai.
+16. Return lama tetap dapat dibaca. Data lama dengan penyelesaian Potong Tagihan, Ganti Uang, atau Hanya Stok tidak diubah otomatis.
 
 ### 7.5 Stock
 

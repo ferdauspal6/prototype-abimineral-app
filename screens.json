@@ -407,6 +407,17 @@
       "previewH": 900
     },
     {
+      "id": "sales-return-review",
+      "name": "Review Return Penjualan",
+      "src": "index.html?canvas=sales-return-review",
+      "group": "penjualan",
+      "virtual": true,
+      "w": 1440,
+      "preview": "canvas/previews/sales-return-review.jpg",
+      "previewW": 1440,
+      "previewH": 900
+    },
+    {
       "id": "order-preview",
       "name": "Preview Order",
       "src": "index.html?canvas=order-preview",
@@ -513,6 +524,17 @@
       "virtual": true,
       "w": 1440,
       "preview": "canvas/previews/sales-return-detail.jpg",
+      "previewW": 1440,
+      "previewH": 900
+    },
+    {
+      "id": "return-shipment",
+      "name": "Surat Jalan Return",
+      "src": "index.html?canvas=return-shipment",
+      "group": "penjualan",
+      "virtual": true,
+      "w": 1440,
+      "preview": "canvas/previews/return-shipment.jpg",
       "previewW": 1440,
       "previewH": 900
     },
