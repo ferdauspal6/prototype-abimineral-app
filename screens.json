@@ -253,6 +253,17 @@
       "previewH": 900
     },
     {
+      "id": "order-create-sample",
+      "name": "Buat Order — Sample Gratis",
+      "src": "index.html?canvas=order-create-sample",
+      "group": "penjualan",
+      "virtual": true,
+      "w": 1440,
+      "preview": "canvas/previews/order-create-sample.jpg",
+      "previewW": 1440,
+      "previewH": 900
+    },
+    {
       "id": "order-create-history",
       "name": "Buat Order — Riwayat",
       "src": "index.html?canvas=order-create-history",

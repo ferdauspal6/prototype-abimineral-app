@@ -2061,6 +2061,17 @@ function app() {
           if (row) { this.selectedDeliveryId = row.id; this.page = 'delivery-invoice'; }
           break;
         }
+        case 'order-create-sample': {
+          const customer = first(this.customers);
+          const product = this.products.find(item => item.status && (Number(item.stock) || 0) > 10) || first(this.products);
+          if (customer) {
+            this.startOrder(customer);
+            if (product) this.cart = { [product.id]: 10 };
+            this.paymentMethod = 'Sample gratis';
+            this.sampleNote = 'Sample calon pelanggan toko X';
+          }
+          break;
+        }
         case 'order-create': {
           const customer = first(this.customers);
           const product = this.products.find(item => item.status && (Number(item.stock) || 0) > 5) || first(this.products);
@@ -2635,7 +2646,7 @@ function app() {
     paymentBadge(p) { return p === 'paid' ? 'badge-green' : p === 'partial' ? 'badge-blue' : 'badge-yellow'; },
     paymentLabel(p) { return p === 'paid' ? 'Lunas' : p === 'partial' ? 'Dibayar sebagian' : 'Belum dibayar'; },
     paymentMethodLabel(method) { return method || '-'; },
-    paymentMethodBadge(method) { return { Tunai:'badge-green', Transfer:'badge-blue', Kredit:'badge-yellow' }[method] || 'badge-slate'; },
+    paymentMethodBadge(method) { return { Tunai:'badge-green', Transfer:'badge-blue', Kredit:'badge-yellow', 'Sample gratis':'badge-purple' }[method] || 'badge-slate'; },
     printPage() { window.print(); },
     notify(message, type = 'success') {
       this.toast = { show: true, message, type };
@@ -3719,7 +3730,7 @@ function app() {
           .reduce((sum, po) => sum + (Number(po.total) || 0), 0)
       };
     },
-    get invoiceCount() { return this.orders.length; },
+    get invoiceCount() { return this.orders.filter(o => !o.isSample).length; },
     get deliveryCount() { return this.deliveries.length; },
     get returnCount() { return this.returns.length; },
     get orderStatusCount() {
@@ -3786,7 +3797,7 @@ function app() {
         String(o.date || o.schedule || '').slice(0, 7) === key && !['cancel','failed'].includes(o.status)
       );
       return {
-        count: rows.length,
+        count: rows.filter(o => !o.isSample).length,
         value: rows.reduce((sum, o) => sum + (Number(o.total) || 0), 0),
         pending: rows.filter(o => o.status === 'pending').length,
         shipping: rows.filter(o => o.status === 'shipping').length,
@@ -3802,7 +3813,7 @@ function app() {
         && !['cancel','failed'].includes(o.status)
       );
       return {
-        orders: rows.length,
+        orders: rows.filter(o => !o.isSample).length,
         revenue: rows.reduce((sum, o) => sum + Math.max(0, (Number(o.total) || 0) - (Number(o.tax) || 0)), 0)
       };
     },
@@ -11133,7 +11144,7 @@ function app() {
       return this.orders.some(o => o.customerId === c.id && (o.schedule || o.date) === this.orderDate && !['cancel','failed','rejected'].includes(o.status));
     },
     customerOrderCount(customerId) {
-      return this.orders.filter(o => o.customerId === customerId && !['cancel','failed','rejected'].includes(o.status)).length;
+      return this.orders.filter(o => o.customerId === customerId && !o.isSample && !['cancel','failed','rejected'].includes(o.status)).length;
     },
     customerCreditMinOrders(customer) {
       if (customer && customer.creditMinOrders !== undefined && customer.creditMinOrders !== null) {
@@ -11174,6 +11185,7 @@ function app() {
       this.orderForceApproval = !!forceApproval;
       this.cart = {};
       this.paymentMethod = '';
+      this.sampleNote = '';
       this.customDiscount = 0;
       this.orderSearch = '';
       this.orderStockOverride = false;
@@ -11225,7 +11237,12 @@ function app() {
       this.orderDate = shiftISO(this.orderDate, days);
     },
     get selectedCustomer() { return this.customer(this.selectedCustomerId); },
-    cart: {}, orderSearch: '', paymentMethod: '', customDiscount: 0, orderTab: 'order',
+    get isSampleMode() { return this.paymentMethod === 'Sample gratis'; },
+    onPaymentMethodChange() {
+      if (!this.isSampleMode) this.sampleNote = '';
+      if (this.isSampleMode) { this.useCreditBalance = false; this.customDiscount = 0; }
+    },
+    cart: {}, orderSearch: '', paymentMethod: '', sampleNote: '', customDiscount: 0, orderTab: 'order',
     orderStockOverride: false, useCreditBalance: false,
     get filteredOrderProducts() {
       const q = this.orderSearch.toLowerCase();
@@ -11241,7 +11258,7 @@ function app() {
       return Math.max(0, (Number(this.customer(customerId).creditBalance) || 0) - this.customerCreditReserved(customerId));
     },
     get orderAvailableCredit() { return this.customerAvailableCredit(this.selectedCustomerId); },
-    get orderCreditApplied() { return this.useCreditBalance ? Math.min(this.orderAvailableCredit, this.cartTotal) : 0; },
+    get orderCreditApplied() { return this.useCreditBalance && !this.isSampleMode ? Math.min(this.orderAvailableCredit, this.cartTotal) : 0; },
     get cartPayableTotal() { return Math.max(0, this.cartTotal - this.orderCreditApplied); },
     orderPayableTotal(order) { return Math.max(0, (Number(order && order.total) || 0) - (Number(order && order.creditApplied) || 0)); },
     orderCreditOnDelivery(order) {
@@ -11276,6 +11293,7 @@ function app() {
     },
     incQty(id, delta) { this.setQty(id, this.qty(id) + delta); },
     bestPromo(productId, type) {
+      if (this.isSampleMode) return null;
       const today = todayISO();
       return this.promos
         .filter(p => p.productId === productId
@@ -11286,8 +11304,10 @@ function app() {
         .sort((a, b) => b.minAmount - a.minAmount)[0] || null;
     },
     get cartRows() {
+      const sample = this.isSampleMode;
       return this.products.filter(p => this.qty(p.id) > 0).map(p => {
         const qty = this.qty(p.id);
+        if (sample) return { product:p, qty, price:0, total:0, promo:null, discPercent:100, discValue:0, totalAfter:0, sample:true, bonus:true };
         const price = this.priceFor(p);
         const total = price * qty;
         const promo = this.bestPromo(p.id, 'price');
@@ -11297,6 +11317,7 @@ function app() {
       });
     },
     get cartBonuses() {
+      if (this.isSampleMode) return [];
       const rows = [];
       this.products.filter(p => this.qty(p.id) > 0).forEach(p => {
         const promo = this.bestPromo(p.id, 'product');
@@ -11322,6 +11343,7 @@ function app() {
     get customDiscountValue() { return (this.cartSubtotal - this.cartDiscount) * (Number(this.customDiscount) || 0) / 100; },
     get cartDpp() { return this.cartSubtotal - this.cartDiscount - this.customDiscountValue; },
     get cartTax() {
+      if (this.isSampleMode) return 0;
       const customer = this.customer(this.selectedCustomerId);
       if (!customer.ppnEnabled || !this.taxSettings || !this.taxSettings.ppnEnabled) return 0;
       return Math.round(this.cartDpp * (Number(this.taxSettings.ppnRate) || 0) / 100);
@@ -11335,6 +11357,7 @@ function app() {
     openOrderPreview() {
       if (!this.cartCount) { this.notify('Tambahkan minimal 1 produk terlebih dahulu', 'error'); return; }
       if (!this.paymentMethod) { this.notify('Metode pembayaran wajib dipilih', 'error'); return; }
+      if (this.isSampleMode && !String(this.sampleNote || '').trim()) { this.notify('Keperluan sample wajib diisi', 'error'); return; }
       if (this.paymentMethod === 'Kredit' && !this.creditAvailable) { this.notify('Kredit tersedia setelah ' + this.customerCreditRemaining(this.customer(this.selectedCustomerId)) + ' order lagi', 'error'); return; }
       if (this.orderStockShortages.length) {
         this.askConfirm(
@@ -11353,6 +11376,7 @@ function app() {
     submitOrder() {
       if (!this.cartCount) { this.notify('Keranjang masih kosong', 'error'); return; }
       if (!this.paymentMethod) { this.notify('Metode pembayaran wajib dipilih', 'error'); return; }
+      if (this.isSampleMode && !String(this.sampleNote || '').trim()) { this.notify('Keperluan sample wajib diisi', 'error'); return; }
       if (this.paymentMethod === 'Kredit' && !this.creditAvailable) { this.notify('Kredit tersedia setelah ' + this.customerCreditRemaining(this.customer(this.selectedCustomerId)) + ' order lagi', 'error'); return; }
       if (this.orderStockShortages.length && !this.orderStockOverride) {
         this.notify('Stock barang di system tidak mencukup, tetap lanjutkan order ?', 'error');
@@ -11364,15 +11388,18 @@ function app() {
       const costAtOrder = this.cartRows.reduce((sum, row) => sum + (Number(row.product.cost) || 0) * row.qty, 0)
         + this.cartBonuses.reduce((sum, bonus) => sum + (Number(bonus.product.cost) || 0) * bonus.qty, 0);
       const id = 'o' + Date.now();
-      const items = this.cartRows.map(row => ({ productId:row.product.id, qty:row.qty, price:row.price, discPercent:row.discPercent }));
-      this.cartBonuses.forEach(bonus => items.push({ productId:bonus.product.id, qty:bonus.qty, price:0, discPercent:100, bonus:true }));
+      const isSample = this.isSampleMode;
+      const items = this.cartRows.map(row => isSample
+        ? { productId:row.product.id, qty:row.qty, price:0, discPercent:100, bonus:true, sample:true }
+        : { productId:row.product.id, qty:row.qty, price:row.price, discPercent:row.discPercent });
+      if (!isSample) this.cartBonuses.forEach(bonus => items.push({ productId:bonus.product.id, qty:bonus.qty, price:0, discPercent:100, bonus:true }));
       items.forEach(item => {
         const prod = this.product(item.productId);
         if (prod.id) prod.stock = (Number(prod.stock) || 0) - (Number(item.qty) || 0);
       });
       const outstanding = this.customerOutstandingTotal(c.id);
-      const requiresApproval = this.role === 'Admin' || this.orderForceApproval || outstanding > 0;
-      const creditApplied = this.orderCreditApplied;
+      const requiresApproval = isSample ? this.role !== 'Manager' : (this.role === 'Admin' || this.orderForceApproval || outstanding > 0);
+      const creditApplied = isSample ? 0 : this.orderCreditApplied;
       const order = {
         id,
         code:this.nextCode('INV', this.orders),
@@ -11387,44 +11414,64 @@ function app() {
         salesChannel,
         salesPerson:salesChannel === 'Sales' ? this.currentUser : 'Sales Kantor',
         status:requiresApproval ? 'pending_approval' : 'pending',
-        approvalReason:outstanding > 0 ? 'outstanding' : (this.role === 'Admin' ? 'admin' : ''),
+        approvalReason:isSample ? 'sample' : (outstanding > 0 ? 'outstanding' : (this.role === 'Admin' ? 'admin' : '')),
         approvedBy:'',
         approvedAt:'',
         rejectReason:'',
-        payment:creditApplied > 0 ? (creditApplied >= this.cartTotal ? 'paid' : 'partial') : 'unpaid',
+        payment:isSample ? 'paid' : (creditApplied > 0 ? (creditApplied >= this.cartTotal ? 'paid' : 'partial') : 'unpaid'),
         delivery:'full',
         radius:'onsite',
         date:todayISO(),
         schedule:this.orderDate,
-        dueDate:this.paymentMethod === 'Tunai' ? todayISO() : shiftISO(todayISO(), 14),
+        dueDate:isSample ? '' : (this.paymentMethod === 'Tunai' ? todayISO() : shiftISO(todayISO(), 14)),
         subtotal:this.cartSubtotal,
         discount:this.cartDiscount,
         dpp:this.cartDpp,
         tax:this.cartTax,
-        taxRate:this.customer(c.id).ppnEnabled ? (Number(this.taxSettings.ppnRate) || 0) : 0,
+        taxRate:isSample ? 0 : (this.customer(c.id).ppnEnabled ? (Number(this.taxSettings.ppnRate) || 0) : 0),
         total:this.cartTotal,
         creditApplied,
         creditConsumed:false,
         payableTotal:Math.max(0, this.cartTotal - creditApplied),
         customDiscount:Number(this.customDiscount) || 0,
         paymentMethod:this.paymentMethod,
+        isSample,
+        sampleNote:isSample ? String(this.sampleNote || '').trim() : '',
         stockApplied:true,
         costAtOrder,
         items
       };
       this.orders.unshift(order);
-      c.lastOrder = todayISO();
+      if (!isSample) c.lastOrder = todayISO();
+      if (isSample) {
+        this.stockHistory.unshift({
+          id:'sh' + Date.now() + Math.random().toString(16).slice(2),
+          code:order.code,
+          date:order.date,
+          warehouseId:'wh1',
+          description:'Sample gratis ' + order.code + (order.sampleNote ? ' — ' + order.sampleNote : ''),
+          by:this.currentUser,
+          byRole:this.role,
+          type:'sale-bonus',
+          refType:'order',
+          refId:order.id,
+          refNumber:order.code,
+          items:items.map(item => ({ productId:item.productId, qty:-(Number(item.qty) || 0) }))
+        });
+      }
       this.selectedOrderId = id;
       this.orderPreviewOpen = false;
       this.orderStockOverride = false;
       this.cart = {};
       this.paymentMethod = '';
+      this.sampleNote = '';
       this.customDiscount = 0;
       this.orderForceApproval = false;
       this.useCreditBalance = false;
       this.persist();
       const creditNote = creditApplied > 0 ? ' • Saldo kredit ' + this.rp(creditApplied) : '';
-      this.notify((requiresApproval ? 'Order dibuat dan menunggu persetujuan Manager' : 'Order berhasil dibuat') + creditNote);
+      const sampleNote = isSample ? ' • Sample gratis' : '';
+      this.notify((requiresApproval ? 'Order dibuat dan menunggu persetujuan Manager' : 'Order berhasil dibuat') + creditNote + sampleNote);
       this.go(this.role === 'Sales' ? 'order-success' : 'invoice');
     },
     get selectedOrder() { return this.order(this.selectedOrderId) || this.orders[0] || {}; },
@@ -11508,7 +11555,7 @@ function app() {
     confirmOrder(o) {
       if (!o || !o.id || o.status !== 'pending') { this.notify('Order belum disetujui Manager', 'error'); return; }
       o.status = 'already';
-      if (!o.dueDate) o.dueDate = shiftISO(todayISO(), 14);
+      if (!o.isSample && !o.dueDate) o.dueDate = shiftISO(todayISO(), 14);
       this.persist();
       this.notify('Order dikonfirmasi dan siap dikirim');
     },
@@ -11517,7 +11564,7 @@ function app() {
     itemCountText(order) { return (order.items || []).reduce((sum, i) => sum + i.qty, 0) + ' item'; },
 
     /* ---------- ORDER LIST ---------- */
-    orderSearch: '', orderStatus: '', orderListView: 'schedule', selectedOrderIds: [], orderBulk: false, bulkOrderIds: [], bulkConfirmMode: false,
+    orderSearch: '', orderStatus: '', orderPaymentFilter: '', orderListView: 'schedule', selectedOrderIds: [], orderBulk: false, bulkOrderIds: [], bulkConfirmMode: false,
     orderCustomerIds: [], orderCustomerOpen: false, orderCustomerSearch: '',
     orderDate: '', orderSales: '',
     get orderCustomerOptions() {
@@ -11579,7 +11626,7 @@ function app() {
       this.bulkOrders.forEach(order => {
         if (order.status !== 'pending') return;
         order.status = 'already';
-        order.dueDate = order.dueDate || shiftISO(todayISO(), 14);
+        if (!order.isSample) order.dueDate = order.dueDate || shiftISO(todayISO(), 14);
         changed += 1;
       });
       this.selectedOrderIds = this.selectedOrderIds.filter(id => !confirmedIds.includes(id));
@@ -11595,6 +11642,7 @@ function app() {
         if (this.orderListView === 'schedule' && this.orderDate && (o.schedule || o.date) !== this.orderDate) return false;
         if (this.orderSales && o.sales !== this.orderSales) return false;
         if (this.orderStatus && o.status !== this.orderStatus) return false;
+        if (this.orderPaymentFilter && o.paymentMethod !== this.orderPaymentFilter) return false;
         return true;
       });
     },
@@ -11613,7 +11661,7 @@ function app() {
       this.orders.forEach(o => {
         if (this.selectedOrderIds.includes(o.id) && o.status === 'pending') {
           o.status = 'already';
-          o.dueDate = o.dueDate || shiftISO(todayISO(), 14);
+          if (!o.isSample) o.dueDate = o.dueDate || shiftISO(todayISO(), 14);
           changed += 1;
         }
       });
@@ -11778,34 +11826,36 @@ function app() {
         if (error) return;
         order.status = 'success';
         const settled = paid + creditApplied;
-        order.payment = unpaid <= 0 ? 'paid' : (settled > 0 ? 'partial' : 'unpaid');
+        order.payment = order.isSample ? 'paid' : (unpaid <= 0 ? 'paid' : (settled > 0 ? 'partial' : 'unpaid'));
         order.transferAccountId = transfer > 0 ? bankAccount.id : (order.transferAccountId || '');
         if (transfer > 0) transferAccounts[order.id] = bankAccount.id;
-        let rec = this.receivables.find(r => r.orderId === order.id);
-        if (!rec) {
-          rec = {
-            id:'rc' + Date.now() + Math.random().toString(16).slice(2),
-            orderId:order.id,
-            orderCode:order.code,
-            customerId:order.customerId,
-            sales:order.sales,
-            schedule:order.schedule,
-            due:order.dueDate || shiftISO(todayISO(), 14),
-            total:amount,
-            cash:0,
-            transfer:0,
-            unpaid:amount
-          };
-          this.receivables.unshift(rec);
+        if (!order.isSample) {
+          let rec = this.receivables.find(r => r.orderId === order.id);
+          if (!rec) {
+            rec = {
+              id:'rc' + Date.now() + Math.random().toString(16).slice(2),
+              orderId:order.id,
+              orderCode:order.code,
+              customerId:order.customerId,
+              sales:order.sales,
+              schedule:order.schedule,
+              due:order.dueDate || shiftISO(todayISO(), 14),
+              total:amount,
+              cash:0,
+              transfer:0,
+              unpaid:amount
+            };
+            this.receivables.unshift(rec);
+          }
+          rec.cash = (Number(rec.cash) || 0) + cash;
+          rec.transfer = (Number(rec.transfer) || 0) + transfer;
+          rec.total = amount;
+          rec.creditApplied = creditApplied;
+          rec.unpaid = Math.max(0, Number(rec.total) - rec.cash - rec.transfer);
+          if (transfer > 0) rec.transferAccountId = bankAccount.id;
         }
-        rec.cash = (Number(rec.cash) || 0) + cash;
-        rec.transfer = (Number(rec.transfer) || 0) + transfer;
-        rec.total = amount;
-        rec.creditApplied = creditApplied;
-        rec.unpaid = Math.max(0, Number(rec.total) - rec.cash - rec.transfer);
-        if (transfer > 0) rec.transferAccountId = bankAccount.id;
         let saleJournal = null;
-        if (!order.saleJournalId && revenueAccount.id) {
+        if (!order.isSample && !order.saleJournalId && revenueAccount.id && grossAmount > 0) {
           const lines = [];
           if (cash > 0) lines.push({ accountId:cashAccount.id, debit:cash, credit:0, memo:'Kas penjualan ' + order.code });
           if (transfer > 0) lines.push({ accountId:bankAccount.id, debit:transfer, credit:0, memo:'Transfer penjualan ' + order.code });
@@ -11825,7 +11875,7 @@ function app() {
             byRole:this.role
           });
           if (saleJournal) { order.saleJournalId = saleJournal.id; journalIds.push(saleJournal.id); }
-        } else if (order.saleJournalId && paid > 0 && receivableAccount.id && !order.deliverySettlementJournalId) {
+        } else if (!order.isSample && order.saleJournalId && paid > 0 && receivableAccount.id && !order.deliverySettlementJournalId) {
           const lines = [];
           if (cash > 0) lines.push({ accountId:cashAccount.id, debit:cash, credit:0, memo:'Kas pembayaran ' + order.code });
           if (transfer > 0) lines.push({ accountId:bankAccount.id, debit:transfer, credit:0, memo:'Transfer pembayaran ' + order.code });
@@ -12043,7 +12093,7 @@ function app() {
       this.salesReturnForm = {
         orderId:'', deliveryId:'', customerId:'', date:todayISO(), source:'manual',
         reason:'wrong_item', reasonNote:'', batchNote:'', taxable:false, taxRate:0,
-        resolution:'credit', items:[], notes:'', exceptionApproved:false
+        resolution:'credit', sampleReturn:false, items:[], notes:'', exceptionApproved:false
       };
       this.go('sales-return-create');
     },
@@ -12128,7 +12178,7 @@ function app() {
       if (!item) return 0;
       return Math.max(0, (Number(item.qty) || 0) - this.salesReturnReturnedQty(orderId, productId));
     },
-    buildSalesReturnItems(order) {
+    buildSalesReturnItems(order, defaultResolution = 'credit') {
       const subtotal = Number(order.subtotal) || 0;
       const itemDiscount = Number(order.discount) || 0;
       const customPercent = Number(order.customDiscount) || 0;
@@ -12155,7 +12205,7 @@ function app() {
           price,
           discPercent,
           netUnitPrice:qty > 0 ? dppTotal / qty : 0,
-          resolution:this.salesReturnForm.resolution || 'credit',
+          resolution:order.isSample ? 'stock_only' : (defaultResolution || this.salesReturnForm.resolution || 'credit'),
           condition:'good',
           note:''
         };
@@ -12182,10 +12232,11 @@ function app() {
         reason:'wrong_item',
         reasonNote:'',
         batchNote:'',
-        taxable:invoiceTaxRate > 0,
+        taxable:order.isSample ? false : invoiceTaxRate > 0,
         taxRate:invoiceTaxRate || fallbackTaxRate,
-        resolution:'credit',
-        items:this.buildSalesReturnItems(order),
+        resolution:order.isSample ? 'stock_only' : 'credit',
+        sampleReturn:!!order.isSample,
+        items:this.buildSalesReturnItems(order, order.isSample ? 'stock_only' : 'credit'),
         notes:'',
         exceptionApproved:false
       };
@@ -12200,8 +12251,10 @@ function app() {
       this.salesReturnForm.customerId = order.customerId;
       const invoiceTaxRate = Number(order.taxRate) || 0;
       this.salesReturnForm.taxRate = invoiceTaxRate || Number(this.taxSettings.ppnRate) || 11;
-      this.salesReturnForm.taxable = invoiceTaxRate > 0;
-      this.salesReturnForm.items = this.buildSalesReturnItems(order);
+      this.salesReturnForm.taxable = order.isSample ? false : invoiceTaxRate > 0;
+      this.salesReturnForm.sampleReturn = !!order.isSample;
+      this.salesReturnForm.resolution = order.isSample ? 'stock_only' : 'credit';
+      this.salesReturnForm.items = this.buildSalesReturnItems(order, this.salesReturnForm.resolution);
     },
     saveSalesReturn() {
       const form = this.salesReturnForm;
@@ -12214,7 +12267,8 @@ function app() {
       for (const row of rows) {
         const maxQty = this.salesReturnMaxQty(order.id, row.productId);
         if (Number(row.qty) > maxQty + 0.0001) { this.notify('Qty melebihi sisa untuk ' + row.name + '. Maksimal ' + this.fmt(maxQty), 'error'); return; }
-        if (!['credit','replace'].includes(row.resolution)) { this.notify('Pilih penyelesaian untuk ' + row.name, 'error'); return; }
+        const allowedResolution = form.sampleReturn ? ['stock_only'] : ['credit','replace'];
+        if (!allowedResolution.includes(row.resolution)) { this.notify('Pilih penyelesaian untuk ' + row.name, 'error'); return; }
       }
       const taxable = !!form.taxable;
       const taxRate = taxable ? this.salesReturnEffectiveTaxRate : 0;
@@ -12233,7 +12287,7 @@ function app() {
           taxAmount:tax,
           amount:Math.max(0, subtotal - tax),
           photos:Array.isArray(row.photos) ? [...row.photos] : [],
-          resolution:row.resolution,
+          resolution:form.sampleReturn ? 'stock_only' : row.resolution,
           condition:row.condition || 'good'
         };
       });
@@ -12265,7 +12319,8 @@ function app() {
         potongTagihanAmount,
         biayaAmount,
         totalAmount,
-        resolution:form.resolution || 'credit',
+        resolution:form.sampleReturn ? 'stock_only' : (form.resolution || 'credit'),
+        sampleReturn:!!form.sampleReturn,
         items,
         status:autoApprove ? 'approved' : 'pending_approval',
         approvedBy:autoApprove ? this.currentUser : '',
@@ -12485,7 +12540,8 @@ function app() {
       for (const item of items) {
         const maxQty = Number(item.maxQty) || Number(item.deliveredQty) || 0;
         if (Number(item.qtyApproved) > maxQty + 0.0001) { this.notify('Qty melebihi sisa untuk ' + item.name, 'error'); return; }
-        if (!['credit','replace'].includes(item.resolution)) { this.notify('Pilih penyelesaian untuk ' + item.name, 'error'); return; }
+        const allowedResolution = row.sampleReturn ? ['stock_only'] : ['credit','replace'];
+        if (!allowedResolution.includes(item.resolution)) { this.notify('Pilih penyelesaian untuk ' + item.name, 'error'); return; }
       }
       row.items = items.map(item => ({ ...item, qty:Number(item.qtyApproved) || 0, qtyApproved:Number(item.qtyApproved) || 0 }));
       this.recalcReturnDoc(row);
@@ -13550,7 +13606,8 @@ function app() {
         'production-result':'Produksi (hasil)',
         'production-usage':'Produksi (pemakaian)',
         'production-correction':'Koreksi Produksi',
-        'tool-usage':'Overhead'
+        'tool-usage':'Overhead',
+        'sale-bonus':'Sample Gratis'
       }[type] || 'Stock Masuk';
     },
     get toolMaterialOptions() {

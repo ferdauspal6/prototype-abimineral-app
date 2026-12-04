@@ -92,6 +92,14 @@
     "setup": "order-create"
   },
   {
+    "id": "order-create-sample",
+    "name": "Buat Order — Sample Gratis",
+    "group": "penjualan",
+    "groupName": "Penjualan",
+    "page": "order-create",
+    "setup": "order-create-sample"
+  },
+  {
     "id": "order-create-history",
     "name": "Buat Order — Riwayat",
     "group": "penjualan",

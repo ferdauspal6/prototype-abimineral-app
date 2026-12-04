@@ -723,6 +723,16 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 14. Langkah **foto order** hanya untuk role **Sales**; role lain langsung masuk halaman Buat Order.
 15. Template invoice dan surat jalan **tanpa logo** agar aman dicetak di printer dot matrix.
 16. Bulk action Order memiliki **Cetak + Konfirmasi**: membuka preview invoice dengan tombol Konfirmasi dan validasi order mana yang bisa dikonfirmasi.
+17. Metode pembayaran **Sample gratis**:
+    - semua barang Rp 0 dan ditandai bonus/sample;
+    - promo, diskon, kelipatan, dan saldo kredit tidak berlaku;
+    - wajib mengisi **Keperluan sample**;
+    - total order Rp 0, tanpa jatuh tempo, status pembayaran lunas;
+    - order oleh selain Manager wajib persetujuan Manager;
+    - stok berkurang saat order dibuat dan dicatat sebagai movement `sale-bonus`;
+    - tidak membuat piutang atau jurnal penjualan; jurnal HPP tetap dibuat sebesar `costAtOrder`;
+    - tidak menambah syarat kredit, `lastOrder`, atau jumlah transaksi penjualan;
+    - nota berjudul **Nota Sample**.
 
 ### 7.2 Surat Jalan / Delivery
 
@@ -805,6 +815,11 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
     - Plus `rejected` / `cancelled`.
 15. Tab daftar return: Semua, Perlu Disetujui, Perlu Dijemput, Menunggu Diterima, Perlu Inspeksi, Menunggu Pengganti, Selesai.
 16. Return lama tetap dapat dibaca. Data lama dengan penyelesaian Potong Tagihan, Ganti Uang, atau Hanya Stok tidak diubah otomatis.
+17. Return order **Sample gratis**:
+    - nilai return Rp 0;
+    - penyelesaian dikunci ke **Hanya Stok**;
+    - tidak ada Ganti Biaya, Ganti Barang, kompensasi uang, saldo kredit, atau jurnal retur;
+    - alur penjemputan, penerimaan, dan inspeksi tetap berjalan.
 
 ### 7.5 Stock
 
