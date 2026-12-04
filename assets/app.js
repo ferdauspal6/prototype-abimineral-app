@@ -7432,6 +7432,7 @@ function app() {
     hppBulananSearch: '', hppBulananStatus: '', hppBulananPeriodFilter: '',
     hppBulananForm: null, hppBulananEditId: null, hppBulananDetailId: null,
     hppBulananRevisionOpen: false, hppBulananRevisionId: null, hppBulananRevisionReason: '',
+    hppBulananBonusQtyOpen: false, hppBulananBonusQtyIndex: null, hppBulananBonusQtyValue: 0, hppBulananBonusQtyNote: '',
     hppBulananSelfTestResult: null,
     employeeSearch: '', employeeGroup: '', employeeStatus: '',
     employeeModalOpen: false, employeeEditId: null,
@@ -8590,6 +8591,9 @@ function app() {
       next.code = this.nextHppCode();
       next.version = (Number(old.version) || 1) + 1;
       next.status = 'draft';
+      next.bonusMode = 'auto';
+      next.bonusOrderSignature = '';
+      next.bonusanRows = [];
       next.createdBy = this.currentUser;
       next.createdById = this.currentUserId;
       next.createdAt = todayISO();
@@ -8807,8 +8811,9 @@ function app() {
         payrollHeadcount:0,
         overheadSource:'manual',
         adjustmentPerDus:0,
-        bonusMode:'total',
+        bonusMode:'auto',
         bonusTotal:pool.bonusan,
+        bonusOrderSignature:'',
         bonusanRows:[],
         rejectMode:'detail',
         rejectTotal:rejectRows.reduce((sum, row) => sum + (Number(row.qty) || 0) * (Number(row.price) || 0), 0),
@@ -8817,6 +8822,7 @@ function app() {
       };
       if (this.hppBulananForm.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       if (this.hppBulananForm.overheadSource === 'alat') this.refreshHppBulananOverhead();
+      this.refreshHppBulananBonusRows();
       this.go('hpp-bulanan-create');
     },
     reloadHppBulananPeriod() {
@@ -8831,6 +8837,7 @@ function app() {
       form.products = this.buildHppBulananProducts(form.period);
       if (form.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       this.refreshHppBulananOverhead();
+      if (form.bonusMode === 'auto') this.refreshHppBulananBonusRows();
     },
     reloadHppBulananCostPeriod() {
       if (!this.hppBulananForm) return;
@@ -8842,6 +8849,7 @@ function app() {
       form.pool.gaji = this.hppBulananCostValue(form.costPeriod, 'gaji');
       form.pool.uang_makan = this.hppBulananCostValue(form.costPeriod, 'uang_makan');
       form.pool.bpjs = this.hppBulananCostValue(form.costPeriod, 'bpjs');
+      if (form.bonusMode === 'auto') this.refreshHppBulananBonusRows();
     },
     refreshHppBulananPayroll() {
       const form = this.hppBulananForm;
@@ -8851,6 +8859,7 @@ function app() {
       form.pool.uang_makan = summary.uangMakan;
       form.pool.bpjs = summary.bpjs;
       form.payrollHeadcount = summary.headcount;
+      if (form.bonusMode === 'auto') this.refreshHppBulananBonusRows();
     },
     setHppBulananPayrollSource(source) {
       const form = this.hppBulananForm;
@@ -8881,10 +8890,12 @@ function app() {
       const form = this.hppBulananForm;
       if (!form || form.overheadSource !== 'alat') return;
       form.pool.overhead = this.toolSpendingPeriodTotal(form.period, 'Operasional Produksi');
+      if (form.bonusMode === 'auto') this.refreshHppBulananBonusRows();
     },
     setHppBulananBonusMode(mode) {
       if (!this.hppBulananForm) return;
       this.hppBulananForm.bonusMode = mode;
+      if (mode === 'auto') this.refreshHppBulananBonusRows();
       if (mode === 'detail' && !this.hppBulananForm.bonusanRows.length) this.addHppBulananBonusRow();
     },
     setHppBulananRejectMode(mode) {
@@ -8895,7 +8906,7 @@ function app() {
     addHppBulananBonusRow() {
       if (!this.hppBulananForm) return;
       const product = (this.products || []).find(item => item.status) || {};
-      this.hppBulananForm.bonusanRows.push({ productId:product.id || '', qtyDus:0, valuePerDus:0, valueSource:'hpp-dasar', total:0 });
+      this.hppBulananForm.bonusanRows.push({ productId:product.id || '', qtyPromo:0, qtySample:0, qtyDus:0, qtySource:'manual', qtyNote:'', valuePerDus:0, valueSource:'hpp-dasar', total:0, fetchedAt:'' });
     },
     removeHppBulananBonusRow(index) {
       if (!this.hppBulananForm) return;
@@ -8917,6 +8928,121 @@ function app() {
       if (!row) return 0;
       if (row.valueSource === 'manual') return Math.max(0, Number(row.valuePerDus) || 0);
       return this.hppBulananDasarForProduct(row.productId);
+    },
+    hppBulananBonusOrderRows(period) {
+      const map = new Map();
+      (this.orders || [])
+        .filter(order => String(order.date || order.schedule || '').slice(0, 7) === period && !['cancel','cancelled','failed','rejected'].includes(order.status))
+        .forEach(order => {
+          (order.items || []).forEach(item => {
+            if (!item.bonus) return;
+            const qty = Number(item.qty) || 0;
+            if (qty <= 0) return;
+            const product = this.product(item.productId);
+            if (!product.id) return;
+            const row = map.get(item.productId) || { productId:item.productId, qtyPromo:0, qtySample:0 };
+            if (order.isSample || item.sample) row.qtySample += qty;
+            else row.qtyPromo += qty;
+            map.set(item.productId, row);
+          });
+        });
+      return [...map.values()].sort((a, b) => this.productName(a.productId).localeCompare(this.productName(b.productId)));
+    },
+    hppBulananBonusSignature(period) {
+      return this.hppBulananBonusOrderRows(period)
+        .map(row => [row.productId, row.qtyPromo, row.qtySample].join(':'))
+        .join('|');
+    },
+    hppBulananBonusRowFromOrder(row) {
+      const qtyDus = (Number(row.qtyPromo) || 0) + (Number(row.qtySample) || 0);
+      const valuePerDus = this.hppBulananDasarForProduct(row.productId);
+      return {
+        productId:row.productId,
+        qtyPromo:Number(row.qtyPromo) || 0,
+        qtySample:Number(row.qtySample) || 0,
+        qtyDus,
+        qtySource:'order',
+        qtyNote:'',
+        valuePerDus,
+        valueSource:'hpp-dasar',
+        total:qtyDus * valuePerDus,
+        fetchedAt:todayISO()
+      };
+    },
+    refreshHppBulananBonusRows() {
+      const form = this.hppBulananForm;
+      if (!form) return;
+      const current = form.bonusanRows || [];
+      const existing = new Map(current.map(row => [row.productId, row]));
+      const orderRows = this.hppBulananBonusOrderRows(form.period);
+      const next = orderRows.map(row => {
+        const old = existing.get(row.productId);
+        if (old && old.qtySource === 'manual') {
+          return { ...old, qtyPromo:row.qtyPromo, qtySample:row.qtySample, fetchedAt:todayISO() };
+        }
+        const valuePerDus = old && old.valueSource === 'manual' ? (Number(old.valuePerDus) || 0) : this.hppBulananDasarForProduct(row.productId);
+        const qtyDus = (Number(row.qtyPromo) || 0) + (Number(row.qtySample) || 0);
+        return {
+          productId:row.productId,
+          qtyPromo:Number(row.qtyPromo) || 0,
+          qtySample:Number(row.qtySample) || 0,
+          qtyDus,
+          qtySource:'order',
+          qtyNote:'',
+          valuePerDus,
+          valueSource:old && old.valueSource === 'manual' ? 'manual' : 'hpp-dasar',
+          total:qtyDus * valuePerDus,
+          fetchedAt:todayISO()
+        };
+      });
+      current.filter(row => row.qtySource === 'manual' && !orderRows.some(item => item.productId === row.productId))
+        .forEach(row => next.push({ ...row }));
+      form.bonusanRows = next;
+      form.bonusOrderSignature = this.hppBulananBonusSignature(form.period);
+    },
+    get hppBulananBonusPromoTotal() {
+      return (this.hppBulananForm ? this.hppBulananForm.bonusanRows : []).reduce((sum, row) => sum + (Number(row.qtyPromo) || 0), 0);
+    },
+    get hppBulananBonusSampleTotal() {
+      return (this.hppBulananForm ? this.hppBulananForm.bonusanRows : []).reduce((sum, row) => sum + (Number(row.qtySample) || 0), 0);
+    },
+    get hppBulananBonusQtyTotal() {
+      return (this.hppBulananForm ? this.hppBulananForm.bonusanRows : []).reduce((sum, row) => sum + (Number(row.qtyDus) || 0), 0);
+    },
+    get hppBulananBonusOrderChanged() {
+      const form = this.hppBulananForm;
+      if (!form || form.bonusMode !== 'auto') return false;
+      return this.hppBulananBonusSignature(form.period) !== String(form.bonusOrderSignature || '');
+    },
+    hppBulananSavedBonusQty(doc, key) {
+      return (doc && doc.bonusanRows ? doc.bonusanRows : []).reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
+    },
+    hppBulananSavedBonusValue(doc, key) {
+      return (doc && doc.bonusanRows ? doc.bonusanRows : []).reduce((sum, row) => sum + (Number(row[key]) || 0) * (Number(row.valuePerDus) || 0), 0);
+    },
+    hppBulananSavedBonusTotal(doc) {
+      return (doc && doc.bonusanRows ? doc.bonusanRows : []).reduce((sum, row) => sum + (Number(row.qtyDus) || 0) * (Number(row.valuePerDus) || 0), 0);
+    },
+    openHppBulananBonusQty(index) {
+      const row = this.hppBulananForm && (this.hppBulananForm.bonusanRows || [])[index];
+      if (!row) return;
+      this.hppBulananBonusQtyIndex = index;
+      this.hppBulananBonusQtyValue = Number(row.qtyDus) || 0;
+      this.hppBulananBonusQtyNote = row.qtyNote || '';
+      this.hppBulananBonusQtyOpen = true;
+    },
+    saveHppBulananBonusQty() {
+      const form = this.hppBulananForm;
+      const row = form && (form.bonusanRows || [])[this.hppBulananBonusQtyIndex];
+      if (!row) return;
+      if (!String(this.hppBulananBonusQtyNote || '').trim()) { this.notify('Alasan ubah qty bonus wajib diisi', 'error'); return; }
+      const qty = Math.max(0, Number(this.hppBulananBonusQtyValue) || 0);
+      row.qtyDus = qty;
+      row.qtySource = 'manual';
+      row.qtyNote = String(this.hppBulananBonusQtyNote).trim();
+      row.total = qty * this.hppBulananBonusRowValue(row);
+      this.hppBulananBonusQtyOpen = false;
+      this.notify('Qty bonus diperbarui');
     },
     addHppBulananRejectRow() {
       if (!this.hppBulananForm) return;
@@ -9083,6 +9209,7 @@ function app() {
         }
       }
       if (form.bonusMode === 'detail' && (form.bonusanRows || []).some(row => !row.productId)) return 'Produk bonusan wajib dipilih';
+      if (form.bonusMode === 'auto' && (form.bonusanRows || []).some(row => row.qtySource === 'manual' && !String(row.qtyNote || '').trim())) return 'Alasan wajib diisi untuk qty bonus manual';
       if (form.rejectMode === 'detail' && (form.rejectRows || []).some(row => !row.materialId)) return 'Barang reject wajib dipilih';
       return null;
     },
@@ -9120,6 +9247,20 @@ function app() {
         bonusan:bonusanTotal,
         reject:rejectTotal
       };
+      const bonusRows = (form.bonusanRows || []).map(row => ({
+        productId:row.productId,
+        qtyPromo:Number(row.qtyPromo) || 0,
+        qtySample:Number(row.qtySample) || 0,
+        qtyDus:Number(row.qtyDus) || 0,
+        qtySource:row.qtySource || 'manual',
+        qtyNote:row.qtyNote || '',
+        fetchedAt:row.fetchedAt || '',
+        valuePerDus:this.hppBulananBonusRowValue(row),
+        valueSource:row.valueSource || 'hpp-dasar',
+        total:(Number(row.qtyDus) || 0) * this.hppBulananBonusRowValue(row)
+      }));
+      const bonusPromoTotal = bonusRows.reduce((sum, row) => sum + (Number(row.qtyPromo) || 0), 0);
+      const bonusSampleTotal = bonusRows.reduce((sum, row) => sum + (Number(row.qtySample) || 0), 0);
       const version = (this.hppBulanan || []).filter(row => row.period === form.period).reduce((max, row) => Math.max(max, Number(row.version) || 0), 0) + 1;
       return {
         id:'hpb' + Date.now(),
@@ -9130,19 +9271,18 @@ function app() {
         costPeriod:form.costPeriod,
         includeBonus:!!form.includeBonus,
         roundTariff:!!form.roundTariff,
+        bonusMode:form.bonusMode || 'total',
+        bonusOrderSignature:form.bonusOrderSignature || '',
+        bonusPromoTotal,
+        bonusSampleTotal,
+        bonusValueTotal:bonusanTotal,
         payrollSource:form.payrollSource || 'manual',
         payrollGroups:[...(form.payrollGroups || [])],
         payrollHeadcount:Number(form.payrollHeadcount) || 0,
         overheadSource:form.overheadSource === 'alat' ? 'alat' : 'manual',
         adjustmentPerDus:this.hppBulananAdjustmentPerDus,
         pool,
-        bonusanRows:(form.bonusanRows || []).map(row => ({
-          productId:row.productId,
-          qtyDus:Number(row.qtyDus) || 0,
-          valuePerDus:this.hppBulananBonusRowValue(row),
-          valueSource:row.valueSource || 'hpp-dasar',
-          total:(Number(row.qtyDus) || 0) * this.hppBulananBonusRowValue(row)
-        })),
+        bonusanRows:bonusRows,
         rejectRows:(form.rejectRows || []).map(row => ({
           materialId:row.materialId,
           qty:Number(row.qty) || 0,
@@ -9240,8 +9380,9 @@ function app() {
         payrollHeadcount:Number(row.payrollHeadcount) || 0,
         overheadSource:row.overheadSource === 'alat' ? 'alat' : 'manual',
         adjustmentPerDus:Number(row.adjustmentPerDus) || 0,
-        bonusMode:(row.bonusanRows || []).length ? 'detail' : 'total',
+        bonusMode:row.bonusMode || ((row.bonusanRows || []).length ? 'detail' : 'total'),
         bonusTotal:Number(row.pool && row.pool.bonusan) || 0,
+        bonusOrderSignature:row.bonusOrderSignature || '',
         bonusanRows:JSON.parse(JSON.stringify(row.bonusanRows || [])),
         rejectMode:'detail',
         rejectTotal:0,
@@ -9308,9 +9449,10 @@ function app() {
         payrollHeadcount:Number(next.payrollHeadcount) || 0,
         overheadSource:next.overheadSource === 'alat' ? 'alat' : 'manual',
         adjustmentPerDus:Number(next.adjustmentPerDus) || 0,
-        bonusMode:(next.bonusanRows || []).length ? 'detail' : 'total',
+        bonusMode:'auto',
         bonusTotal:Number(next.pool && next.pool.bonusan) || 0,
-        bonusanRows:JSON.parse(JSON.stringify(next.bonusanRows || [])),
+        bonusOrderSignature:'',
+        bonusanRows:[],
         rejectMode:'detail',
         rejectTotal:0,
         rejectRows:this.hppBulananVarianceRejectRows(next.period),
@@ -9319,6 +9461,7 @@ function app() {
       this.hppBulananForm.rejectTotal = this.hppBulananForm.rejectRows.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0), 0);
       if (this.hppBulananForm.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       if (this.hppBulananForm.overheadSource === 'alat') this.refreshHppBulananOverhead();
+      this.refreshHppBulananBonusRows();
       this.persist();
       this.notify('Revisi HPP Bulanan dibuat. Versi lama ditandai Direvisi.');
       this.go('hpp-bulanan-create');

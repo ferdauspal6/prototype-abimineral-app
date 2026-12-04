@@ -303,6 +303,18 @@ Aturan utama:
   - Tarif per dus = pool ÷ total dus seluruh produk.
   - HPP per dus = bahan baku per dus + tarif per dus + **penyesuaian per dus**.
   - HPP per pcs = HPP per dus ÷ pcs per dus produk.
+  - **Bonusan** memiliki mode **Otomatis**, **Total**, atau **Rincian**.
+  - Mode Otomatis mengambil qty bonus dari order pada bulan produksi:
+    - **Bonus promo** = item `bonus:true` dari order biasa,
+    - **Free Sample** = item sample dari order **Sample gratis**,
+    - keduanya dijumlahkan ke total dus dan nilai Bonusan,
+    - order `cancel`, `cancelled`, `failed`, dan `rejected` tidak dihitung.
+  - Nilai per dus default memakai HPP dasar produk (bahan baku + tarif dasar tanpa bonusan/reject) dan bisa diedit manual.
+  - Qty per baris dapat diubah manual dengan alasan wajib; baris manual tidak ditimpa saat **Segarkan dari order**.
+  - Draft menyimpan snapshot qty dan signature order; jika order berubah muncul banner **Data bonus order berubah sejak diambil**.
+  - Finalisasi mengunci angka; revisi membuat versi baru dan mengambil ulang qty bonus.
+  - Sakelar **Masukkan bonusan ke HPP** tetap menentukan apakah Bonusan masuk pool; saat nonaktif nilainya tetap tampil sebagai informasi.
+  - Detail HPP Bulanan menampilkan rincian **Bonus Promo** dan **Free Sample** beserta nilai masing-masing.
   - COGS bulan = Σ HPP per dus × dus produk.
   - Opsi memasukkan bonusan ke pool dan membulatkan tarif.
   - Bonusan bisa input total atau rincian.

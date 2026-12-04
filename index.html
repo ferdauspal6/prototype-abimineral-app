@@ -3606,7 +3606,7 @@
                   <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" x-model="hppBulananForm.roundTariff"> Bulatkan tarif per dus ke rupiah</label>
                 </div>
               </div>
-              <div class="mt-2 text-[11px] text-amber-600">Dus bonus sudah termasuk produksi; menambahkannya ke pool berarti dihitung dua kali. Ikuti kebiasaan client.</div>
+              <div class="mt-2 text-[11px] text-amber-600">Bonus dan sample bulan ini diambil dari order. Nilainya ikut pool HPP dan juga dijurnal ke HPP saat dikirim, mengikuti kebiasaan client.</div>
             </div>
 
             <div class="card p-4 mb-4">
@@ -3635,8 +3635,8 @@
                     <tr><td>Overhead</td><td><select class="select input-sm w-52" x-model="hppBulananForm.overheadSource" @change="setHppBulananOverheadSource($event.target.value)"><option value="manual">Manual</option><option value="alat">Overhead Operasional Produksi</option></select></td><td class="num"><div x-show="hppBulananForm.overheadSource === 'alat'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.overhead)"></div><input x-show="hppBulananForm.overheadSource !== 'alat'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.overhead"></td></tr>
                     <tr>
                       <td>Bonusan</td>
-                      <td><div class="seg"><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'total' }" @click="setHppBulananBonusMode('total')">Total</button><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'detail' }" @click="setHppBulananBonusMode('detail')">Rincian</button></div></td>
-                      <td class="num"><input x-show="hppBulananForm.bonusMode === 'total'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.bonusTotal"><span x-show="hppBulananForm.bonusMode === 'detail'" class="font-semibold" x-text="rp(hppBulananBonusTotal)"></span></td>
+                      <td><div class="seg"><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'auto' }" @click="setHppBulananBonusMode('auto')">Otomatis</button><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'total' }" @click="setHppBulananBonusMode('total')">Total</button><button class="seg-btn" :class="{ 'active': hppBulananForm.bonusMode === 'detail' }" @click="setHppBulananBonusMode('detail')">Rincian</button></div></td>
+                      <td class="num"><input x-show="hppBulananForm.bonusMode === 'total'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.bonusTotal"><span x-show="hppBulananForm.bonusMode !== 'total'" class="font-semibold" x-text="rp(hppBulananBonusTotal)"></span></td>
                     </tr>
                     <tr>
                       <td>Reject</td>
@@ -3662,6 +3662,33 @@
                   <tr x-show="!hppBulananForm.bonusanRows.length"><td colspan="5" class="text-center text-slate-400 py-4">Belum ada rincian bonusan</td></tr>
                 </tbody></table></div>
                 <div class="text-[10px] text-slate-400 mt-1">Nilai per dus default memakai HPP dasar produk (bahan baku + tarif dasar tanpa bonusan dan reject).</div>
+              </div>
+
+              <div x-show="hppBulananForm.bonusMode === 'auto'" class="mt-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div><div class="font-semibold text-sm">Bonusan Otomatis</div><div class="text-[11px] text-slate-400">Bonus promo dan free sample bulan ini dari order.</div></div>
+                  <div class="flex flex-wrap gap-2"><button class="btn btn-outline btn-sm" @click="refreshHppBulananBonusRows()">Segarkan dari order</button><button class="btn btn-outline btn-sm" @click="setHppBulananBonusMode('detail')">Pindah ke Rincian</button></div>
+                </div>
+                <div x-show="hppBulananBonusOrderChanged" class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                  <span>Data bonus order berubah sejak diambil.</span>
+                  <button class="btn btn-outline btn-xs" @click="refreshHppBulananBonusRows()">Segarkan</button>
+                </div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Produk</th><th class="num">Bonus Promo (dus)</th><th class="num">Free Sample (dus)</th><th class="num">Total Dus</th><th class="num">Nilai / Dus</th><th class="num">Jumlah</th><th class="actions">Aksi</th></tr></thead><tbody>
+                  <template x-for="(row, index) in hppBulananForm.bonusanRows" :key="index">
+                    <tr>
+                      <td><div class="font-semibold text-xs" x-text="productName(row.productId)"></div><span x-show="row.qtySource === 'manual'" class="badge badge-yellow">Qty manual</span><span x-show="row.qtyNote" class="sub block" x-text="row.qtyNote"></span></td>
+                      <td class="num" x-text="fmt(row.qtyPromo)"></td>
+                      <td class="num" x-text="fmt(row.qtySample)"></td>
+                      <td class="num font-semibold" x-text="fmt(row.qtyDus)"></td>
+                      <td class="num"><input type="text" inputmode="decimal" class="input input-sm w-36 text-right" x-money.decimal="hppBulananBonusRowValue(row)" x-money-set="row.valuePerDus = $value; row.valueSource = 'manual'"></td>
+                      <td class="num font-semibold" x-text="rp((Number(row.qtyDus) || 0) * hppBulananBonusRowValue(row))"></td>
+                      <td class="actions"><button class="btn btn-outline btn-xs" @click="openHppBulananBonusQty(index)">Ubah qty</button></td>
+                    </tr>
+                  </template>
+                  <tr x-show="!hppBulananForm.bonusanRows.length"><td colspan="7" class="text-center text-slate-400 py-4">Tidak ada bonus atau sample pada bulan ini</td></tr>
+                  <tr class="bg-slate-100 font-bold"><td>Total</td><td class="num" x-text="fmt(hppBulananBonusPromoTotal)"></td><td class="num" x-text="fmt(hppBulananBonusSampleTotal)"></td><td class="num" x-text="fmt(hppBulananBonusQtyTotal)"></td><td class="num"></td><td class="num" x-text="rp(hppBulananBonusTotal)"></td><td></td></tr>
+                </tbody></table></div>
+                <div class="text-[10px] text-slate-400 mt-1">Sample tetap dihitung sebagai bonus. Nilai per dus default memakai HPP dasar produk dan bisa diedit manual.</div>
               </div>
 
               <div class="mt-3">
@@ -3830,7 +3857,36 @@
             </div>
           </div>
         </div>
+        <div class="card mt-4" x-show="(selectedHppBulanan.bonusanRows || []).some(r => Number(r.qtyPromo) > 0 || Number(r.qtySample) > 0)">
+          <div class="card-header"><div class="section-title">Rincian Bonus & Free Sample</div><span class="badge badge-purple" x-text="selectedHppBulanan.includeBonus ? 'Masuk pool HPP' : 'Tidak masuk pool'"></span></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>Produk</th><th class="num">Bonus Promo (dus)</th><th class="num">Nilai Promo</th><th class="num">Free Sample (dus)</th><th class="num">Nilai Sample</th><th class="num">Total Bonus</th></tr></thead><tbody>
+            <template x-for="row in (selectedHppBulanan.bonusanRows || [])" :key="row.productId">
+              <tr>
+                <td><div class="font-semibold text-xs" x-text="productName(row.productId)"></div><span x-show="row.qtyNote" class="sub" x-text="row.qtyNote"></span></td>
+                <td class="num" x-text="fmt(row.qtyPromo)"></td>
+                <td class="num" x-text="rp((Number(row.qtyPromo) || 0) * (Number(row.valuePerDus) || 0))"></td>
+                <td class="num" x-text="fmt(row.qtySample)"></td>
+                <td class="num" x-text="rp((Number(row.qtySample) || 0) * (Number(row.valuePerDus) || 0))"></td>
+                <td class="num font-semibold" x-text="rp((Number(row.qtyDus) || 0) * (Number(row.valuePerDus) || 0))"></td>
+              </tr>
+            </template>
+            <tr class="bg-slate-100 font-bold"><td>Total</td><td class="num" x-text="fmt(hppBulananSavedBonusQty(selectedHppBulanan, 'qtyPromo'))"></td><td class="num" x-text="rp(hppBulananSavedBonusValue(selectedHppBulanan, 'qtyPromo'))"></td><td class="num" x-text="fmt(hppBulananSavedBonusQty(selectedHppBulanan, 'qtySample'))"></td><td class="num" x-text="rp(hppBulananSavedBonusValue(selectedHppBulanan, 'qtySample'))"></td><td class="num" x-text="rp(selectedHppBulanan.bonusValueTotal || hppBulananSavedBonusTotal(selectedHppBulanan))"></td></tr>
+          </tbody></table></div>
+          <div class="px-4 py-3 text-[11px] text-slate-500">Sample tetap dihitung sebagai bonus. Nilai promo dan sample sama-sama masuk nilai Bonusan.</div>
+        </div>
       </section>
+
+      <!-- HPP BULANAN BONUS QTY MODAL -->
+      <div x-show="hppBulananBonusQtyOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="hppBulananBonusQtyOpen = false">
+        <div class="modal-panel modal-sm">
+          <div class="modal-head"><div><div class="modal-title">Ubah Qty Bonus</div><div class="modal-desc" x-text="hppBulananForm && hppBulananForm.bonusanRows[hppBulananBonusQtyIndex] ? productName(hppBulananForm.bonusanRows[hppBulananBonusQtyIndex].productId) : ''"></div></div><button class="icon-btn" @click="hppBulananBonusQtyOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
+          <div class="modal-body space-y-3">
+            <div><label class="label">Qty Bonus (dus) <span class="req">*</span></label><input type="number" min="0" class="input text-right" x-model.number="hppBulananBonusQtyValue"></div>
+            <div><label class="label">Alasan <span class="req">*</span></label><textarea class="textarea" x-model="hppBulananBonusQtyNote" placeholder="Contoh: koreksi qty sample setelah cek fisik"></textarea></div>
+          </div>
+          <div class="modal-foot"><button class="btn btn-outline" @click="hppBulananBonusQtyOpen = false">Batal</button><button class="btn btn-primary" @click="saveHppBulananBonusQty()">Simpan</button></div>
+        </div>
+      </div>
 
       <!-- HPP BULANAN REVISION MODAL -->
       <div x-show="hppBulananRevisionOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="hppBulananRevisionOpen = false">
