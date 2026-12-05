@@ -11148,9 +11148,7 @@ function app() {
     dailyReportForm: null,
     dailyReportEditId: null,
     dailyReportViewId: null,
-    dailyReportSettingsOpen: false,
-    dailyReportSettings: { greeting:'Bismillah,', cutoffLabel:'17.00', tzLabel:'WITA', companyName:'Produk Abi Mineral', showEmptyRows:true, products:[], rejectCauses:[] },
-    dailyReportSettingsForm: { greeting:'Bismillah,', cutoffLabel:'17.00', tzLabel:'WITA', companyName:'Produk Abi Mineral', showEmptyRows:true, products:[], rejectCauses:[] },
+    dailyReportSettings: { cutoffLabel:'17.00', tzLabel:'WITA', companyName:'CV TOU MASAGENA MINERAL', showEmptyRows:true, products:[], rejectCauses:[] },
     get canViewFinancialReports() {
       return ['Admin','Manager','Developer'].includes(this.role) || this.rolePermissions(this.role).includes('Laporan Keuangan');
     },
@@ -11163,10 +11161,9 @@ function app() {
         { label:'Botol 600ml', shortLabel:'600', rejectLabel:'600 ml', boxRusakLabel:'Botol 600 ml' }
       ];
       return {
-        greeting:'Bismillah,',
         cutoffLabel:'17.00',
         tzLabel:'WITA',
-        companyName:'Produk Abi Mineral',
+        companyName:'CV TOU MASAGENA MINERAL',
         showEmptyRows:true,
         products:(this.products || []).filter(product => product.status).slice(0, 3).map((product, index) => ({
           productId:product.id,
@@ -11191,6 +11188,7 @@ function app() {
       if (!this.dailyReportSettings || typeof this.dailyReportSettings !== 'object') this.dailyReportSettings = this.dailyReportDefaultSettings();
       const def = this.dailyReportDefaultSettings();
       this.dailyReportSettings = { ...def, ...this.dailyReportSettings };
+      this.dailyReportSettings.companyName = 'CV TOU MASAGENA MINERAL';
       this.dailyReportSettings.products = Array.isArray(this.dailyReportSettings.products) && this.dailyReportSettings.products.length
         ? this.dailyReportSettings.products.map((product, index) => ({ ...def.products[index], ...product }))
         : def.products;
@@ -11223,7 +11221,14 @@ function app() {
     },
     get dailyReportProducts() {
       this.ensureDailyReportData();
-      return [...(this.dailyReportSettings.products || [])].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+      return (this.products || []).filter(product => product.status).map((product, index) => ({
+        productId:product.id,
+        label:product.name,
+        shortLabel:product.name,
+        rejectLabel:product.name,
+        boxRusakLabel:product.name,
+        order:index
+      }));
     },
     dailyReportPrevDate(date) { return shiftISO(date || this.dailyReportDate || todayISO(), -1); },
     dailyReportDateLabel(date) {
@@ -11349,7 +11354,9 @@ function app() {
       const dateLabel = this.dailyReportDateLabel(doc.date || todayISO());
       const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(doc.date || todayISO()));
       const lines = [];
-      lines.push((settings.greeting || 'Bismillah,') + ' laporan produksi dan penjualan ' + (settings.companyName || 'Produk Abi Mineral') + ' tanggal ' + dateLabel);
+      lines.push('LAPORAN PRODUKSI DAN PENJUALAN HARIAN');
+      lines.push(settings.companyName || 'CV TOU MASAGENA MINERAL');
+      lines.push('Tanggal: ' + dateLabel);
       lines.push('Pukul ' + (settings.cutoffLabel || '17.00') + ' ' + (settings.tzLabel || 'WITA'));
       lines.push('');
       lines.push('Sisa stock di gudang ' + prevLabel);
@@ -11368,25 +11375,25 @@ function app() {
       values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.ending) + ' Krt'));
       lines.push('');
       lines.push('Sisa stock di Box');
-      values.forEach(row => lines.push((row.shortLabel || '') + ' = ' + this.fmt(row.box)));
+      values.forEach(row => lines.push((row.label || '') + ' = ' + this.fmt(row.box)));
       lines.push('');
       lines.push('Sisa stock di Carry');
-      values.forEach(row => lines.push((row.shortLabel || '') + ' = ' + this.fmt(row.carry)));
+      values.forEach(row => lines.push((row.label || '') + ' = ' + this.fmt(row.carry)));
       lines.push('');
       lines.push('Produk reject kemarin');
-      values.forEach(row => lines.push((row.rejectLabel || row.shortLabel || '') + ' = ' + this.fmt(row.rejectYesterday)));
+      values.forEach(row => lines.push((row.label || '') + ' = ' + this.fmt(row.rejectYesterday)));
       lines.push('');
       lines.push('Barang reject yang tidak bisa diperbaiki');
-      values.forEach(row => lines.push((row.rejectLabel || row.shortLabel || '') + ' = ' + this.fmt(row.reject)));
+      values.forEach(row => lines.push((row.label || '') + ' = ' + this.fmt(row.reject)));
       lines.push('');
       lines.push('Barang yang bisa diperbaiki');
       values.forEach(row => {
         const causes = (row.causes || []).map(cause => cause.label.toLowerCase() + '(' + this.fmt(cause.qty) + ')').join(', ');
-        lines.push((row.shortLabel || '') + ' = ' + this.fmt(row.repairable) + (causes ? ' -> ' + causes : ''));
+        lines.push((row.label || '') + ' = ' + this.fmt(row.repairable) + (causes ? ' -> ' + causes : ''));
       });
       values.forEach(row => {
         const suffix = String(row.boxRusakLabel || '').startsWith('Box') ? ' pcs (rusak)' : ' pcs (rusak/bocor)';
-        lines.push((row.boxRusakLabel || row.label || '') + ' = ' + this.fmt(row.boxRusak) + suffix);
+        lines.push((row.label || '') + ' (Box Rusak) = ' + this.fmt(row.boxRusak) + suffix);
       });
       if (doc.extraNote) { lines.push(''); lines.push(doc.extraNote); }
       return lines.join('\n');
@@ -11411,29 +11418,28 @@ function app() {
       const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(doc.date || todayISO()));
       let html = '<div class="dr-sheet">';
       html += '<div class="dr-head"><div><div class="dr-company">CV TOU MASAGENA MINERAL</div><div class="dr-sub">Laporan Produksi &amp; Penjualan Harian</div></div><div class="dr-meta"><div>' + escape(dateLabel) + '</div><div>Pukul ' + escape(settings.cutoffLabel || '17.00') + ' ' + escape(settings.tzLabel || 'WITA') + '</div></div></div>';
-      html += '<div class="dr-intro">' + escape((settings.greeting || 'Bismillah,') + ' laporan produksi dan penjualan ' + (settings.companyName || 'Produk Abi Mineral') + ' tanggal ' + dateLabel) + '</div>';
       html += section('Sisa stock di gudang ' + prevLabel, values.map(v => row(v.label, v.yesterday)).join(''));
       html += section('Produksi', values.map(v => row(v.label, v.production)).join(''));
       html += section('Pemasaran', values.map(v => row(v.label, v.sale)).join(''));
       html += section('Jumlah Bonus / Sampel Barang', values.map(v => row(v.label, v.bonus)).join(''));
       html += section('Sisa stock di Gudang', values.map(v => row(v.label, v.ending)).join(''));
       html += '<div class="dr-grid">';
-      html += section('Sisa stock di Box', values.map(v => row(v.shortLabel, v.box, '')).join(''));
-      html += section('Sisa stock di Carry', values.map(v => row(v.shortLabel, v.carry, '')).join(''));
+      html += section('Sisa stock di Box', values.map(v => row(v.label, v.box, '')).join(''));
+      html += section('Sisa stock di Carry', values.map(v => row(v.label, v.carry, '')).join(''));
       html += '</div>';
       html += '<div class="dr-grid">';
-      html += section('Produk reject kemarin', values.map(v => row(v.rejectLabel || v.shortLabel, v.rejectYesterday, '')).join(''));
-      html += section('Barang reject yang tidak bisa diperbaiki', values.map(v => row(v.rejectLabel || v.shortLabel, v.reject, '')).join(''));
+      html += section('Produk reject kemarin', values.map(v => row(v.label, v.rejectYesterday, '')).join(''));
+      html += section('Barang reject yang tidak bisa diperbaiki', values.map(v => row(v.label, v.reject, '')).join(''));
       html += '</div>';
       let repairRows = '';
       values.forEach(v => {
         const causes = (v.causes || []).map(cause => escape(cause.label.toLowerCase()) + '(' + escape(this.fmt(cause.qty)) + ')').join(', ');
-        repairRows += '<div class="dr-row"><span class="dr-label">' + escape(v.shortLabel) + '</span><span class="dr-value">' + escape(this.fmt(v.repairable)) + '</span></div>';
+        repairRows += '<div class="dr-row"><span class="dr-label">' + escape(v.label) + '</span><span class="dr-value">' + escape(this.fmt(v.repairable)) + '</span></div>';
         if (causes) repairRows += '<div class="dr-cause">→ ' + causes + '</div>';
       });
       values.forEach(v => {
         const suffix = String(v.boxRusakLabel || '').startsWith('Box') ? ' pcs (rusak)' : ' pcs (rusak/bocor)';
-        repairRows += '<div class="dr-row dr-row-note"><span class="dr-label">' + escape(v.boxRusakLabel || v.label) + '</span><span class="dr-value">' + escape(this.fmt(v.boxRusak)) + suffix + '</span></div>';
+        repairRows += '<div class="dr-row dr-row-note"><span class="dr-label">' + escape((v.label || '') + ' (Box Rusak)') + '</span><span class="dr-value">' + escape(this.fmt(v.boxRusak)) + suffix + '</span></div>';
       });
       html += section('Barang yang bisa diperbaiki', repairRows);
       if (doc.extraNote) html += '<div class="dr-extra">' + escape(doc.extraNote) + '</div>';
@@ -11610,18 +11616,6 @@ function app() {
       const carry = this.dailyReportCarryMap(form.date);
       this.dailyReportProducts.forEach(product => { form.box[product.productId] = Number(carry[product.productId]) || 0; });
       this.notify('Sisa Box diambil dari return hari ini');
-    },
-    openDailyReportSettings() {
-      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak mengubah pengaturan', 'error'); return; }
-      this.dailyReportSettingsForm = JSON.parse(JSON.stringify(this.dailyReportSettings));
-      this.dailyReportSettingsOpen = true;
-    },
-    saveDailyReportSettings() {
-      if (!this.canLockDailyReport) return;
-      this.dailyReportSettings = { ...this.dailyReportSettings, ...this.dailyReportSettingsForm };
-      this.dailyReportSettingsOpen = false;
-      this.persist();
-      this.notify('Pengaturan laporan harian disimpan');
     },
     reportTab: 'profit', reportAsOf: todayISO(), reportFrom: todayISO().slice(0, 8) + '01', reportTo: todayISO(), reportShowZero: false,
     get ledgerAccountData() { return this.accountById(this.ledgerAccountId) || this.accounts[0] || {}; },

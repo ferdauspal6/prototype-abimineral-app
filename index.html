@@ -4806,7 +4806,6 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div><div class="section-title">Laporan Harian</div><div class="text-[11px] text-slate-400">Laporan produksi dan penjualan per tanggal.</div></div>
           <div class="flex flex-wrap items-center gap-2">
-            <button x-show="canLockDailyReport" class="btn btn-outline" @click="openDailyReportSettings()">Pengaturan</button>
             <button x-show="canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan Harian</button>
           </div>
         </div>
@@ -6043,24 +6042,6 @@
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title">Foto Return</div></div><button class="icon-btn" @click="closeReturnPhoto()"><svg class="icon"><use href="#i-x"></use></svg></button></div>
       <div class="modal-body flex items-center justify-center bg-slate-950 rounded-b-xl"><img :src="returnPhotoPreview.url" class="max-h-[75vh] max-w-full object-contain" alt="Foto return"></div>
-    </div>
-  </div>
-
-  <!-- DAILY REPORT SETTINGS MODAL -->
-  <div x-show="dailyReportSettingsOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="dailyReportSettingsOpen = false">
-    <div class="modal-panel modal-md">
-      <div class="modal-head"><div><div class="modal-title">Pengaturan Laporan Harian</div><div class="modal-desc">Format teks, produk, dan tampilan laporan.</div></div><button class="icon-btn" @click="dailyReportSettingsOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
-      <div class="modal-body space-y-3" x-show="dailyReportSettingsForm">
-        <div class="grid grid-cols-2 gap-3">
-          <div><label class="label">Sapaan</label><input class="input" x-model="dailyReportSettingsForm.greeting"></div>
-          <div><label class="label">Nama Perusahaan</label><input class="input" x-model="dailyReportSettingsForm.companyName"></div>
-          <div><label class="label">Jam</label><input class="input" x-model="dailyReportSettingsForm.cutoffLabel"></div>
-          <div><label class="label">Zona Waktu</label><input class="input" x-model="dailyReportSettingsForm.tzLabel"></div>
-        </div>
-        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" x-model="dailyReportSettingsForm.showEmptyRows"> Tampilkan baris kosong</label>
-        <div><div class="label">Nama Produk</div><div class="space-y-2"><template x-for="(product, index) in dailyReportSettingsForm.products" :key="product.productId"><div class="grid grid-cols-2 gap-2"><input class="input input-sm" x-model="product.label" placeholder="Nama lengkap"><input class="input input-sm" x-model="product.shortLabel" placeholder="Box/Carry"><input class="input input-sm" x-model="product.rejectLabel" placeholder="Reject"><input class="input input-sm" x-model="product.boxRusakLabel" placeholder="Box rusak"></div></template></div></div>
-      </div>
-      <div class="modal-foot"><button class="btn btn-outline" @click="dailyReportSettingsOpen = false">Batal</button><button class="btn btn-primary" @click="saveDailyReportSettings()">Simpan</button></div>
     </div>
   </div>
 

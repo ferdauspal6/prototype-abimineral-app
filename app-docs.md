@@ -945,7 +945,7 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Draft dapat diedit; Posted tidak dapat diedit, hanya View/Print.
    - Posted dapat dihapus; setelah dihapus tanggal tersedia lagi.
    - Create/Edit/Delete: Admin dan Manager. View/Print/Copy: Admin, Manager, Supervisor, Logistik.
-2. Halaman Buat/Edit berisi input manual Tanggal, Keterangan, Box, Box Rusak, Catatan Tambahan; data produksi, pemasaran, bonus, carry, reject, dan stok terisi otomatis.
+2. Halaman Buat/Edit berisi input manual Tanggal, Keterangan, Box, Box Rusak, Catatan Tambahan; data produksi, pemasaran, bonus, carry, reject, dan stok terisi otomatis. Nama produk diambil langsung dari Master Produk.
 3. Sumber angka:
    - Sisa kemarin = saldo stok produk sampai tanggal − 1.
    - Produksi = movement `production` pada tanggal.
@@ -958,7 +958,7 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Bisa diperbaiki = `qtyRestock` inspeksi pada tanggal yang sama.
    - Box dan Box rusak = catatan harian manual atau ambil dari return hari itu.
 4. Kartu keseimbangan mengecek `sisa kemarin + produksi ± penyesuaian − pemasaran − bonus = sisa akhir`.
-5. Tombol: **Cetak / PDF A4**, **Salin Teks WhatsApp**, **Pengaturan**.
+5. Format laporan formal tanpa sapaan; tombol: **Cetak / PDF A4**, **Salin Teks WhatsApp**.
 6. Submit laporan menyimpan snapshot Posted di `dailyReports`.
 7. Hak akses lihat/cetak/salin: Admin, Manager, Supervisor, Logistik.
 8. Penyebab bisa diperbaiki/reject memakai daftar terkode (bocor, lid miring, isi air kurang, bahan pabrik, lainnya).
