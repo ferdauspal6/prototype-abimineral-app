@@ -938,8 +938,15 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 
 ### 7.6a Laporan Harian Produksi & Penjualan
 
-1. Tab **Laporan → Harian** menampilkan pratinjau A4 portrait per tanggal.
-2. Sumber angka:
+1. Tab **Laporan → Harian** menampilkan tabel laporan:
+   - Nomor `LRH/YYYY/MM/0001`, Tanggal, Keterangan, Status Draft/Posted, Input by, Action.
+   - Tombol **Buat Laporan Harian** di kanan atas.
+   - Satu tanggal hanya boleh memiliki satu laporan.
+   - Draft dapat diedit; Posted tidak dapat diedit, hanya View/Print.
+   - Posted dapat dihapus; setelah dihapus tanggal tersedia lagi.
+   - Create/Edit/Delete: Admin dan Manager. View/Print/Copy: Admin, Manager, Supervisor, Logistik.
+2. Halaman Buat/Edit berisi input manual Tanggal, Keterangan, Box, Box Rusak, Catatan Tambahan; data produksi, pemasaran, bonus, carry, reject, dan stok terisi otomatis.
+3. Sumber angka:
    - Sisa kemarin = saldo stok produk sampai tanggal − 1.
    - Produksi = movement `production` pada tanggal.
    - Pemasaran = movement `sale` pada tanggal.
@@ -950,11 +957,11 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Reject tidak bisa diperbaiki = `qtyReject` inspeksi pada tanggal inspeksi.
    - Bisa diperbaiki = `qtyRestock` inspeksi pada tanggal yang sama.
    - Box dan Box rusak = catatan harian manual atau ambil dari return hari itu.
-3. Kartu keseimbangan mengecek `sisa kemarin + produksi ± penyesuaian − pemasaran − bonus = sisa akhir`.
-4. Tombol: **Cetak / PDF A4**, **Salin Teks WhatsApp**, **Kunci Laporan**, **Buka Kunci**, **Pengaturan**.
-5. Snapshot laporan terkunci disimpan di `dailyReports`; jika data berubah muncul banner.
-6. Hak akses lihat/cetak/salin: Admin, Manager, Supervisor, Logistik. Kunci/buka kunci: Admin, Manager.
-7. Penyebab reject memakai daftar terkode (bocor, lid miring, isi air kurang, bahan pabrik, lainnya) yang dapat diubah di Pengaturan.
+4. Kartu keseimbangan mengecek `sisa kemarin + produksi ± penyesuaian − pemasaran − bonus = sisa akhir`.
+5. Tombol: **Cetak / PDF A4**, **Salin Teks WhatsApp**, **Pengaturan**.
+6. Submit laporan menyimpan snapshot Posted di `dailyReports`.
+7. Hak akses lihat/cetak/salin: Admin, Manager, Supervisor, Logistik.
+8. Penyebab bisa diperbaiki/reject memakai daftar terkode (bocor, lid miring, isi air kurang, bahan pabrik, lainnya).
 
 ---
 

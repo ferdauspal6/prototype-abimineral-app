@@ -1707,7 +1707,7 @@
             <div x-show="salesReturnDoc.inspection" class="card p-4 mb-4">
               <div class="section-title mb-3">Hasil Inspeksi</div>
               <div class="text-[11px] text-slate-500 mb-2" x-text="'Kerugian reject: ' + rp(salesReturnDoc.lossValue || 0)"></div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty Disetujui</th><th class="num">Qty Diterima</th><th class="num">Kembali ke Stock</th><th class="num">Reject</th><th>Penyebab Reject</th><th>Alasan Reject</th><th>Catatan Selisih</th></tr></thead><tbody>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty Disetujui</th><th class="num">Qty Diterima</th><th class="num">Kembali ke Stock</th><th>Penyebab Bisa Diperbaiki</th><th class="num">Reject</th><th>Penyebab Reject</th><th>Alasan Reject</th><th>Catatan Selisih</th></tr></thead><tbody>
                 <template x-for="line in (salesReturnDoc.inspection?.lines || [])" :key="line.productId">
                   <tr><td x-text="line.name || productName(line.productId)"></td><td class="num" x-text="fmt(line.qtyApproved)"></td><td class="num" x-text="fmt(line.qtyReceived)"></td><td class="num text-emerald-600" x-text="fmt(line.qtyRestock)"></td><td class="num text-red-600" x-text="fmt(line.qtyReject)"></td><td x-text="line.rejectReason || '-'"></td><td x-text="line.discrepancyNote || '-'"></td></tr>
                 </template>
@@ -4648,18 +4648,11 @@
             <div class="flex flex-wrap items-center gap-2">
               <button x-show="reportTab !== 'daily'" class="btn btn-outline" @click="downloadReportCSV()"><svg class="icon icon-sm"><use href="#i-download"></use></svg> Export CSV</button>
               <button x-show="reportTab !== 'daily'" class="btn btn-primary" @click="printReport()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak</button>
-              <button x-show="reportTab === 'daily'" class="btn btn-outline" @click="copyDailyReportText()"><svg class="icon icon-sm"><use href="#i-copy"></use></svg> Salin Teks</button>
-              <button x-show="reportTab === 'daily'" class="btn btn-primary" @click="printDailyReport()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak / PDF</button>
-              <button x-show="reportTab === 'daily' && canLockDailyReport && !dailyReportLocked" class="btn btn-outline" @click="askLockDailyReport()">Kunci Laporan</button>
-              <button x-show="reportTab === 'daily' && canLockDailyReport && dailyReportLocked" class="btn btn-outline btn-sm text-amber-700" @click="openDailyReportUnlock()">Buka Kunci</button>
               <button x-show="reportTab === 'daily' && canLockDailyReport" class="btn btn-outline" @click="openDailyReportSettings()">Pengaturan</button>
+              <button x-show="reportTab === 'daily' && canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan Harian</button>
             </div>
           </div>
           <div class="mt-3 flex flex-wrap items-end gap-3">
-            <div x-show="reportTab === 'daily'">
-              <label class="label">Tanggal Laporan</label>
-              <input type="date" class="input w-44" x-model="dailyReportDate">
-            </div>
             <div x-show="reportTab !== 'daily' && reportTab === 'profit'">
               <label class="label">Dari Tanggal</label>
               <input type="date" class="input w-44" x-model="reportFrom">
@@ -4803,69 +4796,28 @@
           </div>
         </div>
 
-        <div x-show="reportTab === 'daily'" class="space-y-4">
-          <div x-show="dailyReportLocked" class="card p-4 no-print border-emerald-200 bg-emerald-50">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <div><b>Laporan terkunci</b> <span class="text-slate-500" x-text="dailyReportLocked ? '• ' + (dailyReportLocked.lockedBy || '') + ' • ' + dateShort(dailyReportLocked.lockedAt) : ''"></span></div>
-              <span class="badge badge-green">Terkunci</span>
-            </div>
-          </div>
-          <div x-show="dailyReportChanged" class="card p-4 no-print border-amber-200 bg-amber-50 text-sm text-amber-800">
-            Data berubah sejak dikunci. Buka kunci untuk membuat snapshot baru.
-          </div>
-          <div class="card p-4 no-print">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div><div class="section-title">Catatan Harian</div><div class="text-[11px] text-slate-400">Sisa stock di Box dan Box rusak diisi manual atau ambil dari return hari ini.</div></div>
-              <button class="btn btn-outline btn-sm" @click="fillDailyReportBoxFromReturns()">Ambil dari return hari ini</button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <template x-for="row in dailyReportValues" :key="row.productId">
-                <div class="rounded-lg border border-slate-200 p-3">
-                  <div class="font-semibold text-sm mb-2" x-text="row.label"></div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div><label class="label">Sisa Box (dus)</label><input type="number" min="0" class="input input-sm text-right" x-model.number="dailyReportNote.box[row.productId]"></div>
-                    <div><label class="label">Box Rusak (pcs)</label><input type="number" min="0" class="input input-sm text-right" x-model.number="dailyReportNote.boxRusak[row.productId]"></div>
-                  </div>
-                </div>
-              </template>
-            </div>
-            <div class="mt-3"><label class="label">Catatan Tambahan</label><textarea class="textarea" x-model="dailyReportNote.extraNote" placeholder="Opsional"></textarea></div>
-            <div class="flex justify-end mt-3"><button class="btn btn-primary btn-sm" @click="saveDailyReportNote()">Simpan Catatan</button></div>
-            <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800" x-show="dailyReportValues.some(row => !row.balanced)">
-              Ada selisih stok. Periksa pergerakan stok, pembatalan order, return, atau opname pada tanggal ini.
-            </div>
-          </div>
-
-          <div class="card p-4 lg:p-6 overflow-x-auto">
-            <div class="print-area daily-report-sheet bg-white text-slate-900" style="width:210mm; min-height:297mm; margin:0 auto; padding:10mm;">
-              <div class="flex items-start justify-between border-b border-slate-300 pb-3">
-                <div><div class="font-bold text-base">CV TOU MASAGENA MINERAL</div><div class="text-xs text-slate-500">Laporan Produksi & Penjualan Harian</div></div>
-                <div class="text-right text-xs"><div class="font-semibold" x-text="dailyReportDateLabel(dailyReportDate)"></div><div class="text-slate-500" x-text="'Pukul ' + dailyReportSettings.cutoffLabel + ' ' + dailyReportSettings.tzLabel"></div></div>
-              </div>
-              <div class="mt-4 text-sm leading-6">
-                <div x-text="dailyReportSettings.greeting + ' laporan produksi dan penjualan ' + dailyReportSettings.companyName + ' tanggal ' + dailyReportDateLabel(dailyReportDate)"></div>
-                <div x-text="'Pukul ' + dailyReportSettings.cutoffLabel + ' ' + dailyReportSettings.tzLabel"></div>
-              </div>
-              <div class="mt-4">
-                <div class="font-semibold text-sm" x-text="'Sisa stock di gudang ' + dailyReportDateLabel(dailyReportPrevDate(dailyReportDate))"></div>
-                <table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.label"></td><td class="text-right py-0.5" x-text="fmt(row.yesterday) + ' Dus'"></td></tr></template></tbody></table>
-              </div>
-              <div class="mt-3"><div class="font-semibold text-sm">Produksi</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.label"></td><td class="text-right py-0.5" x-text="fmt(row.production) + ' Dus'"></td></tr></template></tbody></table></div>
-              <div class="mt-3"><div class="font-semibold text-sm">Pemasaran</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.label"></td><td class="text-right py-0.5" x-text="fmt(row.sale) + ' Dus'"></td></tr></template></tbody></table></div>
-              <div class="mt-3"><div class="font-semibold text-sm">Jumlah Bonus / Sampel Barang</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.label"></td><td class="text-right py-0.5" x-text="fmt(row.bonus) + ' Dus'"></td></tr></template></tbody></table></div>
-              <div class="mt-3"><div class="font-semibold text-sm">Sisa stock di Gudang</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.label"></td><td class="text-right py-0.5" x-text="fmt(row.ending) + ' Dus'"></td></tr></template></tbody></table></div>
-              <div class="grid grid-cols-2 gap-6 mt-3">
-                <div><div class="font-semibold text-sm">Sisa stock di Box</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.shortLabel + ' ='"></td><td class="text-right py-0.5" x-text="fmt(row.box)"></td></tr></template></tbody></table></div>
-                <div><div class="font-semibold text-sm">Sisa stock di Carry</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.shortLabel + ' ='"></td><td class="text-right py-0.5" x-text="fmt(row.carry)"></td></tr></template></tbody></table></div>
-              </div>
-              <div class="grid grid-cols-2 gap-6 mt-3">
-                <div><div class="font-semibold text-sm">Produk reject kemarin</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.shortLabel + ' ='"></td><td class="text-right py-0.5" x-text="fmt(row.rejectYesterday)"></td></tr></template></tbody></table></div>
-                <div><div class="font-semibold text-sm">Barang reject yg tidak bisa diperbaiki</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.shortLabel + ' ='"></td><td class="text-right py-0.5" x-text="fmt(row.reject)"></td></tr><template x-for="cause in row.causes" :key="cause.code"><tr><td class="pl-3 py-0.5 text-slate-500" x-text="'→ ' + cause.label"></td><td class="text-right py-0.5 text-slate-500" x-text="'(' + fmt(cause.qty) + ')'"></td></tr></template></template></tbody></table></div>
-              </div>
-              <div class="mt-3"><div class="font-semibold text-sm">Barang yang bisa diperbaiki</div><table class="w-full text-xs mt-1"><tbody><template x-for="row in dailyReportValues" :key="row.productId"><tr><td class="py-0.5" x-text="row.shortLabel + ' ='"></td><td class="text-right py-0.5" x-text="fmt(row.repairable)"></td></tr></template></tbody></table></div>
-              <div x-show="dailyReportNote.extraNote" class="mt-4 text-xs whitespace-pre-line" x-text="dailyReportNote.extraNote"></div>
-              <div class="mt-6 text-[10px] text-slate-500" x-text="'Dicetak dari prototype • ' + dailyReportSettings.companyName"></div>
-            </div>
+        <div x-show="reportTab === 'daily'" class="card p-4">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Nomor</th><th>Tanggal</th><th>Keterangan</th><th>Status</th><th>Input by</th><th class="actions">Action</th></tr></thead>
+              <tbody>
+                <template x-for="row in dailyReportRows" :key="row.id">
+                  <tr>
+                    <td><button class="font-semibold text-blue-600 hover:underline" @click="openDailyReport(row)" x-text="row.code"></button></td>
+                    <td x-text="dateShort(row.date)"></td>
+                    <td><div x-text="row.note || '-'"></div><span class="sub" x-text="row.box && Object.keys(row.box).length ? 'Catatan box tersedia' : ''"></span></td>
+                    <td><span class="badge" :class="row.status === 'posted' ? 'badge-green' : 'badge-slate'" x-text="row.status === 'posted' ? 'Posted' : 'Draft'"></span></td>
+                    <td x-text="row.inputBy || '-'"></td>
+                    <td class="actions">
+                      <button class="btn btn-outline btn-xs" @click="openDailyReport(row)">View</button>
+                      <button x-show="canLockDailyReport && row.status === 'draft'" class="btn btn-outline btn-xs" @click="editDailyReport(row)">Edit</button>
+                      <button x-show="canLockDailyReport" class="btn btn-outline btn-xs text-red-600" @click="deleteDailyReport(row)">Delete</button>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="dailyReportRows.length === 0"><td colspan="6"><div class="empty py-8"><div class="font-semibold">Belum ada laporan harian</div><div class="text-xs text-slate-400">Klik Buat Laporan Harian untuk memulai.</div></div></td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -4875,6 +4827,88 @@
             Neraca Saldo memastikan total debit dan kredit semua akun sama. Laba Rugi memakai rentang tanggal karena mengukur kinerja satu periode, sedangkan Neraca memakai satu tanggal posisi. Laba berjalan di ekuitas adalah pendapatan dikurangi beban sejak awal tahun buku; tanpa baris itu Neraca tidak akan seimbang.
           </div>
         </details>
+      </section>
+
+      <!-- DAILY REPORT CREATE -->
+      <section x-show="page === 'daily-report-create'">
+        <template x-if="dailyReportForm">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <button class="icon-btn" @click="go('reports'); reportTab = 'daily'"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+                <div><div class="section-title" x-text="dailyReportEditId ? 'Edit Laporan Harian' : 'Buat Laporan Harian'"></div><div class="text-[11px] text-slate-400">Sebagian besar data terisi otomatis dari system.</div></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button class="btn btn-outline btn-sm" @click="printDailyReport()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak A4</button>
+                <button class="btn btn-outline btn-sm" @click="saveDailyReport('draft')">Simpan Draft</button>
+                <button class="btn btn-primary btn-sm" @click="saveDailyReport('posted')">Submit Laporan</button>
+              </div>
+            </div>
+            <div class="card p-4 mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div><label class="label">Tanggal Laporan <span class="req">*</span></label><input type="date" class="input" x-model="dailyReportForm.date" @change="onDailyReportDateChange()"></div>
+                <div class="md:col-span-2"><label class="label">Keterangan <span class="req">*</span></label><input class="input" x-model="dailyReportForm.note" placeholder="Contoh: Laporan produksi dan penjualan harian"></div>
+              </div>
+              <div x-show="dailyReportForm.date && dailyReportDateTaken(dailyReportForm.date, dailyReportEditId)" class="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">Tanggal ini sudah terinput. Pilih tanggal lain atau hapus laporan tanggal tersebut.</div>
+            </div>
+            <div class="card p-4 mb-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div><div class="section-title">Input Manual</div><div class="text-[11px] text-slate-400">Box dan Box Rusak diisi manual atau ambil dari return hari ini.</div></div>
+                <button class="btn btn-outline btn-sm" @click="fillDailyReportBoxFromReturns()">Ambil dari return hari ini</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <template x-for="row in dailyReportForm.values" :key="row.productId">
+                  <div class="rounded-lg border border-slate-200 p-3">
+                    <div class="font-semibold text-sm mb-2" x-text="row.label"></div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div><label class="label">Sisa Box (dus)</label><input type="number" min="0" class="input input-sm text-right" x-model.number="dailyReportForm.box[row.productId]"></div>
+                      <div><label class="label">Box Rusak (pcs)</label><input type="number" min="0" class="input input-sm text-right" x-model.number="dailyReportForm.boxRusak[row.productId]"></div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+              <div class="mt-3"><label class="label">Catatan Tambahan</label><textarea class="textarea" x-model="dailyReportForm.extraNote" placeholder="Opsional"></textarea></div>
+            </div>
+            <div class="card p-4 mb-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="section-title">Data Otomatis</div><span class="badge" :class="dailyReportForm.values.every(row => row.balanced) ? 'badge-green' : 'badge-red'" x-text="dailyReportForm.values.every(row => row.balanced) ? 'Stok seimbang' : 'Ada selisih stok'"></span></div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Produk</th><th class="num">Sisa Kemarin</th><th class="num">Produksi</th><th class="num">Pemasaran</th><th class="num">Bonus/Sampel</th><th class="num">Sisa Akhir</th><th class="num">Carry</th><th class="num">Reject Kemarin</th><th class="num">Reject</th><th class="num">Bisa Diperbaiki</th></tr></thead><tbody>
+                <template x-for="row in dailyReportForm.values" :key="row.productId">
+                  <tr><td class="font-semibold" x-text="row.label"></td><td class="num" x-text="fmt(row.yesterday)"></td><td class="num" x-text="fmt(row.production)"></td><td class="num" x-text="fmt(row.sale)"></td><td class="num" x-text="fmt(row.bonus)"></td><td class="num font-semibold" x-text="fmt(row.ending)"></td><td class="num" x-text="fmt(row.carry)"></td><td class="num" x-text="fmt(row.rejectYesterday)"></td><td class="num" x-text="fmt(row.reject)"></td><td class="num" x-text="fmt(row.repairable)"></td></tr>
+                </template>
+              </tbody></table></div>
+            </div>
+            <div class="card p-4">
+              <div class="section-title mb-3">Pratinjau Teks Laporan</div>
+              <pre class="whitespace-pre-wrap font-mono text-xs leading-5 text-slate-800" x-text="dailyReportTextFor(dailyReportForm)"></pre>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- DAILY REPORT DETAIL -->
+      <section x-show="page === 'daily-report-detail'">
+        <template x-if="dailyReportViewDoc && dailyReportViewDoc.id">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 no-print">
+              <div class="flex items-center gap-2">
+                <button class="icon-btn" @click="go('reports'); reportTab = 'daily'"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+                <div><div class="section-title" x-text="dailyReportViewDoc.code"></div><div class="text-[11px] text-slate-400" x-text="dailyReportDateLabel(dailyReportViewDoc.date) + ' • ' + (dailyReportViewDoc.inputBy || '-')"></div></div>
+                <span class="badge" :class="dailyReportViewDoc.status === 'posted' ? 'badge-green' : 'badge-slate'" x-text="dailyReportViewDoc.status === 'posted' ? 'Posted' : 'Draft'"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button class="btn btn-outline btn-sm" @click="copyDailyReportText(dailyReportViewDoc)"><svg class="icon icon-sm"><use href="#i-copy"></use></svg> Salin Teks</button>
+                <button class="btn btn-primary btn-sm" @click="printDailyReport()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak / PDF</button>
+                <button x-show="canLockDailyReport && dailyReportViewDoc.status === 'draft'" class="btn btn-outline btn-sm" @click="editDailyReport(dailyReportViewDoc)">Edit</button>
+                <button x-show="canLockDailyReport" class="btn btn-outline btn-sm text-red-600" @click="deleteDailyReport(dailyReportViewDoc)">Hapus</button>
+              </div>
+            </div>
+            <div class="card p-4 lg:p-6 overflow-x-auto">
+              <div class="print-area daily-report-sheet bg-white text-slate-900" style="width:210mm; min-height:297mm; margin:0 auto; padding:10mm;">
+                <pre class="whitespace-pre-wrap font-mono text-xs leading-5" x-text="dailyReportTextFor(dailyReportViewDoc)"></pre>
+              </div>
+            </div>
+          </div>
+        </template>
       </section>
 
       <!-- RECEIPTS -->
@@ -5903,6 +5937,7 @@
               <div class="grid grid-cols-2 gap-2 mt-3">
                 <div><label class="label">Qty Diterima</label><input type="number" min="0" :max="line.qtyApproved" class="input input-sm text-right" x-model.number="line.qtyReceived"></div>
                 <div><label class="label">Kembali ke Stock</label><input type="number" min="0" class="input input-sm text-right" x-model.number="line.qtyRestock"></div>
+                <div><label class="label">Penyebab Bisa Diperbaiki</label><select class="select input-sm" x-model="line.restockCause"><option value="">Pilih</option><template x-for="cause in dailyReportSettings.rejectCauses" :key="cause.code"><option :value="cause.code" x-text="cause.label"></option></template></select></div>
                 <div><label class="label">Reject</label><input type="number" min="0" class="input input-sm text-right" x-model.number="line.qtyReject"></div>
                 <div><label class="label">Penyebab Reject</label><select class="select input-sm" x-model="line.rejectCause"><option value="">Pilih</option><template x-for="cause in dailyReportSettings.rejectCauses" :key="cause.code"><option :value="cause.code" x-text="cause.label"></option></template></select></div>
                 <div><label class="label">Catatan Selisih</label><input class="input input-sm" x-model="line.discrepancyNote" placeholder="Opsional"></div>
@@ -5918,6 +5953,7 @@
               <td class="num font-semibold" x-text="fmt(line.qtyApproved)"></td>
               <td class="num"><input type="number" min="0" :max="line.qtyApproved" class="input input-sm w-24 text-right" x-model.number="line.qtyReceived"></td>
               <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="line.qtyRestock"></td>
+              <td><select class="select input-sm" x-model="line.restockCause"><option value="">Pilih</option><template x-for="cause in dailyReportSettings.rejectCauses" :key="cause.code"><option :value="cause.code" x-text="cause.label"></option></template></select></td>
               <td class="num"><input type="number" min="0" class="input input-sm w-24 text-right" x-model.number="line.qtyReject"></td>
               <td><select class="select input-sm" x-model="line.rejectCause"><option value="">Pilih</option><template x-for="cause in dailyReportSettings.rejectCauses" :key="cause.code"><option :value="cause.code" x-text="cause.label"></option></template></select></td>
               <td><input class="input input-sm" x-model="line.rejectReason" placeholder="Opsional"></td>
@@ -6003,15 +6039,6 @@
     </div>
   </div>
 
-  <!-- DAILY REPORT UNLOCK MODAL -->
-  <div x-show="dailyReportUnlockOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="dailyReportUnlockOpen = false">
-    <div class="modal-panel modal-sm">
-      <div class="modal-head"><div><div class="modal-title">Buka Kunci Laporan</div><div class="modal-desc">Snapshot lama tetap tersimpan di riwayat.</div></div><button class="icon-btn" @click="dailyReportUnlockOpen = false"><svg class="icon"><use href="#i-x"></use></svg></button></div>
-      <div class="modal-body"><label class="label">Alasan Buka Kunci <span class="req">*</span></label><textarea class="textarea" x-model="dailyReportUnlockReason" placeholder="Contoh: koreksi catatan box"></textarea></div>
-      <div class="modal-foot"><button class="btn btn-outline" @click="dailyReportUnlockOpen = false">Batal</button><button class="btn btn-primary" @click="saveDailyReportUnlock()">Buka Kunci</button></div>
-    </div>
-  </div>
-
   <!-- DAILY REPORT SETTINGS MODAL -->
   <div x-show="dailyReportSettingsOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="dailyReportSettingsOpen = false">
     <div class="modal-panel modal-md">
@@ -6024,7 +6051,7 @@
           <div><label class="label">Zona Waktu</label><input class="input" x-model="dailyReportSettingsForm.tzLabel"></div>
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" x-model="dailyReportSettingsForm.showEmptyRows"> Tampilkan baris kosong</label>
-        <div><div class="label">Nama Produk</div><div class="space-y-2"><template x-for="(product, index) in dailyReportSettingsForm.products" :key="product.productId"><div class="grid grid-cols-2 gap-2"><input class="input input-sm" x-model="product.label"><input class="input input-sm" x-model="product.shortLabel"></div></template></div></div>
+        <div><div class="label">Nama Produk</div><div class="space-y-2"><template x-for="(product, index) in dailyReportSettingsForm.products" :key="product.productId"><div class="grid grid-cols-2 gap-2"><input class="input input-sm" x-model="product.label" placeholder="Nama lengkap"><input class="input input-sm" x-model="product.shortLabel" placeholder="Box/Carry"><input class="input input-sm" x-model="product.rejectLabel" placeholder="Reject"><input class="input input-sm" x-model="product.boxRusakLabel" placeholder="Box rusak"></div></template></div></div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="dailyReportSettingsOpen = false">Batal</button><button class="btn btn-primary" @click="saveDailyReportSettings()">Simpan</button></div>
     </div>

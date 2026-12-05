@@ -73,6 +73,10 @@ const PAGE_PERMISSION = {
   ledger: 'Laporan Keuangan',
   'trial-balance': 'Laporan Keuangan',
   reports: 'Laporan Keuangan',
+  'daily-report-create': 'Laporan Keuangan',
+  'daily-report-detail': 'Laporan Keuangan',
+  'daily-report-create': 'Laporan Keuangan',
+  'daily-report-detail': 'Laporan Keuangan',
   stock: 'Stock',
   'stock-product': 'Stock',
   'stock-material': 'Stock',
@@ -1812,7 +1816,7 @@ function app() {
           { page: 'hpp', label: 'HPP', icon: 'i-calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail'] },
           { page: 'journals', label: 'Jurnal Umum', icon: 'i-file', match: ['journals','journal-create'] },
           { page: 'ledger', label: 'Buku Besar', icon: 'i-chart', match: ['ledger'] },
-          { page: 'reports', label: 'Laporan', icon: 'i-receipt', match: ['reports'] },
+          { page: 'reports', label: 'Laporan', icon: 'i-receipt', match: ['reports','daily-report-create','daily-report-detail'] },
           { page: 'tax-settings', label: 'Pengaturan Pajak', icon: 'i-percent', match: ['tax-settings'] }
         ]},
         { title: 'Pengguna', items: [
@@ -1900,6 +1904,8 @@ function app() {
         'journal-create': { title: 'Buat Jurnal', crumb: 'Keuangan / Jurnal Umum / Buat' },
         ledger: { title: 'Buku Besar', crumb: 'Keuangan / Buku Besar' },
         reports: { title: 'Laporan', crumb: 'Keuangan / Laporan' },
+        'daily-report-create': { title: 'Buat Laporan Harian', crumb: 'Laporan / Harian / Buat' },
+        'daily-report-detail': { title: 'Detail Laporan Harian', crumb: 'Laporan / Harian / Detail' },
         'trial-balance': { title: 'Laporan', crumb: 'Keuangan / Laporan' },
         'finance-income': { title: 'Pendapatan Lainnya', crumb: 'Keuangan / Pendapatan Lainnya' },
         'finance-expense': { title: 'Pengeluaran Lainnya', crumb: 'Keuangan / Pengeluaran Lainnya' },
@@ -1922,6 +1928,8 @@ function app() {
     canAccessPage(page) {
       if (page === 'login') return true;
       if (page === 'reports' && this.canViewDailyReport) return true;
+      if (page === 'daily-report-detail' && this.canViewDailyReport) return true;
+      if (page === 'daily-report-create' && this.canLockDailyReport) return true;
       if (!PAGE_PERMISSION[page]) return true;
       const perm = PAGE_PERMISSION[page];
       if (!perm) return true;
@@ -1937,6 +1945,7 @@ function app() {
       if (page === 'purchase-request-preview') return this.purchaseRequests.length > 0;
       if (page === 'purchase-order-preview') return this.purchaseOrders.length > 0;
       if (page === 'receipt-preview') return this.receipts.length > 0;
+      if (page === 'daily-report-detail') return (this.dailyReports || []).length > 0;
       return true;
     },
     applyStockPageView(page) {
@@ -3198,8 +3207,8 @@ function app() {
       if (action === 'hpp-bulanan-finalize') {
         this.persistHppBulananFinal();
       }
-      if (action === 'daily-report-lock') {
-        this.lockDailyReport();
+      if (action === 'daily-report-delete') {
+        this.confirmDeleteDailyReport(id);
       }
       if (action === 'hpp-bulanan-delete') {
         const row = (this.hppBulanan || []).find(item => item.id === id);
@@ -11137,11 +11146,12 @@ function app() {
     /* ---------- LEDGER & TRIAL BALANCE ---------- */
     ledgerAccountId: 'acc1', ledgerFrom: '', ledgerTo: todayISO(),
     dailyReportDate: todayISO(),
+    dailyReportForm: null,
+    dailyReportEditId: null,
+    dailyReportViewId: null,
     dailyReportSettingsOpen: false,
     dailyReportSettings: { greeting:'Bismillah,', cutoffLabel:'17.00', tzLabel:'WITA', companyName:'Produk Abi Mineral', showEmptyRows:true, products:[], rejectCauses:[] },
     dailyReportSettingsForm: { greeting:'Bismillah,', cutoffLabel:'17.00', tzLabel:'WITA', companyName:'Produk Abi Mineral', showEmptyRows:true, products:[], rejectCauses:[] },
-    dailyReportUnlockOpen: false,
-    dailyReportUnlockReason: '',
     get canViewFinancialReports() {
       return ['Admin','Manager','Developer'].includes(this.role) || this.rolePermissions(this.role).includes('Laporan Keuangan');
     },
@@ -11149,9 +11159,9 @@ function app() {
     get canLockDailyReport() { return ['Admin','Manager'].includes(this.role); },
     dailyReportDefaultSettings() {
       const labels = [
-        { label:'Cup 220ml', shortLabel:'Cup' },
-        { label:'Botol 330ml', shortLabel:'330' },
-        { label:'Botol 600ml', shortLabel:'600' }
+        { label:'Cup 220ml', shortLabel:'Cup', rejectLabel:'220 ml', boxRusakLabel:'Box 220 ml' },
+        { label:'Botol 330ml', shortLabel:'330', rejectLabel:'330 ml', boxRusakLabel:'Botol 330 ml' },
+        { label:'Botol 600ml', shortLabel:'600', rejectLabel:'600 ml', boxRusakLabel:'Botol 600 ml' }
       ];
       return {
         greeting:'Bismillah,',
@@ -11163,6 +11173,8 @@ function app() {
           productId:product.id,
           label:(labels[index] && labels[index].label) || product.name,
           shortLabel:(labels[index] && labels[index].shortLabel) || product.name,
+          rejectLabel:(labels[index] && labels[index].rejectLabel) || product.name,
+          boxRusakLabel:(labels[index] && labels[index].boxRusakLabel) || product.name,
           order:index
         })),
         rejectCauses:[
@@ -11181,11 +11193,32 @@ function app() {
       const def = this.dailyReportDefaultSettings();
       this.dailyReportSettings = { ...def, ...this.dailyReportSettings };
       this.dailyReportSettings.products = Array.isArray(this.dailyReportSettings.products) && this.dailyReportSettings.products.length
-        ? this.dailyReportSettings.products
+        ? this.dailyReportSettings.products.map((product, index) => ({ ...def.products[index], ...product }))
         : def.products;
       this.dailyReportSettings.rejectCauses = Array.isArray(this.dailyReportSettings.rejectCauses) && this.dailyReportSettings.rejectCauses.length
         ? this.dailyReportSettings.rejectCauses
         : def.rejectCauses;
+      this.dailyReports = (this.dailyReports || []).map((row, index) => {
+        const date = row.date || todayISO();
+        const note = this.dailyReportNotes.find(item => item.date === date) || {};
+        return {
+          id:row.id || 'dr' + Date.now() + index,
+          code:row.code || this.dailyReportCodeForDate(date),
+          date,
+          note:row.note || row.keterangan || 'Laporan harian',
+          status:row.status === 'locked' ? 'posted' : (row.status === 'unlocked' ? 'draft' : (row.status || 'draft')),
+          values:Array.isArray(row.values) ? row.values : [],
+          box:row.box || note.box || {},
+          boxRusak:row.boxRusak || note.boxRusak || {},
+          extraNote:row.extraNote || note.extraNote || '',
+          inputBy:row.inputBy || row.lockedBy || row.createdBy || this.currentUser || '',
+          createdAt:row.createdAt || row.lockedAt || todayISO(),
+          updatedAt:row.updatedAt || row.lockedAt || todayISO(),
+          postedBy:row.postedBy || row.lockedBy || '',
+          postedAt:row.postedAt || row.lockedAt || '',
+          history:Array.isArray(row.history) ? row.history : []
+        };
+      });
       if (!this.dailyReportDate) this.dailyReportDate = todayISO();
     },
     get dailyReportProducts() {
@@ -11196,6 +11229,24 @@ function app() {
     dailyReportDateLabel(date) {
       const d = new Date((date || todayISO()) + 'T00:00:00');
       return isNaN(d.getTime()) ? (date || '-') : d.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+    },
+    dailyReportForDate(date) {
+      return (this.dailyReports || []).find(row => row.date === date) || null;
+    },
+    dailyReportDateTaken(date, excludeId = '') {
+      return (this.dailyReports || []).some(row => row.date === date && row.id !== excludeId);
+    },
+    dailyReportCodeForDate(date) {
+      const prefix = 'LRH';
+      const period = String(date || todayISO()).slice(0, 7);
+      const count = (this.dailyReports || []).filter(row => String(row.code || '').startsWith(prefix + '/' + period + '/')).length;
+      return docCode(prefix, date || todayISO(), count + 1);
+    },
+    get dailyReportRows() {
+      return [...(this.dailyReports || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.code).localeCompare(String(a.code)));
+    },
+    get dailyReportViewDoc() {
+      return (this.dailyReports || []).find(row => row.id === this.dailyReportViewId) || {};
     },
     dailyReportMovementTotal(productId, date, types) {
       return (this.stockMovements || [])
@@ -11219,17 +11270,55 @@ function app() {
         const inspectionDate = String((row.inspection && row.inspection.at) || row.receivedAt || '').slice(0, 10);
         if (!row.inspection || inspectionDate !== date) return;
         (row.inspection.lines || []).forEach(line => {
-          const rowMap = map[line.productId] || { restock:0, reject:0, causes:{} };
+          const rowMap = map[line.productId] || { restock:0, reject:0, restockCauses:{}, rejectCauses:{} };
           rowMap.restock += Number(line.qtyRestock) || 0;
           rowMap.reject += Number(line.qtyReject) || 0;
-          if (Number(line.qtyReject) > 0) {
-            const code = line.rejectCause || 'lainnya';
-            rowMap.causes[code] = (rowMap.causes[code] || 0) + (Number(line.qtyReject) || 0);
+          if (Number(line.qtyRestock) > 0 && line.restockCause) {
+            const code = line.restockCause;
+            rowMap.restockCauses[code] = (rowMap.restockCauses[code] || 0) + (Number(line.qtyRestock) || 0);
+          }
+          if (Number(line.qtyReject) > 0 && line.rejectCause) {
+            const code = line.rejectCause;
+            rowMap.rejectCauses[code] = (rowMap.rejectCauses[code] || 0) + (Number(line.qtyReject) || 0);
           }
           map[line.productId] = rowMap;
         });
       });
       return map;
+    },
+    dailyReportValuesFor(date, box = {}, boxRusak = {}) {
+      const prev = this.dailyReportPrevDate(date);
+      const carry = this.dailyReportCarryMap(date);
+      const carryPrev = this.dailyReportCarryMap(prev);
+      const inspection = this.dailyReportInspectionMap(date);
+      const causes = this.dailyReportSettings.rejectCauses || [];
+      return this.dailyReportProducts.map(product => {
+        const productId = product.productId;
+        const yesterday = this.productStockAt(productId, prev);
+        const production = this.dailyReportMovementTotal(productId, date, ['production']);
+        const sale = -this.dailyReportMovementTotal(productId, date, ['sale']);
+        const bonus = -this.dailyReportMovementTotal(productId, date, ['sale-bonus']);
+        const other = this.dailyReportMovementTotal(productId, date, ['order-cancel','opname','adjustment','return-restock','return-replacement']);
+        const ending = this.productStockAt(productId, date);
+        const check = yesterday + production + other - sale - bonus;
+        const rejectInfo = inspection[productId] || { restock:0, reject:0, restockCauses:{}, rejectCauses:{} };
+        return {
+          productId,
+          label:product.label,
+          shortLabel:product.shortLabel || product.label,
+          rejectLabel:product.rejectLabel || product.shortLabel || product.label,
+          boxRusakLabel:product.boxRusakLabel || product.label,
+          yesterday, production, sale, bonus, other, ending,
+          carry:carry[productId] || 0,
+          rejectYesterday:carryPrev[productId] || 0,
+          reject:rejectInfo.reject,
+          repairable:rejectInfo.restock,
+          causes:causes.map(cause => ({ ...cause, qty:Number(rejectInfo.restockCauses[cause.code]) || 0 })).filter(cause => cause.qty > 0),
+          box:Number(box[productId]) || 0,
+          boxRusak:Number(boxRusak[productId]) || 0,
+          balanced:Math.abs(check - ending) < 0.01
+        };
+      });
     },
     get dailyReportNote() {
       const date = this.dailyReportDate || todayISO();
@@ -11244,94 +11333,181 @@ function app() {
       return note;
     },
     get dailyReportValues() {
-      const date = this.dailyReportDate || todayISO();
-      const prev = this.dailyReportPrevDate(date);
-      const carry = this.dailyReportCarryMap(date);
-      const carryPrev = this.dailyReportCarryMap(prev);
-      const inspection = this.dailyReportInspectionMap(date);
       const note = this.dailyReportNote;
-      const causes = this.dailyReportSettings.rejectCauses || [];
-      return this.dailyReportProducts.map(product => {
-        const productId = product.productId;
-        const yesterday = this.productStockAt(productId, prev);
-        const production = this.dailyReportMovementTotal(productId, date, ['production']);
-        const sale = -this.dailyReportMovementTotal(productId, date, ['sale']);
-        const bonus = -this.dailyReportMovementTotal(productId, date, ['sale-bonus']);
-        const other = this.dailyReportMovementTotal(productId, date, ['order-cancel','opname','adjustment','return-restock','return-replacement']);
-        const ending = this.productStockAt(productId, date);
-        const check = yesterday + production + other - sale - bonus;
-        const rejectInfo = inspection[productId] || { restock:0, reject:0, causes:{} };
-        return {
-          productId,
-          label:product.label,
-          shortLabel:product.shortLabel || product.label,
-          yesterday, production, sale, bonus, other, ending,
-          carry:carry[productId] || 0,
-          rejectYesterday:carryPrev[productId] || 0,
-          reject:rejectInfo.reject,
-          repairable:rejectInfo.restock,
-          causes:causes.map(cause => ({ ...cause, qty:Number(rejectInfo.causes[cause.code]) || 0 })).filter(cause => cause.qty > 0),
-          box:Number(note.box[productId]) || 0,
-          boxRusak:Number(note.boxRusak[productId]) || 0,
-          balanced:Math.abs(check - ending) < 0.01
-        };
-      });
+      return this.dailyReportValuesFor(this.dailyReportDate || todayISO(), note.box, note.boxRusak);
     },
-    get dailyReportLocked() {
-      return (this.dailyReports || []).find(row => row.date === (this.dailyReportDate || todayISO()) && row.status === 'locked') || null;
-    },
-    get dailyReportChanged() {
-      const locked = this.dailyReportLocked;
-      if (!locked) return false;
-      return JSON.stringify(locked.values || []) !== JSON.stringify(this.dailyReportValues);
-    },
-    dailyReportLine(label, value, unit = ' Dus') { return label + ' : ' + (Number(value) ? this.fmt(value) + unit : '0' + unit); },
-    get dailyReportText() {
-      const settings = this.dailyReportSettings;
-      const values = this.dailyReportValues;
-      const dateLabel = this.dailyReportDateLabel(this.dailyReportDate);
-      const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(this.dailyReportDate));
+    dailyReportTextFor(doc) {
+      if (!doc) return '';
+      const settings = this.dailyReportSettings || this.dailyReportDefaultSettings();
+      const box = doc.box || {};
+      const boxRusak = doc.boxRusak || {};
+      const values = (doc.values && doc.values.length ? doc.values : this.dailyReportValuesFor(doc.date || todayISO(), box, boxRusak)).map(row => ({
+        ...row,
+        box:Object.prototype.hasOwnProperty.call(box, row.productId) ? Number(box[row.productId]) || 0 : row.box,
+        boxRusak:Object.prototype.hasOwnProperty.call(boxRusak, row.productId) ? Number(boxRusak[row.productId]) || 0 : row.boxRusak
+      }));
+      const dateLabel = this.dailyReportDateLabel(doc.date || todayISO());
+      const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(doc.date || todayISO()));
       const lines = [];
       lines.push((settings.greeting || 'Bismillah,') + ' laporan produksi dan penjualan ' + (settings.companyName || 'Produk Abi Mineral') + ' tanggal ' + dateLabel);
       lines.push('Pukul ' + (settings.cutoffLabel || '17.00') + ' ' + (settings.tzLabel || 'WITA'));
       lines.push('');
       lines.push('Sisa stock di gudang ' + prevLabel);
-      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.yesterday) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.yesterday) + ' Dus'));
       lines.push('');
       lines.push('Produksi');
-      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.production) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.production) + ' Dus'));
       lines.push('');
       lines.push('Pemasaran');
-      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.sale) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.sale) + ' Dus'));
       lines.push('');
       lines.push('Jumlah Bonus/ sampel barang');
-      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.bonus) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.bonus) + ' Dus'));
       lines.push('');
       lines.push('Sisa stock di Gudang');
-      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.ending) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.ending) + ' Dus'));
       lines.push('');
       lines.push('Sisa stock di Box');
-      values.forEach(row => lines.push(row.shortLabel + ' = ' + this.fmt(row.box)));
+      values.forEach(row => lines.push((row.shortLabel || '') + ' = ' + this.fmt(row.box)));
       lines.push('');
       lines.push('Sisa stock di Carry');
-      values.forEach(row => lines.push(row.shortLabel + ' = ' + this.fmt(row.carry)));
+      values.forEach(row => lines.push((row.shortLabel || '') + ' = ' + this.fmt(row.carry)));
       lines.push('');
       lines.push('Produk reject kemarin');
-      values.forEach(row => lines.push(row.shortLabel + ' = ' + this.fmt(row.rejectYesterday)));
+      values.forEach(row => lines.push((row.rejectLabel || row.shortLabel || '') + ' = ' + this.fmt(row.rejectYesterday)));
       lines.push('');
-      lines.push('Barang reject yg tidak bisa diperbaiki');
-      values.forEach(row => {
-        lines.push(row.shortLabel + ' = ' + this.fmt(row.reject));
-        row.causes.forEach(cause => lines.push('  -> ' + cause.label + ' (' + this.fmt(cause.qty) + ')'));
-      });
+      lines.push('Barang reject yang tidak bisa diperbaiki');
+      values.forEach(row => lines.push((row.rejectLabel || row.shortLabel || '') + ' = ' + this.fmt(row.reject)));
       lines.push('');
       lines.push('Barang yang bisa diperbaiki');
-      values.forEach(row => lines.push(row.shortLabel + ' = ' + this.fmt(row.repairable)));
-      if (this.dailyReportNote.extraNote) { lines.push(''); lines.push(this.dailyReportNote.extraNote); }
+      values.forEach(row => {
+        const causes = (row.causes || []).map(cause => cause.label.toLowerCase() + '(' + this.fmt(cause.qty) + ')').join(', ');
+        lines.push((row.shortLabel || '') + ' = ' + this.fmt(row.repairable) + (causes ? ' -> ' + causes : ''));
+      });
+      values.forEach(row => {
+        const suffix = String(row.boxRusakLabel || '').startsWith('Box') ? ' pcs (rusak)' : ' pcs (rusak/bocor)';
+        lines.push((row.boxRusakLabel || row.label || '') + ' = ' + this.fmt(row.boxRusak) + suffix);
+      });
+      if (doc.extraNote) { lines.push(''); lines.push(doc.extraNote); }
       return lines.join('\n');
     },
-    copyDailyReportText() {
-      const text = this.dailyReportText;
+    get dailyReportText() {
+      const doc = this.dailyReportForm || this.dailyReportViewDoc;
+      if (doc && (doc.values || doc.date)) return this.dailyReportTextFor(doc);
+      return this.dailyReportTextFor({ date:this.dailyReportDate, values:this.dailyReportValues, box:this.dailyReportNote.box, boxRusak:this.dailyReportNote.boxRusak, extraNote:this.dailyReportNote.extraNote });
+    },
+    startDailyReportCreate() {
+      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak membuat laporan', 'error'); return; }
+      const candidate = this.dailyReportDate || todayISO();
+      const date = this.dailyReportDateTaken(candidate) ? '' : candidate;
+      const note = date ? ((this.dailyReportNotes || []).find(row => row.date === date) || {}) : {};
+      this.dailyReportEditId = null;
+      this.dailyReportForm = {
+        id:'', code:'', date, note:'', status:'draft',
+        box:{ ...(note.box || {}) }, boxRusak:{ ...(note.boxRusak || {}) }, extraNote:note.extraNote || '',
+        values:date ? this.dailyReportValuesFor(date, note.box || {}, note.boxRusak || {}) : []
+      };
+      this.go('daily-report-create');
+    },
+    openDailyReport(row) {
+      if (!row || !row.id) return;
+      this.dailyReportViewId = row.id;
+      this.go('daily-report-detail');
+    },
+    editDailyReport(row) {
+      if (!row || row.status !== 'draft') { this.notify('Hanya laporan Draft yang bisa diedit', 'error'); return; }
+      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak mengedit laporan', 'error'); return; }
+      this.dailyReportEditId = row.id;
+      this.dailyReportForm = {
+        ...JSON.parse(JSON.stringify(row)),
+        values:this.dailyReportValuesFor(row.date, row.box || {}, row.boxRusak || {})
+      };
+      this.go('daily-report-create');
+    },
+    onDailyReportDateChange() {
+      const form = this.dailyReportForm;
+      if (!form) return;
+      if (!form.date) { form.values = []; return; }
+      if (this.dailyReportDateTaken(form.date, this.dailyReportEditId)) {
+        this.notify('Tanggal ini sudah terinput. Pilih tanggal lain.', 'error');
+        form.date = '';
+        form.values = [];
+        return;
+      }
+      this.dailyReportDate = form.date;
+      const note = (this.dailyReportNotes || []).find(row => row.date === form.date) || {};
+      form.box = { ...(note.box || {}) };
+      form.boxRusak = { ...(note.boxRusak || {}) };
+      form.extraNote = note.extraNote || '';
+      form.values = this.dailyReportValuesFor(form.date, form.box, form.boxRusak);
+    },
+    saveDailyReport(status = 'draft') {
+      const form = this.dailyReportForm;
+      if (!form) return;
+      if (!form.date) { this.notify('Tanggal laporan wajib diisi', 'error'); return; }
+      if (this.dailyReportDateTaken(form.date, this.dailyReportEditId)) { this.notify('Tanggal ini sudah terinput', 'error'); return; }
+      form.values = this.dailyReportValuesFor(form.date, form.box, form.boxRusak);
+      const now = todayISO();
+      let row = this.dailyReportEditId ? (this.dailyReports || []).find(item => item.id === this.dailyReportEditId) : null;
+      if (!row) {
+        row = {
+          id:'dr' + Date.now(),
+          code:this.dailyReportCodeForDate(form.date),
+          date:form.date,
+          note:'',
+          status:'draft',
+          values:[],
+          box:{},
+          boxRusak:{},
+          extraNote:'',
+          inputBy:this.currentUser,
+          createdAt:now,
+          updatedAt:now,
+          postedBy:'',
+          postedAt:'',
+          history:[]
+        };
+        this.dailyReports = this.dailyReports || [];
+        this.dailyReports.unshift(row);
+      }
+      row.date = form.date;
+      row.note = String(form.note || '').trim();
+      row.box = { ...(form.box || {}) };
+      row.boxRusak = { ...(form.boxRusak || {}) };
+      row.extraNote = String(form.extraNote || '');
+      row.values = JSON.parse(JSON.stringify(form.values));
+      row.updatedAt = now;
+      row.status = status === 'posted' ? 'posted' : 'draft';
+      if (row.status === 'posted') {
+        row.postedBy = this.currentUser;
+        row.postedAt = now;
+      }
+      row.history = row.history || [];
+      row.history.unshift({ action:row.status, by:this.currentUser, at:now, note:row.note });
+      this.dailyReportViewId = row.id;
+      this.dailyReportDate = row.date;
+      this.persist();
+      this.notify(row.status === 'posted' ? 'Laporan harian diposting' : 'Draft laporan harian disimpan');
+      this.go('daily-report-detail');
+    },
+    deleteDailyReport(row) {
+      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak menghapus laporan', 'error'); return; }
+      if (!row || !row.id) return;
+      this.askConfirm('daily-report-delete', row.id, 'Hapus laporan harian?', 'Tanggal ' + this.dailyReportDateLabel(row.date) + ' akan tersedia untuk diinput lagi.', false, 'Hapus');
+    },
+    confirmDeleteDailyReport(id) {
+      const row = (this.dailyReports || []).find(item => item.id === id);
+      if (!row) return;
+      this.dailyReports = this.dailyReports.filter(item => item.id !== id);
+      if (this.dailyReportViewId === id) this.dailyReportViewId = null;
+      if (this.dailyReportEditId === id) this.dailyReportEditId = null;
+      this.persist();
+      this.notify('Laporan harian dihapus');
+      this.go('reports');
+      this.reportTab = 'daily';
+    },
+    copyDailyReportText(doc) {
+      const text = this.dailyReportTextFor(doc || this.dailyReportForm || this.dailyReportViewDoc);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => this.notify('Teks laporan disalin')).catch(() => this.notify('Gagal menyalin teks', 'error'));
       } else {
@@ -11346,61 +11522,12 @@ function app() {
       window.print();
       setTimeout(() => style.remove(), 1200);
     },
-    saveDailyReportNote() {
-      const note = this.dailyReportNote;
-      note.updatedBy = this.currentUser;
-      note.updatedAt = todayISO();
-      this.persist();
-      this.notify('Catatan harian disimpan');
-    },
     fillDailyReportBoxFromReturns() {
-      const note = this.dailyReportNote;
-      const carry = this.dailyReportCarryMap(this.dailyReportDate);
-      this.dailyReportProducts.forEach(product => { note.box[product.productId] = Number(carry[product.productId]) || 0; });
-      this.persist();
+      const form = this.dailyReportForm;
+      if (!form) return;
+      const carry = this.dailyReportCarryMap(form.date);
+      this.dailyReportProducts.forEach(product => { form.box[product.productId] = Number(carry[product.productId]) || 0; });
       this.notify('Sisa Box diambil dari return hari ini');
-    },
-    askLockDailyReport() {
-      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak mengunci laporan', 'error'); return; }
-      this.askConfirm('daily-report-lock', null, 'Kunci laporan harian?', 'Snapshot laporan ' + this.dailyReportDateLabel(this.dailyReportDate) + ' akan disimpan.', false, 'Kunci');
-    },
-    lockDailyReport() {
-      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak mengunci laporan', 'error'); return; }
-      const locked = this.dailyReportLocked;
-      const payload = {
-        id:(locked && locked.id) || 'dr' + Date.now(),
-        date:this.dailyReportDate,
-        status:'locked',
-        values:JSON.parse(JSON.stringify(this.dailyReportValues)),
-        lockedBy:this.currentUser,
-        lockedAt:todayISO(),
-        unlockedBy:'',
-        unlockedAt:'',
-        unlockReason:''
-      };
-      this.dailyReports = (this.dailyReports || []).filter(row => row.date !== this.dailyReportDate);
-      this.dailyReports.unshift(payload);
-      this.persist();
-      this.notify('Laporan harian dikunci');
-    },
-    openDailyReportUnlock() {
-      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak membuka kunci', 'error'); return; }
-      this.dailyReportUnlockReason = '';
-      this.dailyReportUnlockOpen = true;
-    },
-    saveDailyReportUnlock() {
-      if (!this.canLockDailyReport) return;
-      if (!String(this.dailyReportUnlockReason || '').trim()) { this.notify('Alasan buka kunci wajib diisi', 'error'); return; }
-      const locked = this.dailyReportLocked;
-      if (locked) {
-        locked.status = 'unlocked';
-        locked.unlockedBy = this.currentUser;
-        locked.unlockedAt = todayISO();
-        locked.unlockReason = String(this.dailyReportUnlockReason).trim();
-      }
-      this.dailyReportUnlockOpen = false;
-      this.persist();
-      this.notify('Kunci laporan dibuka');
     },
     openDailyReportSettings() {
       if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak mengubah pengaturan', 'error'); return; }
@@ -13179,6 +13306,7 @@ function app() {
             qtyApproved:approved,
             qtyReceived:approved,
             qtyRestock:0,
+            restockCause:'',
             qtyReject:0,
             rejectCause:'',
             rejectReason:'',
@@ -13226,6 +13354,7 @@ function app() {
           ...item,
           qtyReceived:Number(line.qtyReceived) || 0,
           qtyRestock:Number(line.qtyRestock) || 0,
+          restockCause:String(line.restockCause || '').trim(),
           qtyReject:Number(line.qtyReject) || 0,
           rejectCause:String(line.rejectCause || '').trim(),
           rejectReason:String(line.rejectReason || '').trim(),
