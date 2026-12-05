@@ -962,6 +962,10 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 6. Submit laporan menyimpan snapshot Posted di `dailyReports`.
 7. Hak akses lihat/cetak/salin: Admin, Manager, Supervisor, Logistik.
 8. Penyebab bisa diperbaiki/reject memakai daftar terkode (bocor, lid miring, isi air kurang, bahan pabrik, lainnya).
+9. **Isi Data Dummy** menambahkan contoh laporan harian:
+   - satu laporan Posted untuk tanggal kemarin,
+   - satu Draft untuk dua hari lalu,
+   - contoh return Cek Pengiriman dengan Carry, reject, dan barang bisa diperbaiki.
 
 ---
 

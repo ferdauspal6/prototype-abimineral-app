@@ -11215,7 +11215,8 @@ function app() {
           updatedAt:row.updatedAt || row.lockedAt || todayISO(),
           postedBy:row.postedBy || row.lockedBy || '',
           postedAt:row.postedAt || row.lockedAt || '',
-          history:Array.isArray(row.history) ? row.history : []
+          history:Array.isArray(row.history) ? row.history : [],
+          isDummy:!!row.isDummy
         };
       });
       if (!this.dailyReportDate) this.dailyReportDate = todayISO();
@@ -11443,6 +11444,40 @@ function app() {
       const doc = this.dailyReportForm || this.dailyReportViewDoc;
       if (doc && (doc.values || doc.date)) return this.dailyReportTextFor(doc);
       return this.dailyReportTextFor({ date:this.dailyReportDate, values:this.dailyReportValues, box:this.dailyReportNote.box, boxRusak:this.dailyReportNote.boxRusak, extraNote:this.dailyReportNote.extraNote });
+    },
+    seedDummyDailyReports() {
+      this.dailyReports = (this.dailyReports || []).filter(row => !row.isDummy);
+      const dates = [shiftISO(todayISO(), -1), shiftISO(todayISO(), -2)];
+      dates.forEach((date, index) => {
+        if (this.dailyReportDateTaken(date)) return;
+        const products = this.dailyReportProducts;
+        const box = {};
+        const boxRusak = {};
+        products.forEach((product, productIndex) => {
+          box[product.productId] = index === 0 ? (productIndex === 0 ? 21 : 0) : (productIndex === 0 ? 18 : productIndex === 1 ? 1 : 0);
+          boxRusak[product.productId] = index === 0 && productIndex === 0 ? 2 : 0;
+        });
+        const status = index === 0 ? 'posted' : 'draft';
+        const row = {
+          id:'drdummy' + Date.now() + index,
+          code:this.dailyReportCodeForDate(date),
+          date,
+          note:index === 0 ? 'Laporan produksi dan penjualan harian' : 'Draft laporan harian',
+          status,
+          values:this.dailyReportValuesFor(date, box, boxRusak),
+          box,
+          boxRusak,
+          extraNote:index === 0 ? 'Data dummy Laporan Harian.' : '',
+          inputBy:'Admin',
+          createdAt:date,
+          updatedAt:date,
+          postedBy:status === 'posted' ? 'Manager' : '',
+          postedAt:status === 'posted' ? date : '',
+          history:[{ action:status, by:'Admin', at:date, note:'Data dummy' }],
+          isDummy:true
+        };
+        this.dailyReports.unshift(row);
+      });
     },
     startDailyReportCreate() {
       if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak membuat laporan', 'error'); return; }
@@ -16124,6 +16159,7 @@ function app() {
       const col3 = makeCollection('Zainudin', d(-1), 'success', [rec2], rec2.total);
       this.payments.unshift({ id:'pm' + Date.now() + '1', orderId:order4.id, orderCode:order4.code, customerId:order4.customerId, amount:rec2.total, cash:rec2.total, transfer:0, date:d(-1), proof:'', by:'Sari' });
       this.payments.unshift({ id:'pm' + Date.now() + '2', orderId:order5.id, orderCode:order5.code, customerId:order5.customerId, amount:400000, cash:300000, transfer:100000, date:d(-1), proof:'', by:'Fahri' });
+      this.returns = (this.returns || []).filter(row => !row.isDummy);
       this.returns.unshift({
         id:'r' + Date.now(),
         code:code('RTN', d(-1)),
@@ -16139,6 +16175,33 @@ function app() {
         description:'Kemasan penyok saat diterima pelanggan',
         by:'Sari',
         date:d(-1)
+      });
+      this.returns.unshift({
+        id:'rdummy' + Date.now(),
+        code:code('RTN', d(-1)),
+        orderId:order5.id,
+        deliveryId:'',
+        customerId:order5.customerId,
+        date:d(-1),
+        source:'delivery-check',
+        status:'done',
+        items:[{
+          productId:'p1',
+          name:this.productName('p1'),
+          qty:3,
+          qtySales:3,
+          qtyApproved:3,
+          qtyReceived:3,
+          qtyRestock:2,
+          qtyReject:1,
+          restockCause:'bocor',
+          rejectCause:'lainnya',
+          rejectReason:'Contoh reject dummy',
+          photos:[]
+        }],
+        inspection:{ by:'Admin', at:d(-1), warehouseId:'wh1', lines:[{ productId:'p1', name:this.productName('p1'), qtyApproved:3, qtyReceived:3, qtyRestock:2, qtyReject:1, restockCause:'bocor', rejectCause:'lainnya', rejectReason:'Contoh reject dummy' }] },
+        history:[{ action:'done', by:'Admin', byRole:'Admin', at:d(-1), note:'Contoh return untuk Laporan Harian' }],
+        isDummy:true
       });
       this.opnames.unshift({ id:'op' + Date.now(), code:code('OP', d(-6)), date:d(-6), productId:'p2', warehouseId:'wh1', qty:-5, description:'Barang rusak di gudang', by:'Sari' });
 
@@ -16201,6 +16264,7 @@ function app() {
       this.stockLedgerMigrated = false;
       this.ensureProductStockLedger();
       this.ensureDailyReportData();
+      this.seedDummyDailyReports();
       this.persist();
       if (!this.canvasMode) this.notify('Data dummy berhasil diisi. Silakan jelajahi modul aplikasi.');
       this.go('dashboard');
