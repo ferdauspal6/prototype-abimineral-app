@@ -11391,6 +11391,55 @@ function app() {
       if (doc.extraNote) { lines.push(''); lines.push(doc.extraNote); }
       return lines.join('\n');
     },
+    dailyReportEscape(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+    },
+    dailyReportPreviewHtml(doc) {
+      if (!doc) return '';
+      const settings = this.dailyReportSettings || this.dailyReportDefaultSettings();
+      const box = doc.box || {};
+      const boxRusak = doc.boxRusak || {};
+      const values = (doc.values && doc.values.length ? doc.values : this.dailyReportValuesFor(doc.date || todayISO(), box, boxRusak)).map(row => ({
+        ...row,
+        box:Object.prototype.hasOwnProperty.call(box, row.productId) ? Number(box[row.productId]) || 0 : row.box,
+        boxRusak:Object.prototype.hasOwnProperty.call(boxRusak, row.productId) ? Number(boxRusak[row.productId]) || 0 : row.boxRusak
+      }));
+      const escape = value => this.dailyReportEscape(value);
+      const row = (label, value, suffix = ' Dus') => '<div class="dr-row"><span class="dr-label">' + escape(label) + '</span><span class="dr-value">' + escape(this.fmt(value)) + suffix + '</span></div>';
+      const section = (title, rows) => '<div class="dr-section"><div class="dr-section-title">' + escape(title) + '</div>' + rows + '</div>';
+      const dateLabel = this.dailyReportDateLabel(doc.date || todayISO());
+      const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(doc.date || todayISO()));
+      let html = '<div class="dr-sheet">';
+      html += '<div class="dr-head"><div><div class="dr-company">CV TOU MASAGENA MINERAL</div><div class="dr-sub">Laporan Produksi &amp; Penjualan Harian</div></div><div class="dr-meta"><div>' + escape(dateLabel) + '</div><div>Pukul ' + escape(settings.cutoffLabel || '17.00') + ' ' + escape(settings.tzLabel || 'WITA') + '</div></div></div>';
+      html += '<div class="dr-intro">' + escape((settings.greeting || 'Bismillah,') + ' laporan produksi dan penjualan ' + (settings.companyName || 'Produk Abi Mineral') + ' tanggal ' + dateLabel) + '</div>';
+      html += section('Sisa stock di gudang ' + prevLabel, values.map(v => row(v.label, v.yesterday)).join(''));
+      html += section('Produksi', values.map(v => row(v.label, v.production)).join(''));
+      html += section('Pemasaran', values.map(v => row(v.label, v.sale)).join(''));
+      html += section('Jumlah Bonus / Sampel Barang', values.map(v => row(v.label, v.bonus)).join(''));
+      html += section('Sisa stock di Gudang', values.map(v => row(v.label, v.ending)).join(''));
+      html += '<div class="dr-grid">';
+      html += section('Sisa stock di Box', values.map(v => row(v.shortLabel, v.box, '')).join(''));
+      html += section('Sisa stock di Carry', values.map(v => row(v.shortLabel, v.carry, '')).join(''));
+      html += '</div>';
+      html += '<div class="dr-grid">';
+      html += section('Produk reject kemarin', values.map(v => row(v.rejectLabel || v.shortLabel, v.rejectYesterday, '')).join(''));
+      html += section('Barang reject yang tidak bisa diperbaiki', values.map(v => row(v.rejectLabel || v.shortLabel, v.reject, '')).join(''));
+      html += '</div>';
+      let repairRows = '';
+      values.forEach(v => {
+        const causes = (v.causes || []).map(cause => escape(cause.label.toLowerCase()) + '(' + escape(this.fmt(cause.qty)) + ')').join(', ');
+        repairRows += '<div class="dr-row"><span class="dr-label">' + escape(v.shortLabel) + '</span><span class="dr-value">' + escape(this.fmt(v.repairable)) + '</span></div>';
+        if (causes) repairRows += '<div class="dr-cause">→ ' + causes + '</div>';
+      });
+      values.forEach(v => {
+        const suffix = String(v.boxRusakLabel || '').startsWith('Box') ? ' pcs (rusak)' : ' pcs (rusak/bocor)';
+        repairRows += '<div class="dr-row dr-row-note"><span class="dr-label">' + escape(v.boxRusakLabel || v.label) + '</span><span class="dr-value">' + escape(this.fmt(v.boxRusak)) + suffix + '</span></div>';
+      });
+      html += section('Barang yang bisa diperbaiki', repairRows);
+      if (doc.extraNote) html += '<div class="dr-extra">' + escape(doc.extraNote) + '</div>';
+      html += '</div>';
+      return html;
+    },
     get dailyReportText() {
       const doc = this.dailyReportForm || this.dailyReportViewDoc;
       if (doc && (doc.values || doc.date)) return this.dailyReportTextFor(doc);
