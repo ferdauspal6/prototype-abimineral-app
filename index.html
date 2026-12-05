@@ -4809,29 +4809,27 @@
             <button x-show="canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan Harian</button>
           </div>
         </div>
-        <div class="card p-4">
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Nomor</th><th>Tanggal</th><th>Keterangan</th><th>Status</th><th>Input by</th><th class="actions">Action</th></tr></thead>
-              <tbody>
-                <template x-for="row in dailyReportRows" :key="row.id">
-                  <tr>
-                    <td><button class="font-semibold text-blue-600 hover:underline" @click="openDailyReport(row)" x-text="row.code"></button></td>
-                    <td x-text="dateShort(row.date)"></td>
-                    <td><div x-text="row.note || '-'"></div><span class="sub" x-text="row.box && Object.keys(row.box).length ? 'Catatan box tersedia' : ''"></span></td>
-                    <td><span class="badge" :class="row.status === 'posted' ? 'badge-green' : 'badge-slate'" x-text="row.status === 'posted' ? 'Posted' : 'Draft'"></span></td>
-                    <td x-text="row.inputBy || '-'"></td>
-                    <td class="actions">
-                      <button class="btn btn-outline btn-xs" @click="openDailyReport(row)">View</button>
-                      <button x-show="canLockDailyReport && row.status === 'draft'" class="btn btn-outline btn-xs" @click="editDailyReport(row)">Edit</button>
-                      <button x-show="canLockDailyReport" class="btn btn-outline btn-xs text-red-600" @click="deleteDailyReport(row)">Delete</button>
-                    </td>
-                  </tr>
-                </template>
-                <tr x-show="dailyReportRows.length === 0"><td colspan="6"><div class="empty py-8"><div class="font-semibold">Belum ada laporan harian</div><div class="text-xs text-slate-400">Klik Buat Laporan Harian untuk memulai.</div></div></td></tr>
-              </tbody>
-            </table>
-          </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Nomor</th><th>Tanggal</th><th>Keterangan</th><th>Status</th><th>Input by</th><th class="actions">Action</th></tr></thead>
+            <tbody>
+              <template x-for="row in dailyReportRows" :key="row.id">
+                <tr>
+                  <td><button class="font-semibold text-blue-600 hover:underline" @click="openDailyReport(row)" x-text="row.code"></button></td>
+                  <td x-text="dateShort(row.date)"></td>
+                  <td><div x-text="row.note || '-'"></div><span class="sub" x-text="row.box && Object.keys(row.box).length ? 'Catatan box tersedia' : ''"></span></td>
+                  <td><span class="badge" :class="row.status === 'posted' ? 'badge-green' : 'badge-slate'" x-text="row.status === 'posted' ? 'Posted' : 'Draft'"></span></td>
+                  <td x-text="row.inputBy || '-'"></td>
+                  <td class="actions">
+                    <button class="btn btn-outline btn-xs" @click="openDailyReport(row)">View</button>
+                    <button x-show="canLockDailyReport && row.status === 'draft'" class="btn btn-outline btn-xs" @click="editDailyReport(row)">Edit</button>
+                    <button x-show="canLockDailyReport" class="btn btn-outline btn-xs text-red-600" @click="deleteDailyReport(row)">Delete</button>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="dailyReportRows.length === 0"><td colspan="6"><div class="empty py-8"><div class="font-semibold">Belum ada laporan harian</div><div class="text-xs text-slate-400">Klik Buat Laporan Harian untuk memulai.</div></div></td></tr>
+            </tbody>
+          </table>
         </div>
       </section>
 

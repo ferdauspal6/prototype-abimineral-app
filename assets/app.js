@@ -11243,9 +11243,9 @@ function app() {
     },
     dailyReportCodeForDate(date) {
       const prefix = 'LRH';
-      const period = String(date || todayISO()).slice(0, 7);
-      const count = (this.dailyReports || []).filter(row => String(row.code || '').startsWith(prefix + '/' + period + '/')).length;
-      return docCode(prefix, date || todayISO(), count + 1);
+      const iso = date || todayISO();
+      const seq = nextDocSeq(this.dailyReports || [], prefix, iso);
+      return docCode(prefix, iso, seq);
     },
     get dailyReportRows() {
       return [...(this.dailyReports || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.code).localeCompare(String(a.code)));
