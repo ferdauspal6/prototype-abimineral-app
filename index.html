@@ -4643,21 +4643,18 @@
               <button x-show="canViewFinancialReports" class="seg-btn" :class="{ 'active': reportTab === 'profit' }" @click="reportTab = 'profit'">Laba Rugi</button>
               <button x-show="canViewFinancialReports" class="seg-btn" :class="{ 'active': reportTab === 'balance' }" @click="reportTab = 'balance'">Neraca</button>
               <button x-show="canViewFinancialReports" class="seg-btn" :class="{ 'active': reportTab === 'trial' }" @click="reportTab = 'trial'">Neraca Saldo</button>
-              <button x-show="canViewDailyReport" class="seg-btn" :class="{ 'active': reportTab === 'daily' }" @click="reportTab = 'daily'">Harian</button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button x-show="reportTab !== 'daily'" class="btn btn-outline" @click="downloadReportCSV()"><svg class="icon icon-sm"><use href="#i-download"></use></svg> Export CSV</button>
-              <button x-show="reportTab !== 'daily'" class="btn btn-primary" @click="printReport()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak</button>
-              <button x-show="reportTab === 'daily' && canLockDailyReport" class="btn btn-outline" @click="openDailyReportSettings()">Pengaturan</button>
-              <button x-show="reportTab === 'daily' && canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan Harian</button>
+              <button class="btn btn-outline" @click="downloadReportCSV()"><svg class="icon icon-sm"><use href="#i-download"></use></svg> Export CSV</button>
+              <button class="btn btn-primary" @click="printReport()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak</button>
             </div>
           </div>
           <div class="mt-3 flex flex-wrap items-end gap-3">
-            <div x-show="reportTab !== 'daily' && reportTab === 'profit'">
+            <div x-show="reportTab === 'profit'">
               <label class="label">Dari Tanggal</label>
               <input type="date" class="input w-44" x-model="reportFrom">
             </div>
-            <div x-show="reportTab !== 'daily'">
+            <div>
               <label class="label" x-text="reportTab === 'profit' ? 'Sampai Tanggal' : 'Posisi per Tanggal'"></label>
               <input x-show="reportTab === 'profit'" type="date" class="input w-44" x-model="reportTo">
               <input x-show="reportTab !== 'profit'" type="date" class="input w-44" x-model="reportAsOf">
@@ -4665,7 +4662,7 @@
             <label x-show="reportTab === 'trial'" class="flex items-center gap-2 text-sm text-slate-600 pb-2"><input type="checkbox" class="checkbox" x-model="reportShowZero"> Tampilkan akun saldo 0</label>
           </div>
           <p class="mt-2 text-[11px] text-slate-400" x-show="reportTab === 'profit'">Laba Rugi mengukur satu periode, memakai rentang tanggal.</p>
-          <p class="mt-2 text-[11px] text-slate-400" x-show="reportTab !== 'profit' && reportTab !== 'daily'">Neraca dan Neraca Saldo mengukur posisi pada satu tanggal, dihitung dari seluruh jurnal posted sampai tanggal itu.</p>
+          <p class="mt-2 text-[11px] text-slate-400" x-show="reportTab !== 'profit'">Neraca dan Neraca Saldo mengukur posisi pada satu tanggal, dihitung dari seluruh jurnal posted sampai tanggal itu.</p>
         </div>
 
         <div class="card print-area mb-4" x-show="reportTab === 'trial' && canViewFinancialReports">
@@ -4796,7 +4793,24 @@
           </div>
         </div>
 
-        <div x-show="reportTab === 'daily'" class="card p-4">
+        <details class="card bg-slate-50 no-print">
+          <summary class="cursor-pointer px-4 py-3 text-sm font-medium text-slate-700">Cara membaca laporan</summary>
+          <div class="border-t border-slate-200 px-4 py-3 text-sm leading-relaxed text-slate-600">
+            Neraca Saldo memastikan total debit dan kredit semua akun sama. Laba Rugi memakai rentang tanggal karena mengukur kinerja satu periode, sedangkan Neraca memakai satu tanggal posisi. Laba berjalan di ekuitas adalah pendapatan dikurangi beban sejak awal tahun buku; tanpa baris itu Neraca tidak akan seimbang.
+          </div>
+        </details>
+      </section>
+
+      <!-- DAILY REPORT LIST -->
+      <section x-show="page === 'daily-report'">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div><div class="section-title">Laporan Harian</div><div class="text-[11px] text-slate-400">Laporan produksi dan penjualan per tanggal.</div></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button x-show="canLockDailyReport" class="btn btn-outline" @click="openDailyReportSettings()">Pengaturan</button>
+            <button x-show="canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan Harian</button>
+          </div>
+        </div>
+        <div class="card p-4">
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>Nomor</th><th>Tanggal</th><th>Keterangan</th><th>Status</th><th>Input by</th><th class="actions">Action</th></tr></thead>
@@ -4820,13 +4834,6 @@
             </table>
           </div>
         </div>
-
-        <details x-show="reportTab !== 'daily'" class="card bg-slate-50 no-print">
-          <summary class="cursor-pointer px-4 py-3 text-sm font-medium text-slate-700">Cara membaca laporan</summary>
-          <div class="border-t border-slate-200 px-4 py-3 text-sm leading-relaxed text-slate-600">
-            Neraca Saldo memastikan total debit dan kredit semua akun sama. Laba Rugi memakai rentang tanggal karena mengukur kinerja satu periode, sedangkan Neraca memakai satu tanggal posisi. Laba berjalan di ekuitas adalah pendapatan dikurangi beban sejak awal tahun buku; tanpa baris itu Neraca tidak akan seimbang.
-          </div>
-        </details>
       </section>
 
       <!-- DAILY REPORT CREATE -->
@@ -4835,7 +4842,7 @@
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div class="flex items-center gap-2">
-                <button class="icon-btn" @click="go('reports'); reportTab = 'daily'"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+                <button class="icon-btn" @click="go('daily-report')"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
                 <div><div class="section-title" x-text="dailyReportEditId ? 'Edit Laporan Harian' : 'Buat Laporan Harian'"></div><div class="text-[11px] text-slate-400">Sebagian besar data terisi otomatis dari system.</div></div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -4891,7 +4898,7 @@
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 no-print">
               <div class="flex items-center gap-2">
-                <button class="icon-btn" @click="go('reports'); reportTab = 'daily'"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+                <button class="icon-btn" @click="go('daily-report')"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
                 <div><div class="section-title" x-text="dailyReportViewDoc.code"></div><div class="text-[11px] text-slate-400" x-text="dailyReportDateLabel(dailyReportViewDoc.date) + ' • ' + (dailyReportViewDoc.inputBy || '-')"></div></div>
                 <span class="badge" :class="dailyReportViewDoc.status === 'posted' ? 'badge-green' : 'badge-slate'" x-text="dailyReportViewDoc.status === 'posted' ? 'Posted' : 'Draft'"></span>
               </div>

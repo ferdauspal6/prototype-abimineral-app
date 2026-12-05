@@ -73,8 +73,7 @@ const PAGE_PERMISSION = {
   ledger: 'Laporan Keuangan',
   'trial-balance': 'Laporan Keuangan',
   reports: 'Laporan Keuangan',
-  'daily-report-create': 'Laporan Keuangan',
-  'daily-report-detail': 'Laporan Keuangan',
+  'daily-report': 'Laporan Keuangan',
   'daily-report-create': 'Laporan Keuangan',
   'daily-report-detail': 'Laporan Keuangan',
   stock: 'Stock',
@@ -1782,7 +1781,8 @@ function app() {
         { title: 'Penjualan', items: [
           { page: 'customers', label: 'Master Pelanggan', icon: 'i-users', match: ['customers'] },
           { page: 'promos', label: 'Master Promo', icon: 'i-tag', match: ['promos'] },
-          { page: this.role === 'Sales' ? 'order-customer' : 'orders', label: 'Order', icon: 'i-cart', match: ['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns','sales-return-create','sales-return-detail','sales-return-review','return-shipment'] }
+          { page: this.role === 'Sales' ? 'order-customer' : 'orders', label: 'Order', icon: 'i-cart', match: ['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns','sales-return-create','sales-return-detail','sales-return-review','return-shipment'] },
+          { page: 'daily-report', label: 'Laporan Harian', icon: 'i-receipt', match: ['daily-report','daily-report-create','daily-report-detail'] }
         ]},
         { title: 'Logistik', items: [
           { page: 'warehouses', label: 'Master Gudang', icon: 'i-warehouse', match: ['warehouses'] },
@@ -1816,7 +1816,7 @@ function app() {
           { page: 'hpp', label: 'HPP', icon: 'i-calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail'] },
           { page: 'journals', label: 'Jurnal Umum', icon: 'i-file', match: ['journals','journal-create'] },
           { page: 'ledger', label: 'Buku Besar', icon: 'i-chart', match: ['ledger'] },
-          { page: 'reports', label: 'Laporan', icon: 'i-receipt', match: ['reports','daily-report-create','daily-report-detail'] },
+          { page: 'reports', label: 'Laporan', icon: 'i-receipt', match: ['reports'] },
           { page: 'tax-settings', label: 'Pengaturan Pajak', icon: 'i-percent', match: ['tax-settings'] }
         ]},
         { title: 'Pengguna', items: [
@@ -1904,8 +1904,9 @@ function app() {
         'journal-create': { title: 'Buat Jurnal', crumb: 'Keuangan / Jurnal Umum / Buat' },
         ledger: { title: 'Buku Besar', crumb: 'Keuangan / Buku Besar' },
         reports: { title: 'Laporan', crumb: 'Keuangan / Laporan' },
-        'daily-report-create': { title: 'Buat Laporan Harian', crumb: 'Laporan / Harian / Buat' },
-        'daily-report-detail': { title: 'Detail Laporan Harian', crumb: 'Laporan / Harian / Detail' },
+        'daily-report': { title: 'Laporan Harian', crumb: 'Penjualan / Laporan Harian' },
+        'daily-report-create': { title: 'Buat Laporan Harian', crumb: 'Penjualan / Laporan Harian / Buat' },
+        'daily-report-detail': { title: 'Detail Laporan Harian', crumb: 'Penjualan / Laporan Harian / Detail' },
         'trial-balance': { title: 'Laporan', crumb: 'Keuangan / Laporan' },
         'finance-income': { title: 'Pendapatan Lainnya', crumb: 'Keuangan / Pendapatan Lainnya' },
         'finance-expense': { title: 'Pengeluaran Lainnya', crumb: 'Keuangan / Pengeluaran Lainnya' },
@@ -1927,7 +1928,7 @@ function app() {
     },
     canAccessPage(page) {
       if (page === 'login') return true;
-      if (page === 'reports' && this.canViewDailyReport) return true;
+      if (page === 'daily-report' && this.canViewDailyReport) return true;
       if (page === 'daily-report-detail' && this.canViewDailyReport) return true;
       if (page === 'daily-report-create' && this.canLockDailyReport) return true;
       if (!PAGE_PERMISSION[page]) return true;
@@ -2474,7 +2475,6 @@ function app() {
       this.ensureSalesReturnData();
       this.ensureProductStockLedger();
       this.ensureDailyReportData();
-      if (!this.canViewFinancialReports) this.reportTab = 'daily';
       if (this.ensureCashBankAccounts()) this.saveStore();
       this.syncOrderAudit();
       this.initHpp();
@@ -2585,7 +2585,6 @@ function app() {
     onRoleChange() {
       const user = this.users.find(u => (u.roles || []).includes(this.role));
       if (user) this.currentUserId = user.id;
-      if (!this.canViewFinancialReports) this.reportTab = 'daily';
       this.syncProfileForm();
       if (this.currentUserId && !this.canAccessPage(this.page) && this.page !== 'login') {
         this.page = 'dashboard';
@@ -11552,8 +11551,7 @@ function app() {
       if (this.dailyReportEditId === id) this.dailyReportEditId = null;
       this.persist();
       this.notify('Laporan harian dihapus');
-      this.go('reports');
-      this.reportTab = 'daily';
+      this.go('daily-report');
     },
     copyDailyReportText(doc) {
       const text = this.dailyReportTextFor(doc || this.dailyReportForm || this.dailyReportViewDoc);

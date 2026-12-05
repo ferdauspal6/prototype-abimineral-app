@@ -938,7 +938,7 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 
 ### 7.6a Laporan Harian Produksi & Penjualan
 
-1. Tab **Laporan → Harian** menampilkan tabel laporan:
+1. Menu **Penjualan → Laporan Harian** menampilkan tabel laporan:
    - Nomor `LRH/YYYY/MM/0001`, Tanggal, Keterangan, Status Draft/Posted, Input by, Action.
    - Tombol **Buat Laporan Harian** di kanan atas.
    - Satu tanggal hanya boleh memiliki satu laporan.
