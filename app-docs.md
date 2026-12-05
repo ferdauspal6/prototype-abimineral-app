@@ -284,9 +284,9 @@ Aturan utama:
 - **Harga awal bahan Abi Mineral 220ml (CUP)** mengikuti sheet client: CUP 132, LID 39, STRAW 15, BOX 3.309, LAKBAN 31. **Isi Data Dummy** menyetel ulang harga awal tersebut dan memakai harga yang sama pada PO dummy.
 - **Data dummy HPP** juga membuat:
   - HPP Harian **30 Oktober 2026**: 1.515 Krt, bahan 12.299/Krt, biaya produksi 1.553,76/Krt, HPP **13.852,76/Krt**, status **Selesai**, dan harga modal p1 menjadi **13.853**.
-  - HPP Bulanan **September 2026**: pool 76.271.275, produksi 38.796 dus, tarif 1.966/dus, HPP CUP 13.929, BOTOL 330 29.438, BOTOL 600 30.289, COGS **548.340.391**.
+  - HPP Bulanan **September 2026**: pool 76.271.275, produksi 38.796 Krt, tarif 1.966/Krt, HPP CUP 13.929, BOTOL 330 29.438, BOTOL 600 30.289, COGS **548.340.391**.
   - Order penjualan September: **818.597.314**; laba kotor **270.256.923**; beban operasional termasuk leasing **146.791.770**; laba bersih **123.465.153**.
-- **Skenario demo 30 Oktober**: produksi 1.515 Krt tanpa pergerakan stok; tombol **Demo 30 Oktober** di tab HPP Harian langsung membuka form dengan tanggal 30 Oktober 2026, produk ABI-0001, bonus 32 dus, periode biaya Oktober, dan harga bahan dari master (tanpa override). Memilih tanggal/produk yang sama secara manual juga mengisi otomatis.
+- **Skenario demo 30 Oktober**: produksi 1.515 Krt tanpa pergerakan stok; tombol **Demo 30 Oktober** di tab HPP Harian langsung membuka form dengan tanggal 30 Oktober 2026, produk ABI-0001, bonus 32 Krt, periode biaya Oktober, dan harga bahan dari master (tanpa override). Memilih tanggal/produk yang sama secara manual juga mengisi otomatis.
 - Satu HPP final per tanggal + produk.
 - Daftar HPP Harian memakai satu badge status: **Draft**, **Belum disetujui** (final lama yang belum diterapkan ke harga modal), dan **Selesai**. Kolom Versi dan Status terpisah dihapus; versi lama tidak ditampilkan di daftar.
 - Revisi membuat versi baru dan menandai versi lama **Digantikan**.
@@ -300,26 +300,26 @@ Aturan utama:
   - Gaji/Uang Makan/BPJS memakai toggle **Payroll/Manual** dengan checklist departemen, default **Produksi**.
   - **Rincian Reject** otomatis dan read-only dari selisih bahan baku (pemakaian aktual di atas standar) pada periode produksi.
   - **Overhead** dapat manual atau diambil dari tab Overhead (Stock Barang) kategori `Operasional Produksi` pada bulan produksi.
-  - Tarif per dus = pool ÷ total dus seluruh produk.
-  - HPP per dus = bahan baku per dus + tarif per dus + **penyesuaian per dus**.
-  - HPP per pcs = HPP per dus ÷ pcs per dus produk.
+  - Tarif per Krt = pool ÷ total Krt seluruh produk.
+  - HPP per Krt = bahan baku per Krt + tarif per Krt + **penyesuaian per Krt**.
+  - HPP per pcs = HPP per Krt ÷ pcs per Krt produk.
   - **Bonusan** memiliki mode **Otomatis**, **Total**, atau **Rincian**.
   - Mode Otomatis mengambil qty bonus dari order pada bulan produksi:
     - **Bonus promo** = item `bonus:true` dari order biasa,
     - **Free Sample** = item sample dari order **Sample gratis**,
-    - keduanya dijumlahkan ke total dus dan nilai Bonusan,
+    - keduanya dijumlahkan ke total Krt dan nilai Bonusan,
     - order `cancel`, `cancelled`, `failed`, dan `rejected` tidak dihitung.
-  - Nilai per dus default memakai HPP dasar produk (bahan baku + tarif dasar tanpa bonusan/reject) dan bisa diedit manual.
+  - Nilai per Krt default memakai HPP dasar produk (bahan baku + tarif dasar tanpa bonusan/reject) dan bisa diedit manual.
   - Qty per baris dapat diubah manual dengan alasan wajib; baris manual tidak ditimpa saat **Segarkan dari order**.
   - Draft menyimpan snapshot qty dan signature order; jika order berubah muncul banner **Data bonus order berubah sejak diambil**.
   - Finalisasi mengunci angka; revisi membuat versi baru dan mengambil ulang qty bonus.
   - Sakelar **Masukkan bonusan ke HPP** tetap menentukan apakah Bonusan masuk pool; saat nonaktif nilainya tetap tampil sebagai informasi.
   - Detail HPP Bulanan menampilkan rincian **Bonus Promo** dan **Free Sample** beserta nilai masing-masing.
-  - COGS bulan = Σ HPP per dus × dus produk.
+  - COGS bulan = Σ HPP per Krt × Krt produk.
   - Opsi memasukkan bonusan ke pool dan membulatkan tarif.
   - Bonusan bisa input total atau rincian.
-  - Qty dus dan harga bahan **read-only**: qty dari produksi posted, harga dari rata-rata bergerak.
-  - **Penyesuaian** diisi per dus (boleh negatif) dan langsung menambah/mengurangi HPP akhir.
+  - Qty Krt dan harga bahan **read-only**: qty dari produksi posted, harga dari rata-rata bergerak.
+  - **Penyesuaian** diisi per Krt (boleh negatif) dan langsung menambah/mengurangi HPP akhir.
   - Self-test September 2026: tarif **1.966**, HPP **13.929 / 30.289 / 29.438**, COGS **548.340.391**.
 
 ### 2.6.4 Overhead

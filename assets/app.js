@@ -8117,7 +8117,7 @@ function app() {
       this.go('hpp-create');
     },
     hppDemoScenario() {
-      return { date:'2026-10-30', productId:'p1', outputQty:1515, bonusQty:32, bonusNote:'Bonusan 32 dus' };
+      return { date:'2026-10-30', productId:'p1', outputQty:1515, bonusQty:32, bonusNote:'Bonusan 32 Krt' };
     },
     applyHppDemoScenario() {
       if (!this.hppForm) return false;
@@ -9350,15 +9350,15 @@ function app() {
       if (!form) return 'Form HPP Bulanan belum tersedia';
       if (!form.period) return 'Periode wajib dipilih';
       if (!(form.products || []).length) return 'Tidak ada produk dengan resep dan produksi pada periode ini';
-      if (this.hppBulananTotalDus <= 0) return 'Total dus harus lebih dari 0';
+      if (this.hppBulananTotalDus <= 0) return 'Total Krt harus lebih dari 0';
       for (const product of form.products) {
         const name = this.productName(product.productId);
-        if ((Number(product.qtyDus) || 0) <= 0) return 'Qty dus ' + name + ' harus lebih dari 0';
+        if ((Number(product.qtyDus) || 0) <= 0) return 'Qty Krt ' + name + ' harus lebih dari 0';
         if (product.qtySource === 'manual' && !String(product.qtyNote || '').trim()) return 'Alasan wajib diisi untuk qty manual ' + name;
         if (!(product.materials || []).length) return 'Produk ' + name + ' belum punya resep';
         for (const material of product.materials) {
           if (!material.materialId) return 'Bahan pada ' + name + ' belum dipilih';
-          if ((Number(material.pcsPerDus) || 0) <= 0) return 'Pcs per dus bahan ' + this.materialName(material.materialId) + ' harus lebih dari 0';
+          if ((Number(material.pcsPerDus) || 0) <= 0) return 'Pcs per Krt bahan ' + this.materialName(material.materialId) + ' harus lebih dari 0';
           if ((Number(material.price) || 0) < 0) return 'Harga bahan ' + this.materialName(material.materialId) + ' tidak boleh negatif';
           if (material.priceSource === 'manual' && !String(material.note || '').trim()) return 'Catatan wajib diisi untuk harga manual ' + this.materialName(material.materialId);
         }
@@ -11352,19 +11352,19 @@ function app() {
       lines.push('Pukul ' + (settings.cutoffLabel || '17.00') + ' ' + (settings.tzLabel || 'WITA'));
       lines.push('');
       lines.push('Sisa stock di gudang ' + prevLabel);
-      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.yesterday) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.yesterday) + ' Krt'));
       lines.push('');
       lines.push('Produksi');
-      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.production) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.production) + ' Krt'));
       lines.push('');
       lines.push('Pemasaran');
-      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.sale) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.sale) + ' Krt'));
       lines.push('');
       lines.push('Jumlah Bonus/ sampel barang');
-      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.bonus) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.bonus) + ' Krt'));
       lines.push('');
       lines.push('Sisa stock di Gudang');
-      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.ending) + ' Dus'));
+      values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.ending) + ' Krt'));
       lines.push('');
       lines.push('Sisa stock di Box');
       values.forEach(row => lines.push((row.shortLabel || '') + ' = ' + this.fmt(row.box)));
@@ -11404,7 +11404,7 @@ function app() {
         boxRusak:Object.prototype.hasOwnProperty.call(boxRusak, row.productId) ? Number(boxRusak[row.productId]) || 0 : row.boxRusak
       }));
       const escape = value => this.dailyReportEscape(value);
-      const row = (label, value, suffix = ' Dus') => '<div class="dr-row"><span class="dr-label">' + escape(label) + '</span><span class="dr-value">' + escape(this.fmt(value)) + suffix + '</span></div>';
+      const row = (label, value, suffix = ' Krt') => '<div class="dr-row"><span class="dr-label">' + escape(label) + '</span><span class="dr-value">' + escape(this.fmt(value)) + suffix + '</span></div>';
       const section = (title, rows) => '<div class="dr-section"><div class="dr-section-title">' + escape(title) + '</div>' + rows + '</div>';
       const dateLabel = this.dailyReportDateLabel(doc.date || todayISO());
       const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(doc.date || todayISO()));
@@ -15309,7 +15309,7 @@ function app() {
       this.hppEditId = null;
       this.hppForm = {
         date:'2026-10-30', productId:'p1', allocationPercent:100,
-        bonusQty:32, bonusNote:'Bonusan 32 dus',
+        bonusQty:32, bonusNote:'Bonusan 32 Krt',
         materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0,
         costPeriod:'2026-09',
         monthlyCosts:{ gaji:32637692, uang_makan:7720000, bpjs:3382080, listrik:14567560 },
