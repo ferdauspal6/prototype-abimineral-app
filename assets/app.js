@@ -4,18 +4,19 @@ const rupiah2Fmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency:
 const number2Fmt = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const STORE_KEY = 'abi-mineral-demo';
-const STORE_VERSION = 21;
+const STORE_VERSION = 22;
 const DEMO_PASSWORD = 'rahasia123';
 
 const DOMAIN_KEYS = [
-  'customers', 'products', 'promos', 'orders', 'deliveries', 'returns', 'returnShipments', 'warehouses', 'priceTypes',
+  'customers', 'products', 'promos', 'orders', 'deliveries', 'returns', 'returnShipments', 'warehouses', 'priceTypes', 'stockLedgerMigrated',
   'stockHistory', 'opnames', 'incomes', 'expenses', 'receivables',
   'collections', 'payments', 'users', 'roles', 'monthlyHistory',
   'categories', 'materials', 'suppliers', 'purchaseRequests', 'units', 'purchaseOrders',
   'receipts', 'purchaseReturns', 'stockMovements', 'payables', 'poAdvances', 'accounts', 'journals', 'taxSettings',
   'recipes', 'productions', 'productionLogs', 'toolSpendings',
   'hppSettings', 'biayaProduksiBulanan', 'hppHarian', 'hppLog', 'hppBulanan',
-  'employees', 'attendanceScans', 'attendanceNotes', 'attendanceBatches', 'payrolls', 'hrSettings'
+  'employees', 'attendanceScans', 'attendanceNotes', 'attendanceBatches', 'payrolls', 'hrSettings',
+  'dailyReportNotes', 'dailyReportSettings', 'dailyReports'
 ];
 
 const PAGE_PERMISSION = {
@@ -449,14 +450,15 @@ function seedData() {
   attendanceNotes.push({ id:'notedisp1', employeeId:'emp1', date:'2026-10-06', type:'dispensasi', note:'Dispensasi telat dari admin', by:'Admin', createdAt:'2026-10-06' });
 
   return {
-    priceTypes, customers, products, promos, orders, deliveries, returns, returnShipments: [], warehouses,
+    priceTypes, customers, products, promos, orders, deliveries, returns, returnShipments: [], stockLedgerMigrated:false, warehouses,
     stockHistory, opnames, incomes, expenses, receivables,
     collections, payments, users, roles, monthlyHistory,
     categories, materials, suppliers, purchaseRequests, units, purchaseOrders,
     receipts, purchaseReturns, stockMovements, payables, poAdvances, accounts, journals, taxSettings, permissions,
     recipes, productions, productionLogs, toolSpendings,
     hppSettings, biayaProduksiBulanan, hppHarian, hppLog, hppBulanan,
-    employees, attendanceScans, attendanceNotes, attendanceBatches, payrolls, hrSettings
+    employees, attendanceScans, attendanceNotes, attendanceBatches, payrolls, hrSettings,
+    dailyReportNotes: [], dailyReportSettings: null, dailyReports: []
   };
 }
 
@@ -493,6 +495,7 @@ function app() {
     deliveries: seed.deliveries,
     returns: seed.returns,
     returnShipments: [],
+    stockLedgerMigrated: false,
     warehouses: seed.warehouses,
     stockHistory: seed.stockHistory,
     opnames: seed.opnames,
@@ -545,6 +548,8 @@ function app() {
       const fresh = seedData();
       DOMAIN_KEYS.forEach(key => { this[key] = fresh[key]; });
       this.permissions = fresh.permissions;
+      this.ensureDailyReportData();
+      this.ensureProductStockLedger();
     },
     saveStore() {
       if (this.canvasMode) return;
@@ -1916,6 +1921,7 @@ function app() {
     },
     canAccessPage(page) {
       if (page === 'login') return true;
+      if (page === 'reports' && this.canViewDailyReport) return true;
       if (!PAGE_PERMISSION[page]) return true;
       const perm = PAGE_PERMISSION[page];
       if (!perm) return true;
@@ -2457,6 +2463,9 @@ function app() {
       } catch (e) { this.navCollapsedGroups = []; }
       this.ensureOpeningBalanceAccount();
       this.ensureSalesReturnData();
+      this.ensureProductStockLedger();
+      this.ensureDailyReportData();
+      if (!this.canViewFinancialReports) this.reportTab = 'daily';
       if (this.ensureCashBankAccounts()) this.saveStore();
       this.syncOrderAudit();
       this.initHpp();
@@ -2567,6 +2576,7 @@ function app() {
     onRoleChange() {
       const user = this.users.find(u => (u.roles || []).includes(this.role));
       if (user) this.currentUserId = user.id;
+      if (!this.canViewFinancialReports) this.reportTab = 'daily';
       this.syncProfileForm();
       if (this.currentUserId && !this.canAccessPage(this.page) && this.page !== 'login') {
         this.page = 'dashboard';
@@ -2963,6 +2973,125 @@ function app() {
         ? { name:user.name, username:user.username, email:user.email }
         : { name:this.currentUser, username:'', email:'' };
     },
+    recordProductMovement({ productId, date, type, qty, refType = '', refId = '', refNumber = '', stockEffect = true, unitCost = 0, note = '' }) {
+      if (!productId || !Number(qty)) return null;
+      const movement = {
+        id:'mv' + Date.now() + Math.random().toString(16).slice(2),
+        date:date || todayISO(),
+        productId,
+        materialId:'',
+        warehouseId:'wh1',
+        type,
+        qty:Number(qty) || 0,
+        value:(Number(qty) || 0) * (Number(unitCost) || 0),
+        unitCost:Number(unitCost) || 0,
+        refType,
+        refId,
+        refNumber,
+        stockEffect:stockEffect !== false,
+        note:note || '',
+        createdAt:todayISO()
+      };
+      this.stockMovements = this.stockMovements || [];
+      this.stockMovements.unshift(movement);
+      return movement;
+    },
+    productStockAt(productId, date) {
+      const end = date || todayISO();
+      return (this.stockMovements || [])
+        .filter(movement => movement.productId === productId && movement.stockEffect !== false && String(movement.date || '') <= String(end))
+        .reduce((sum, movement) => sum + (Number(movement.qty) || 0), 0);
+    },
+    ensureProductStockLedger() {
+      if (this.stockLedgerMigrated) return;
+      const productMovements = [];
+      const push = (productId, date, type, qty, refType = '', refId = '', refNumber = '', stockEffect = true, unitCost = 0, note = '') => {
+        if (!productId || !Number(qty)) return;
+        productMovements.push({
+          id:'mv' + Date.now() + Math.random().toString(16).slice(2) + productMovements.length,
+          date:date || todayISO(),
+          productId,
+          materialId:'',
+          warehouseId:'wh1',
+          type,
+          qty:Number(qty) || 0,
+          value:(Number(qty) || 0) * (Number(unitCost) || 0),
+          unitCost:Number(unitCost) || 0,
+          refType,
+          refId,
+          refNumber,
+          stockEffect:stockEffect !== false,
+          note:note || '',
+          createdAt:todayISO()
+        });
+      };
+      (this.orders || []).forEach(order => {
+        if (order.stockApplied === false) return;
+        (order.items || []).forEach(item => {
+          const product = this.product(item.productId);
+          const qty = Number(item.qty) || 0;
+          if (!product.id || !qty) return;
+          push(product.id, order.date || todayISO(), item.bonus ? 'sale-bonus' : 'sale', -qty, 'order', order.id, order.code, true, Number(product.cost) || 0);
+        });
+        if (['cancel','cancelled','rejected','failed'].includes(order.status)) {
+          (order.items || []).forEach(item => {
+            const product = this.product(item.productId);
+            const qty = Number(item.qty) || 0;
+            if (!product.id || !qty) return;
+            push(product.id, order.cancelledAt || order.rejectedAt || order.date || todayISO(), 'order-cancel', qty, 'order', order.id, order.code, true, Number(product.cost) || 0);
+          });
+        }
+      });
+      (this.productions || []).filter(production => production.status === 'posted').forEach(production => {
+        const product = this.product(production.productId);
+        if (!product.id) return;
+        push(product.id, production.date, 'production', Number(production.qty) || 0, 'production', production.id, production.code, true, Number(product.cost) || 0);
+      });
+      (this.opnames || []).filter(row => !row.materialId).forEach(row => {
+        const product = this.product(row.productId);
+        if (!product.id) return;
+        push(product.id, row.date, 'opname', Number(row.qty) || 0, 'opname', row.id, row.code, true, 0, row.description || '');
+      });
+      (this.stockHistory || []).forEach(entry => {
+        if (entry.refType === 'production' || ['production-result','production-usage','production-correction','tool-usage','opname'].includes(entry.type)) return;
+        (entry.items || []).forEach(item => {
+          if (!item.productId) return;
+          push(item.productId, entry.date, 'adjustment', Number(item.qty) || 0, entry.refType || 'stock-history', entry.refId || entry.id, entry.refNumber || entry.code, true, 0, entry.description || '');
+        });
+      });
+      (this.returns || []).forEach(row => {
+        const inspection = row.inspection || {};
+        (inspection.lines || []).forEach(line => {
+          const product = this.product(line.productId);
+          if (!product.id) return;
+          if (Number(line.qtyRestock) > 0) push(product.id, inspection.at || row.receivedAt || row.date, 'return-restock', Number(line.qtyRestock) || 0, 'sales-return', row.id, row.code, true, Number(product.cost) || 0);
+          if (Number(line.qtyReject) > 0) push(product.id, inspection.at || row.receivedAt || row.date, 'return-reject', -(Number(line.qtyReject) || 0), 'sales-return', row.id, row.code, false, Number(product.cost) || 0, line.rejectReason || '');
+        });
+        const replacement = row.replacementSent;
+        (replacement && replacement.lines ? replacement.lines : []).forEach(line => {
+          const product = this.product(line.productId);
+          if (!product.id) return;
+          push(product.id, replacement.at || row.completedAt || row.date, 'return-replacement', -(Number(line.qty) || 0), 'sales-return', row.id, row.code, true, Number(product.cost) || 0);
+        });
+      });
+      const byProduct = {};
+      productMovements.forEach(movement => {
+        byProduct[movement.productId] = byProduct[movement.productId] || { sum:0, firstDate:movement.date };
+        byProduct[movement.productId].sum += Number(movement.qty) || 0;
+        if (String(movement.date) < String(byProduct[movement.productId].firstDate)) byProduct[movement.productId].firstDate = movement.date;
+      });
+      (this.products || []).forEach(product => {
+        const entry = byProduct[product.id] || { sum:0, firstDate:'2000-01-01' };
+        const diff = (Number(product.stock) || 0) - entry.sum;
+        if (Math.abs(diff) > 0.0001) {
+          push(product.id, '2000-01-01', 'opening-balance', diff, 'migration', 'opening-balance', 'SALDO-AWAL', true, 0, 'Penyesuaian saldo awal migrasi stok');
+        }
+      });
+      this.stockMovements = (this.stockMovements || []).filter(movement => !movement.productId);
+      this.stockMovements.push(...productMovements);
+      this.stockLedgerMigrated = true;
+      this.stockLedgerLog = { at:todayISO(), movements:productMovements.length };
+    },
     orderCogs(order) {
       if (order && order.costAtOrder !== undefined) return Number(order.costAtOrder) || 0;
       return (order.items || []).reduce((sum, item) => {
@@ -2974,7 +3103,18 @@ function app() {
       if (!order || !order.stockApplied) return;
       (order.items || []).forEach(item => {
         const prod = this.product(item.productId);
-        if (prod.id) prod.stock = (Number(prod.stock) || 0) + (Number(item.qty) || 0);
+        if (!prod.id) return;
+        prod.stock = (Number(prod.stock) || 0) + (Number(item.qty) || 0);
+        this.recordProductMovement({
+          productId:prod.id,
+          date:todayISO(),
+          type:'order-cancel',
+          qty:Number(item.qty) || 0,
+          refType:'order',
+          refId:order.id,
+          refNumber:order.code,
+          unitCost:Number(prod.cost) || 0
+        });
       });
       order.stockApplied = false;
     },
@@ -3057,6 +3197,9 @@ function app() {
       }
       if (action === 'hpp-bulanan-finalize') {
         this.persistHppBulananFinal();
+      }
+      if (action === 'daily-report-lock') {
+        this.lockDailyReport();
       }
       if (action === 'hpp-bulanan-delete') {
         const row = (this.hppBulanan || []).find(item => item.id === id);
@@ -3502,7 +3645,10 @@ function app() {
             this.rebuildMaterialCost(opname.materialId);
           } else {
             const product = this.product(opname.productId);
-            if (product.id) product.stock = Math.max(0, (Number(product.stock) || 0) - opname.qty);
+            if (product.id) {
+              product.stock = Math.max(0, (Number(product.stock) || 0) - opname.qty);
+              this.recordProductMovement({ productId:product.id, date:todayISO(), type:'opname', qty:-(Number(opname.qty) || 0), refType:'opname', refId:opname.id, refNumber:opname.code, unitCost:Number(product.cost) || 0, note:'Hapus opname' });
+            }
           }
           this.opnames = this.opnames.filter(o => o.id !== id);
           this.notify('Opname dihapus dan stok dikembalikan');
@@ -6281,6 +6427,7 @@ function app() {
     get materialStockRows() {
       const grouped = {};
       this.stockMovements.forEach(movement => {
+        if (!movement.materialId) return;
         const key = movement.materialId + '|' + movement.warehouseId;
         if (!grouped[key]) grouped[key] = { materialId:movement.materialId, warehouseId:movement.warehouseId, qty:0 };
         grouped[key].qty += Number(movement.qty) || 0;
@@ -10989,6 +11136,284 @@ function app() {
     },
     /* ---------- LEDGER & TRIAL BALANCE ---------- */
     ledgerAccountId: 'acc1', ledgerFrom: '', ledgerTo: todayISO(),
+    dailyReportDate: todayISO(),
+    dailyReportSettingsOpen: false,
+    dailyReportSettings: { greeting:'Bismillah,', cutoffLabel:'17.00', tzLabel:'WITA', companyName:'Produk Abi Mineral', showEmptyRows:true, products:[], rejectCauses:[] },
+    dailyReportSettingsForm: { greeting:'Bismillah,', cutoffLabel:'17.00', tzLabel:'WITA', companyName:'Produk Abi Mineral', showEmptyRows:true, products:[], rejectCauses:[] },
+    dailyReportUnlockOpen: false,
+    dailyReportUnlockReason: '',
+    get canViewFinancialReports() {
+      return ['Admin','Manager','Developer'].includes(this.role) || this.rolePermissions(this.role).includes('Laporan Keuangan');
+    },
+    get canViewDailyReport() { return ['Admin','Manager','Supervisor','Logistik','Developer'].includes(this.role); },
+    get canLockDailyReport() { return ['Admin','Manager'].includes(this.role); },
+    dailyReportDefaultSettings() {
+      const labels = [
+        { label:'Cup 220ml', shortLabel:'Cup' },
+        { label:'Botol 330ml', shortLabel:'330' },
+        { label:'Botol 600ml', shortLabel:'600' }
+      ];
+      return {
+        greeting:'Bismillah,',
+        cutoffLabel:'17.00',
+        tzLabel:'WITA',
+        companyName:'Produk Abi Mineral',
+        showEmptyRows:true,
+        products:(this.products || []).filter(product => product.status).slice(0, 3).map((product, index) => ({
+          productId:product.id,
+          label:(labels[index] && labels[index].label) || product.name,
+          shortLabel:(labels[index] && labels[index].shortLabel) || product.name,
+          order:index
+        })),
+        rejectCauses:[
+          { code:'bocor', label:'Bocor' },
+          { code:'lid_miring', label:'Lid miring' },
+          { code:'isi_kurang', label:'Isi air kurang' },
+          { code:'bahan_pabrik', label:'Bahan pabrik' },
+          { code:'lainnya', label:'Lainnya' }
+        ]
+      };
+    },
+    ensureDailyReportData() {
+      if (!Array.isArray(this.dailyReportNotes)) this.dailyReportNotes = [];
+      if (!Array.isArray(this.dailyReports)) this.dailyReports = [];
+      if (!this.dailyReportSettings || typeof this.dailyReportSettings !== 'object') this.dailyReportSettings = this.dailyReportDefaultSettings();
+      const def = this.dailyReportDefaultSettings();
+      this.dailyReportSettings = { ...def, ...this.dailyReportSettings };
+      this.dailyReportSettings.products = Array.isArray(this.dailyReportSettings.products) && this.dailyReportSettings.products.length
+        ? this.dailyReportSettings.products
+        : def.products;
+      this.dailyReportSettings.rejectCauses = Array.isArray(this.dailyReportSettings.rejectCauses) && this.dailyReportSettings.rejectCauses.length
+        ? this.dailyReportSettings.rejectCauses
+        : def.rejectCauses;
+      if (!this.dailyReportDate) this.dailyReportDate = todayISO();
+    },
+    get dailyReportProducts() {
+      this.ensureDailyReportData();
+      return [...(this.dailyReportSettings.products || [])].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    },
+    dailyReportPrevDate(date) { return shiftISO(date || this.dailyReportDate || todayISO(), -1); },
+    dailyReportDateLabel(date) {
+      const d = new Date((date || todayISO()) + 'T00:00:00');
+      return isNaN(d.getTime()) ? (date || '-') : d.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+    },
+    dailyReportMovementTotal(productId, date, types) {
+      return (this.stockMovements || [])
+        .filter(movement => movement.productId === productId && movement.stockEffect !== false && String(movement.date || '') === String(date) && types.includes(movement.type))
+        .reduce((sum, movement) => sum + (Number(movement.qty) || 0), 0);
+    },
+    dailyReportCarryMap(date) {
+      const allowed = ['approved','pickup','received','inspected','waiting_replacement','done','pending','return','discard'];
+      const map = {};
+      (this.returns || []).filter(row => row.source === 'delivery-check' && row.date === date && allowed.includes(row.status)).forEach(row => {
+        (row.items || []).forEach(item => {
+          const qty = item.qtyApproved !== undefined ? Number(item.qtyApproved) || 0 : Number(item.qty) || 0;
+          map[item.productId] = (map[item.productId] || 0) + qty;
+        });
+      });
+      return map;
+    },
+    dailyReportInspectionMap(date) {
+      const map = {};
+      (this.returns || []).forEach(row => {
+        const inspectionDate = String((row.inspection && row.inspection.at) || row.receivedAt || '').slice(0, 10);
+        if (!row.inspection || inspectionDate !== date) return;
+        (row.inspection.lines || []).forEach(line => {
+          const rowMap = map[line.productId] || { restock:0, reject:0, causes:{} };
+          rowMap.restock += Number(line.qtyRestock) || 0;
+          rowMap.reject += Number(line.qtyReject) || 0;
+          if (Number(line.qtyReject) > 0) {
+            const code = line.rejectCause || 'lainnya';
+            rowMap.causes[code] = (rowMap.causes[code] || 0) + (Number(line.qtyReject) || 0);
+          }
+          map[line.productId] = rowMap;
+        });
+      });
+      return map;
+    },
+    get dailyReportNote() {
+      const date = this.dailyReportDate || todayISO();
+      let note = (this.dailyReportNotes || []).find(row => row.date === date);
+      if (!note) {
+        note = { id:'drn' + Date.now(), date, box:{}, boxRusak:{}, extraNote:'', updatedBy:'', updatedAt:'' };
+        this.dailyReportNotes = this.dailyReportNotes || [];
+        this.dailyReportNotes.unshift(note);
+      }
+      note.box = note.box || {};
+      note.boxRusak = note.boxRusak || {};
+      return note;
+    },
+    get dailyReportValues() {
+      const date = this.dailyReportDate || todayISO();
+      const prev = this.dailyReportPrevDate(date);
+      const carry = this.dailyReportCarryMap(date);
+      const carryPrev = this.dailyReportCarryMap(prev);
+      const inspection = this.dailyReportInspectionMap(date);
+      const note = this.dailyReportNote;
+      const causes = this.dailyReportSettings.rejectCauses || [];
+      return this.dailyReportProducts.map(product => {
+        const productId = product.productId;
+        const yesterday = this.productStockAt(productId, prev);
+        const production = this.dailyReportMovementTotal(productId, date, ['production']);
+        const sale = -this.dailyReportMovementTotal(productId, date, ['sale']);
+        const bonus = -this.dailyReportMovementTotal(productId, date, ['sale-bonus']);
+        const other = this.dailyReportMovementTotal(productId, date, ['order-cancel','opname','adjustment','return-restock','return-replacement']);
+        const ending = this.productStockAt(productId, date);
+        const check = yesterday + production + other - sale - bonus;
+        const rejectInfo = inspection[productId] || { restock:0, reject:0, causes:{} };
+        return {
+          productId,
+          label:product.label,
+          shortLabel:product.shortLabel || product.label,
+          yesterday, production, sale, bonus, other, ending,
+          carry:carry[productId] || 0,
+          rejectYesterday:carryPrev[productId] || 0,
+          reject:rejectInfo.reject,
+          repairable:rejectInfo.restock,
+          causes:causes.map(cause => ({ ...cause, qty:Number(rejectInfo.causes[cause.code]) || 0 })).filter(cause => cause.qty > 0),
+          box:Number(note.box[productId]) || 0,
+          boxRusak:Number(note.boxRusak[productId]) || 0,
+          balanced:Math.abs(check - ending) < 0.01
+        };
+      });
+    },
+    get dailyReportLocked() {
+      return (this.dailyReports || []).find(row => row.date === (this.dailyReportDate || todayISO()) && row.status === 'locked') || null;
+    },
+    get dailyReportChanged() {
+      const locked = this.dailyReportLocked;
+      if (!locked) return false;
+      return JSON.stringify(locked.values || []) !== JSON.stringify(this.dailyReportValues);
+    },
+    dailyReportLine(label, value, unit = ' Dus') { return label + ' : ' + (Number(value) ? this.fmt(value) + unit : '0' + unit); },
+    get dailyReportText() {
+      const settings = this.dailyReportSettings;
+      const values = this.dailyReportValues;
+      const dateLabel = this.dailyReportDateLabel(this.dailyReportDate);
+      const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(this.dailyReportDate));
+      const lines = [];
+      lines.push((settings.greeting || 'Bismillah,') + ' laporan produksi dan penjualan ' + (settings.companyName || 'Produk Abi Mineral') + ' tanggal ' + dateLabel);
+      lines.push('Pukul ' + (settings.cutoffLabel || '17.00') + ' ' + (settings.tzLabel || 'WITA'));
+      lines.push('');
+      lines.push('Sisa stock di gudang ' + prevLabel);
+      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.yesterday) + ' Dus'));
+      lines.push('');
+      lines.push('Produksi');
+      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.production) + ' Dus'));
+      lines.push('');
+      lines.push('Pemasaran');
+      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.sale) + ' Dus'));
+      lines.push('');
+      lines.push('Jumlah Bonus/ sampel barang');
+      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.bonus) + ' Dus'));
+      lines.push('');
+      lines.push('Sisa stock di Gudang');
+      values.forEach(row => lines.push(row.label.padEnd(12, ' ') + ': ' + this.fmt(row.ending) + ' Dus'));
+      lines.push('');
+      lines.push('Sisa stock di Box');
+      values.forEach(row => lines.push(row.shortLabel + ' = ' + this.fmt(row.box)));
+      lines.push('');
+      lines.push('Sisa stock di Carry');
+      values.forEach(row => lines.push(row.shortLabel + ' = ' + this.fmt(row.carry)));
+      lines.push('');
+      lines.push('Produk reject kemarin');
+      values.forEach(row => lines.push(row.shortLabel + ' = ' + this.fmt(row.rejectYesterday)));
+      lines.push('');
+      lines.push('Barang reject yg tidak bisa diperbaiki');
+      values.forEach(row => {
+        lines.push(row.shortLabel + ' = ' + this.fmt(row.reject));
+        row.causes.forEach(cause => lines.push('  -> ' + cause.label + ' (' + this.fmt(cause.qty) + ')'));
+      });
+      lines.push('');
+      lines.push('Barang yang bisa diperbaiki');
+      values.forEach(row => lines.push(row.shortLabel + ' = ' + this.fmt(row.repairable)));
+      if (this.dailyReportNote.extraNote) { lines.push(''); lines.push(this.dailyReportNote.extraNote); }
+      return lines.join('\n');
+    },
+    copyDailyReportText() {
+      const text = this.dailyReportText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => this.notify('Teks laporan disalin')).catch(() => this.notify('Gagal menyalin teks', 'error'));
+      } else {
+        this.notify('Clipboard tidak tersedia', 'error');
+      }
+    },
+    printDailyReport() {
+      const style = document.createElement('style');
+      style.id = 'daily-report-print-style';
+      style.textContent = '@media print { @page { size: A4 portrait; margin: 12mm; } }';
+      document.head.appendChild(style);
+      window.print();
+      setTimeout(() => style.remove(), 1200);
+    },
+    saveDailyReportNote() {
+      const note = this.dailyReportNote;
+      note.updatedBy = this.currentUser;
+      note.updatedAt = todayISO();
+      this.persist();
+      this.notify('Catatan harian disimpan');
+    },
+    fillDailyReportBoxFromReturns() {
+      const note = this.dailyReportNote;
+      const carry = this.dailyReportCarryMap(this.dailyReportDate);
+      this.dailyReportProducts.forEach(product => { note.box[product.productId] = Number(carry[product.productId]) || 0; });
+      this.persist();
+      this.notify('Sisa Box diambil dari return hari ini');
+    },
+    askLockDailyReport() {
+      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak mengunci laporan', 'error'); return; }
+      this.askConfirm('daily-report-lock', null, 'Kunci laporan harian?', 'Snapshot laporan ' + this.dailyReportDateLabel(this.dailyReportDate) + ' akan disimpan.', false, 'Kunci');
+    },
+    lockDailyReport() {
+      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak mengunci laporan', 'error'); return; }
+      const locked = this.dailyReportLocked;
+      const payload = {
+        id:(locked && locked.id) || 'dr' + Date.now(),
+        date:this.dailyReportDate,
+        status:'locked',
+        values:JSON.parse(JSON.stringify(this.dailyReportValues)),
+        lockedBy:this.currentUser,
+        lockedAt:todayISO(),
+        unlockedBy:'',
+        unlockedAt:'',
+        unlockReason:''
+      };
+      this.dailyReports = (this.dailyReports || []).filter(row => row.date !== this.dailyReportDate);
+      this.dailyReports.unshift(payload);
+      this.persist();
+      this.notify('Laporan harian dikunci');
+    },
+    openDailyReportUnlock() {
+      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak membuka kunci', 'error'); return; }
+      this.dailyReportUnlockReason = '';
+      this.dailyReportUnlockOpen = true;
+    },
+    saveDailyReportUnlock() {
+      if (!this.canLockDailyReport) return;
+      if (!String(this.dailyReportUnlockReason || '').trim()) { this.notify('Alasan buka kunci wajib diisi', 'error'); return; }
+      const locked = this.dailyReportLocked;
+      if (locked) {
+        locked.status = 'unlocked';
+        locked.unlockedBy = this.currentUser;
+        locked.unlockedAt = todayISO();
+        locked.unlockReason = String(this.dailyReportUnlockReason).trim();
+      }
+      this.dailyReportUnlockOpen = false;
+      this.persist();
+      this.notify('Kunci laporan dibuka');
+    },
+    openDailyReportSettings() {
+      if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak mengubah pengaturan', 'error'); return; }
+      this.dailyReportSettingsForm = JSON.parse(JSON.stringify(this.dailyReportSettings));
+      this.dailyReportSettingsOpen = true;
+    },
+    saveDailyReportSettings() {
+      if (!this.canLockDailyReport) return;
+      this.dailyReportSettings = { ...this.dailyReportSettings, ...this.dailyReportSettingsForm };
+      this.dailyReportSettingsOpen = false;
+      this.persist();
+      this.notify('Pengaturan laporan harian disimpan');
+    },
     reportTab: 'profit', reportAsOf: todayISO(), reportFrom: todayISO().slice(0, 8) + '01', reportTo: todayISO(), reportShowZero: false,
     get ledgerAccountData() { return this.accountById(this.ledgerAccountId) || this.accounts[0] || {}; },
     ledgerAccountOptions() { return [...this.accounts].sort((a, b) => String(a.code).localeCompare(String(b.code))); },
@@ -11585,6 +12010,20 @@ function app() {
         items
       };
       this.orders.unshift(order);
+      items.forEach(item => {
+        const product = this.product(item.productId);
+        if (!product.id) return;
+        this.recordProductMovement({
+          productId:product.id,
+          date:order.date,
+          type:item.bonus ? 'sale-bonus' : 'sale',
+          qty:-(Number(item.qty) || 0),
+          refType:'order',
+          refId:order.id,
+          refNumber:order.code,
+          unitCost:Number(product.cost) || 0
+        });
+      });
       if (!isSample) c.lastOrder = todayISO();
       if (isSample) {
         this.stockHistory.unshift({
@@ -12386,7 +12825,8 @@ function app() {
       this.go('sales-return-create');
     },
     openReturn(order) {
-      return this.startSalesReturnCreate(order, 'delivery-check', this.selectedDeliveryId || '');
+      const source = ['delivery-check','delivery-detail'].includes(this.page) ? 'delivery-check' : 'after-delivery';
+      return this.startSalesReturnCreate(order, source, this.selectedDeliveryId || '');
     },
     onSalesReturnOrderChange() {
       const order = this.salesReturnOrder;
@@ -12740,6 +13180,7 @@ function app() {
             qtyReceived:approved,
             qtyRestock:0,
             qtyReject:0,
+            rejectCause:'',
             rejectReason:'',
             discrepancyNote:''
           };
@@ -12774,7 +13215,7 @@ function app() {
         if (reject > 0) {
           const loss = reject * (Number(product.cost) || 0);
           row.lossValue = (Number(row.lossValue) || 0) + loss;
-          this.stockMovements.unshift({ id:'mv' + Date.now() + Math.random().toString(16).slice(2), date:this.salesReturnInspectionForm.date, productId:product.id, materialId:'', warehouseId:this.salesReturnInspectionForm.warehouseId, type:'return-reject', qty:-reject, value:-loss, unitCost:Number(product.cost) || 0, refType:'sales-return', refId:row.id, refNumber:row.code, createdAt:todayISO(), note:line.rejectReason || '' });
+          this.stockMovements.unshift({ id:'mv' + Date.now() + Math.random().toString(16).slice(2), date:this.salesReturnInspectionForm.date, productId:product.id, materialId:'', warehouseId:this.salesReturnInspectionForm.warehouseId, type:'return-reject', qty:-reject, value:-loss, unitCost:Number(product.cost) || 0, refType:'sales-return', refId:row.id, refNumber:row.code, stockEffect:false, createdAt:todayISO(), note:line.rejectReason || '' });
         }
       });
       const lineMap = new Map(lines.map(line => [line.productId, line]));
@@ -12786,6 +13227,7 @@ function app() {
           qtyReceived:Number(line.qtyReceived) || 0,
           qtyRestock:Number(line.qtyRestock) || 0,
           qtyReject:Number(line.qtyReject) || 0,
+          rejectCause:String(line.rejectCause || '').trim(),
           rejectReason:String(line.rejectReason || '').trim(),
           discrepancyNote:String(line.discrepancyNote || '').trim()
         };
@@ -12793,7 +13235,7 @@ function app() {
       row.warehouseId = this.salesReturnInspectionForm.warehouseId;
       row.receivedBy = this.currentUser;
       row.receivedAt = todayISO();
-      row.inspection = { by:this.currentUser, at:todayISO(), warehouseId:this.salesReturnInspectionForm.warehouseId, lines:JSON.parse(JSON.stringify(lines)) };
+      row.inspection = { by:this.currentUser, at:this.salesReturnInspectionForm.date || todayISO(), warehouseId:this.salesReturnInspectionForm.warehouseId, lines:JSON.parse(JSON.stringify(lines)) };
       this.recalcReturnAfterInspection(row);
       this.settleSalesReturn(row);
       const needsReplacement = (row.items || []).some(item => item.resolution === 'replace' && this.returnItemQty(item, 'qtyApproved') > 0);
@@ -12996,6 +13438,7 @@ function app() {
       const qty = Number(this.stockForm.qty) || 0;
       if (!prod.id || qty <= 0) { this.notify('Pilih barang dan isi qty lebih dari 0', 'error'); return; }
       prod.stock = (Number(prod.stock) || 0) + qty;
+      this.recordProductMovement({ productId:prod.id, date:this.stockForm.date || todayISO(), type:'adjustment', qty, refType:'stock-history', refId:this.stockForm.productId, refNumber:'', unitCost:Number(prod.cost) || 0, note:this.stockForm.description || 'Stock masuk' });
       this.stockHistory.unshift({
         id:'sh' + Date.now(),
         code:this.nextCode('AS', this.stockHistory),
@@ -13242,6 +13685,7 @@ function app() {
       const qty = Number(this.opnameForm.qty) || 0;
       if (!prod.id || qty === 0) { this.notify('Pilih barang dan isi qty selain 0', 'error'); return; }
       prod.stock = (Number(prod.stock) || 0) + qty;
+      this.recordProductMovement({ productId:prod.id, date:this.opnameForm.date || todayISO(), type:'opname', qty, refType:'opname', refId:'', refNumber:'', unitCost:Number(prod.cost) || 0, note:this.opnameForm.description || 'Penyesuaian stok' });
       this.opnames.unshift({
         id:'op' + Date.now(),
         code:this.nextCode('OP', this.opnames),
@@ -13540,6 +13984,7 @@ function app() {
         updatedAt:now
       };
       product.stock = (Number(product.stock) || 0) + production.qty;
+      this.recordProductMovement({ productId:product.id, date:production.date, type:'production', qty:production.qty, refType:'production', refId:production.id, refNumber:code, unitCost:Number(product.cost) || 0 });
       this.stockHistory.unshift({
         id:'sh' + Date.now() + 'a',
         code,
@@ -13621,6 +14066,7 @@ function app() {
       const productDelta = newQty - oldQty;
       if (productDelta !== 0) {
         product.stock = Math.max(0, (Number(product.stock) || 0) + productDelta);
+        this.recordProductMovement({ productId:product.id, date:todayISO(), type:'production', qty:productDelta, refType:'production', refId:original.id, refNumber:original.code, unitCost:Number(product.cost) || 0, note:'Koreksi produksi' });
         this.stockHistory.unshift({
           id:'sh' + Date.now() + 'c',
           code:original.code,
@@ -13973,6 +14419,7 @@ function app() {
       const q = this.materialStockSearch.toLowerCase();
       return [...this.stockMovements]
         .filter(movement => {
+          if (!movement.materialId) return false;
           const material = this.material(movement.materialId);
           if (this.materialStockWarehouse && movement.warehouseId !== this.materialStockWarehouse) return false;
           if (this.materialStockItemType && (material.itemType || 'material') !== this.materialStockItemType) return false;
@@ -15575,6 +16022,9 @@ function app() {
       this.rebuildAllMaterialCosts();
       this.ensureAttendanceRecaps();
       this.ensureSalesReturnData();
+      this.stockLedgerMigrated = false;
+      this.ensureProductStockLedger();
+      this.ensureDailyReportData();
       this.persist();
       if (!this.canvasMode) this.notify('Data dummy berhasil diisi. Silakan jelajahi modul aplikasi.');
       this.go('dashboard');

@@ -842,6 +842,9 @@ Menu Stock dipisah menjadi dua halaman di sidebar:
 Tab **Produk / Barang** di dalam halaman dihapus.
 
 1. **Stock Produk → Stock Aktif**: daftar produk + total stok dari semua gudang.
+   - Perubahan stok produk dicatat sebagai movement produk: `production`, `sale`, `sale-bonus`, `order-cancel`, `opname`, `adjustment`, `return-restock`, `return-replacement`.
+   - `return-reject` tidak mengubah stok jual (`stockEffect:false`).
+   - Saldo historis produk dihitung dari movement dan dilengkapi `opening-balance` saat migrasi.
 2. **Produksi**: membuat produk jadi dari bahan baku berdasarkan resep; standar dapat disesuaikan dengan pemakaian aktual.
 3. **Riwayat**: pergerakan stock masuk, produksi, koreksi produksi, dan overhead; satu dokumen produksi ditampilkan sebagai **satu baris** dengan kolom ID, Tanggal, Gudang, Bahan baku, Jumlah produksi, Keterangan, Input by, dan Action. Nomor PRD dapat diklik menuju detail.
 4. **Opname**: penyesuaian stok per produk/gudang; qty positif menambah, negatif mengurangi.
@@ -932,6 +935,26 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Filter sales (default semua sales).
    - Filter customer (opsional; hanya aktif setelah sales dipilih).
    - File `.xlsx` dengan 21 kolom (invoice, customer, sales, gudang, barang, qty, diskon, harga, alamat, channel, no surat jalan).
+
+### 7.6a Laporan Harian Produksi & Penjualan
+
+1. Tab **Laporan → Harian** menampilkan pratinjau A4 portrait per tanggal.
+2. Sumber angka:
+   - Sisa kemarin = saldo stok produk sampai tanggal − 1.
+   - Produksi = movement `production` pada tanggal.
+   - Pemasaran = movement `sale` pada tanggal.
+   - Bonus/sampel = movement `sale-bonus` pada tanggal.
+   - Sisa akhir = saldo stok produk sampai tanggal.
+   - Carry = qty return disetujui dari sumber **Cek Pengiriman/Surat Jalan** pada tanggal.
+   - Reject kemarin = Carry hari sebelumnya.
+   - Reject tidak bisa diperbaiki = `qtyReject` inspeksi pada tanggal inspeksi.
+   - Bisa diperbaiki = `qtyRestock` inspeksi pada tanggal yang sama.
+   - Box dan Box rusak = catatan harian manual atau ambil dari return hari itu.
+3. Kartu keseimbangan mengecek `sisa kemarin + produksi ± penyesuaian − pemasaran − bonus = sisa akhir`.
+4. Tombol: **Cetak / PDF A4**, **Salin Teks WhatsApp**, **Kunci Laporan**, **Buka Kunci**, **Pengaturan**.
+5. Snapshot laporan terkunci disimpan di `dailyReports`; jika data berubah muncul banner.
+6. Hak akses lihat/cetak/salin: Admin, Manager, Supervisor, Logistik. Kunci/buka kunci: Admin, Manager.
+7. Penyebab reject memakai daftar terkode (bocor, lid miring, isi air kurang, bahan pabrik, lainnya) yang dapat diubah di Pengaturan.
 
 ---
 
