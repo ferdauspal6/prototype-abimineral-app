@@ -4806,7 +4806,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div><div class="section-title">Laporan Harian</div><div class="text-[11px] text-slate-400">Laporan produksi dan penjualan per tanggal.</div></div>
           <div class="flex flex-wrap items-center gap-2">
-            <button x-show="canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan Harian</button>
+            <button x-show="canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 mb-3">
@@ -4823,7 +4823,7 @@
                 <tr>
                   <td><button class="font-semibold text-blue-600 hover:underline" @click="openDailyReport(row)" x-text="row.code"></button></td>
                   <td x-text="dateShort(row.date)"></td>
-                  <td><div x-text="row.note || '-'"></div><span class="sub" x-text="row.box && Object.keys(row.box).length ? 'Catatan box tersedia' : ''"></span></td>
+                  <td><div x-text="row.note || '-'"></div></td>
                   <td><span class="badge" :class="row.status === 'posted' ? 'badge-green' : 'badge-slate'" x-text="row.status === 'posted' ? 'Posted' : 'Draft'"></span></td>
                   <td x-text="row.inputBy || '-'"></td>
                   <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'daily-reports', row)" title="Aksi"><svg class="icon icon-sm"><use href="#i-more"></use></svg></button></td>

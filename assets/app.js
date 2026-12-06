@@ -11206,7 +11206,7 @@ function app() {
         const note = this.dailyReportNotes.find(item => item.date === date) || {};
         return {
           id:row.id || 'dr' + Date.now() + index,
-          code:row.code || this.dailyReportCodeForDate(date),
+          code:String(row.code || this.dailyReportCodeForDate(date)).replace(/^LRH\//, 'LPH/'),
           date,
           note:row.note || row.keterangan || 'Laporan harian',
           status:row.status === 'locked' ? 'posted' : (row.status === 'unlocked' ? 'draft' : (row.status || 'draft')),
@@ -11248,7 +11248,7 @@ function app() {
       return (this.dailyReports || []).some(row => row.date === date && row.id !== excludeId);
     },
     dailyReportCodeForDate(date) {
-      const prefix = 'LRH';
+      const prefix = 'LPH';
       const iso = date || todayISO();
       const seq = nextDocSeq(this.dailyReports || [], prefix, iso);
       return docCode(prefix, iso, seq);
