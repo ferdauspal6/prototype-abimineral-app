@@ -2953,6 +2953,11 @@ function app() {
           { label:'Tolak', icon:'i-x', danger:true, show:this.canApprovePayroll && row.status === 'submitted' && row.createdBy !== this.currentUserId, run:() => this.openPayrollReject(row) },
           { label:'Hapus', icon:'i-trash', danger:true, show:['draft','rejected'].includes(row.status), run:() => this.askPayrollDelete(row) }
         ];
+        case 'daily-reports': return [
+          { label:'Lihat Detail', icon:'i-eye', run:() => this.openDailyReport(row) },
+          { label:'Edit Draft', icon:'i-pencil', show:this.canLockDailyReport && row.status === 'draft', run:() => this.editDailyReport(row) },
+          { label:'Hapus', icon:'i-trash', danger:true, show:this.canLockDailyReport, run:() => this.deleteDailyReport(row) }
+        ];
         case 'hpp-bulanan': return [
           { label:'Lihat Detail', icon:'i-eye', run:() => this.viewHppBulanan(row) },
           { label:'Revisi', icon:'i-refresh', show:row.status === 'final', run:() => this.openHppBulananRevision(row) },
@@ -11145,6 +11150,7 @@ function app() {
     /* ---------- LEDGER & TRIAL BALANCE ---------- */
     ledgerAccountId: 'acc1', ledgerFrom: '', ledgerTo: todayISO(),
     dailyReportDate: todayISO(),
+    dailyReportSearch: '', dailyReportStatus: '', dailyReportDateFrom: '', dailyReportDateTo: '',
     dailyReportForm: null,
     dailyReportEditId: null,
     dailyReportViewId: null,
@@ -11248,7 +11254,14 @@ function app() {
       return docCode(prefix, iso, seq);
     },
     get dailyReportRows() {
-      return [...(this.dailyReports || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.code).localeCompare(String(a.code)));
+      const q = String(this.dailyReportSearch || '').toLowerCase();
+      return [...(this.dailyReports || [])].filter(row => {
+        if (q && !String((row.code || '') + ' ' + (row.note || '')).toLowerCase().includes(q)) return false;
+        if (this.dailyReportStatus && row.status !== this.dailyReportStatus) return false;
+        if (this.dailyReportDateFrom && String(row.date || '') < this.dailyReportDateFrom) return false;
+        if (this.dailyReportDateTo && String(row.date || '') > this.dailyReportDateTo) return false;
+        return true;
+      }).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.code).localeCompare(String(a.code)));
     },
     get dailyReportViewDoc() {
       return (this.dailyReports || []).find(row => row.id === this.dailyReportViewId) || {};

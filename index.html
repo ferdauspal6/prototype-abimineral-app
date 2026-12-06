@@ -4809,6 +4809,12 @@
             <button x-show="canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan Harian</button>
           </div>
         </div>
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <div class="input-icon w-56"><svg class="icon icon-sm"><use href="#i-search"></use></svg><input class="input" placeholder="Cari nomor / keterangan..." x-model="dailyReportSearch"></div>
+          <select class="select w-40" x-model="dailyReportStatus"><option value="">Semua Status</option><option value="draft">Draft</option><option value="posted">Posted</option></select>
+          <input type="date" class="input w-40" x-model="dailyReportDateFrom" title="Dari tanggal" aria-label="Dari tanggal">
+          <input type="date" class="input w-40" x-model="dailyReportDateTo" title="Sampai tanggal" aria-label="Sampai tanggal">
+        </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>Nomor</th><th>Tanggal</th><th>Keterangan</th><th>Status</th><th>Input by</th><th class="actions">Action</th></tr></thead>
@@ -4820,14 +4826,10 @@
                   <td><div x-text="row.note || '-'"></div><span class="sub" x-text="row.box && Object.keys(row.box).length ? 'Catatan box tersedia' : ''"></span></td>
                   <td><span class="badge" :class="row.status === 'posted' ? 'badge-green' : 'badge-slate'" x-text="row.status === 'posted' ? 'Posted' : 'Draft'"></span></td>
                   <td x-text="row.inputBy || '-'"></td>
-                  <td class="actions">
-                    <button class="btn btn-outline btn-xs" @click="openDailyReport(row)">View</button>
-                    <button x-show="canLockDailyReport && row.status === 'draft'" class="btn btn-outline btn-xs" @click="editDailyReport(row)">Edit</button>
-                    <button x-show="canLockDailyReport" class="btn btn-outline btn-xs text-red-600" @click="deleteDailyReport(row)">Delete</button>
-                  </td>
+                  <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'daily-reports', row)" title="Aksi"><svg class="icon icon-sm"><use href="#i-more"></use></svg></button></td>
                 </tr>
               </template>
-              <tr x-show="dailyReportRows.length === 0"><td colspan="6"><div class="empty py-8"><div class="font-semibold">Belum ada laporan harian</div><div class="text-xs text-slate-400">Klik Buat Laporan Harian untuk memulai.</div></div></td></tr>
+              <tr x-show="dailyReportRows.length === 0"><td colspan="6"><div class="empty"><svg class="icon icon-lg text-slate-300"><use href="#i-folder-search"></use></svg><div class="font-semibold mt-2">Data Tidak Ditemukan</div><div class="text-xs text-slate-400">Coba ubah filter atau buat laporan harian baru.</div></div></td></tr>
             </tbody>
           </table>
         </div>
