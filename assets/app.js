@@ -11151,6 +11151,7 @@ function app() {
     ledgerAccountId: 'acc1', ledgerFrom: '', ledgerTo: todayISO(),
     dailyReportDate: todayISO(),
     dailyReportSearch: '', dailyReportStatus: '', dailyReportDateFrom: '', dailyReportDateTo: '',
+    dailyReportRangeOpen: false, dailyReportRangeCursor: '',
     dailyReportForm: null,
     dailyReportEditId: null,
     dailyReportViewId: null,
@@ -11252,6 +11253,85 @@ function app() {
       const iso = date || todayISO();
       const seq = nextDocSeq(this.dailyReports || [], prefix, iso);
       return docCode(prefix, iso, seq);
+    },
+    get dailyReportRangeLabel() {
+      const from = this.dailyReportDateFrom;
+      const to = this.dailyReportDateTo;
+      if (from && to) return this.dateShort(from) + ' - ' + this.dateShort(to);
+      if (from) return this.dateShort(from) + ' - ...';
+      return 'Pilih rentang tanggal';
+    },
+    get dailyReportRangeMonthLabel() {
+      const base = this.dailyReportRangeCursor || this.dailyReportDateFrom || todayISO();
+      const d = new Date(String(base).slice(0, 7) + '-01T00:00:00');
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('id-ID', { month:'long', year:'numeric' });
+    },
+    get dailyReportRangeDays() {
+      const base = this.dailyReportRangeCursor || this.dailyReportDateFrom || todayISO();
+      const first = new Date(String(base).slice(0, 7) + '-01T00:00:00');
+      if (isNaN(first.getTime())) return [];
+      const mondayFirst = (first.getDay() + 6) % 7;
+      const start = new Date(first);
+      start.setDate(start.getDate() - mondayFirst);
+      const from = this.dailyReportDateFrom || '';
+      const to = this.dailyReportDateTo || '';
+      const days = [];
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const iso = isoLocal(d);
+        days.push({
+          iso,
+          day:d.getDate(),
+          inMonth:d.getMonth() === first.getMonth(),
+          isToday:iso === todayISO(),
+          isStart:!!from && iso === from,
+          isEnd:!!to && iso === to,
+          inRange:!!from && !!to && iso > from && iso < to
+        });
+      }
+      return days;
+    },
+    dailyReportRangeInit() {
+      const base = this.dailyReportDateFrom || todayISO();
+      this.dailyReportRangeCursor = String(base).slice(0, 7) + '-01';
+    },
+    dailyReportRangePrev() {
+      const base = (this.dailyReportRangeCursor || todayISO()).slice(0, 7) + '-01';
+      const d = new Date(base + 'T00:00:00');
+      d.setMonth(d.getMonth() - 1);
+      this.dailyReportRangeCursor = isoLocal(d).slice(0, 7) + '-01';
+    },
+    dailyReportRangeNext() {
+      const base = (this.dailyReportRangeCursor || todayISO()).slice(0, 7) + '-01';
+      const d = new Date(base + 'T00:00:00');
+      d.setMonth(d.getMonth() + 1);
+      this.dailyReportRangeCursor = isoLocal(d).slice(0, 7) + '-01';
+    },
+    dailyReportRangePick(iso) {
+      const from = this.dailyReportDateFrom || '';
+      const to = this.dailyReportDateTo || '';
+      if (!from || (from && to)) {
+        this.dailyReportDateFrom = iso;
+        this.dailyReportDateTo = '';
+        return;
+      }
+      if (iso < from) {
+        this.dailyReportDateFrom = iso;
+        return;
+      }
+      this.dailyReportDateTo = iso;
+    },
+    dailyReportRangePreset(days) {
+      const end = todayISO();
+      this.dailyReportDateFrom = shiftISO(end, -(Number(days) - 1));
+      this.dailyReportDateTo = end;
+      this.dailyReportRangeCursor = String(this.dailyReportDateFrom).slice(0, 7) + '-01';
+    },
+    dailyReportRangeClear() {
+      this.dailyReportDateFrom = '';
+      this.dailyReportDateTo = '';
     },
     get dailyReportRows() {
       const q = String(this.dailyReportSearch || '').toLowerCase();
