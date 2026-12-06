@@ -4803,17 +4803,16 @@
 
       <!-- DAILY REPORT LIST -->
       <section x-show="page === 'daily-report'">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div><div class="section-title">Laporan Harian</div><div class="text-[11px] text-slate-400">Laporan produksi dan penjualan per tanggal.</div></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="input-icon w-56"><svg class="icon icon-sm"><use href="#i-search"></use></svg><input class="input" placeholder="Cari nomor / keterangan..." x-model="dailyReportSearch"></div>
+            <select class="select w-40" x-model="dailyReportStatus"><option value="">Semua Status</option><option value="draft">Draft</option><option value="posted">Posted</option></select>
+            <input type="date" class="input w-40" x-model="dailyReportDateFrom" title="Dari tanggal" aria-label="Dari tanggal">
+            <input type="date" class="input w-40" x-model="dailyReportDateTo" title="Sampai tanggal" aria-label="Sampai tanggal">
+          </div>
           <div class="flex flex-wrap items-center gap-2">
             <button x-show="canLockDailyReport" class="btn btn-primary" @click="startDailyReportCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan</button>
           </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 mb-3">
-          <div class="input-icon w-56"><svg class="icon icon-sm"><use href="#i-search"></use></svg><input class="input" placeholder="Cari nomor / keterangan..." x-model="dailyReportSearch"></div>
-          <select class="select w-40" x-model="dailyReportStatus"><option value="">Semua Status</option><option value="draft">Draft</option><option value="posted">Posted</option></select>
-          <input type="date" class="input w-40" x-model="dailyReportDateFrom" title="Dari tanggal" aria-label="Dari tanggal">
-          <input type="date" class="input w-40" x-model="dailyReportDateTo" title="Sampai tanggal" aria-label="Sampai tanggal">
         </div>
         <div class="table-wrap">
           <table class="data-table">
