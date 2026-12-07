@@ -314,9 +314,12 @@ html.canvas-measuring *::after { transition: none !important; animation: none !i
 .dr-table .dr-empty { text-align:center; color:#64748b; padding:10px; }
 .dr-table .dr-total-row td { background:#f8fafc; border-top:2px solid #64748b; }
 .dr-table .dr-group-start td { border-top:2px solid #64748b; }
+.dr-table .dr-merged-cell { vertical-align:top; background:#f8fafc; }
 .dr-table-flex { break-inside:auto; }
+.dr-fleet-group { break-inside:avoid; }
 .data-table .dr-group-start td { border-top:2px solid #cbd5e1; }
 .data-table .dr-total-row td { background:#f8fafc; }
+.data-table .dr-merged-cell { vertical-align:top !important; background:#f8fafc; }
 .dr-extra { margin-top:10px; padding-top:8px; border-top:1px solid #cbd5e1; font-size:10.5px; white-space:pre-line; }
 @media print {
   .daily-report-sheet .dr-sheet { font-size:9pt; }

@@ -11631,16 +11631,21 @@ function app() {
       html += table('Ringkasan Produksi & Penjualan (Krt)',
         '<th>Produk</th><th class="num">Sisa Kemarin</th><th class="num">Produksi</th><th class="num">Pemasaran</th><th class="num">Bonus/Sampel</th><th class="num">Sisa Akhir</th>',
         values.map(v => '<tr><td class="dr-product">' + escape(v.label) + '</td><td class="num">' + escape(this.fmt(v.yesterday)) + '</td><td class="num">' + escape(this.fmt(v.production)) + '</td><td class="num">' + escape(this.fmt(v.sale)) + '</td><td class="num">' + escape(this.fmt(v.bonus)) + '</td><td class="num dr-strong">' + escape(this.fmt(v.ending)) + '</td></tr>').join(''));
-      const fleetHead = '<th>Armada</th><th>Surat Jalan</th><th>Produk</th><th class="num">Qty (Krt)</th>';
-      const fleetRows = fleet.length
+      const fleetHead = '<th>Armada</th><th>Surat Jalan</th><th>Produk</th><th class="num">Qty (Krt)</th><th class="num">Total (Krt)</th>';
+      const fleetBody = fleet.length
         ? fleet.map(group => {
-          const items = (group.items && group.items.length) ? group.items : values.map(v => ({ productId:v.productId, label:v.label, qty:0 }));
+          const items = (group.items && group.items.length) ? group.items : [{ productId:'', label:'-', qty:0 }];
+          const rowspan = Math.max(1, items.length);
           const codes = group.deliveryCodes && group.deliveryCodes.length ? group.deliveryCodes.join(', ') : '-';
-          const productRows = items.map((item, index) => '<tr class="' + (index === 0 ? 'dr-group-start' : '') + '"><td class="dr-product">' + (index === 0 ? escape(group.car) : '') + '</td><td>' + (index === 0 ? escape(codes) : '') + '</td><td class="' + (index === 0 ? 'dr-product' : '') + '">' + escape(item.label) + '</td><td class="num">' + escape(this.fmt(item.qty || 0)) + '</td></tr>').join('');
-          return productRows + '<tr class="dr-total-row"><td></td><td></td><td class="dr-strong">Total</td><td class="num dr-strong">' + escape(this.fmt(group.total || 0)) + '</td></tr>';
+          const rows = items.map((item, index) => '<tr class="' + (index === 0 ? 'dr-group-start' : '') + '">' +
+            (index === 0 ? '<td rowspan="' + rowspan + '" class="dr-product dr-merged-cell">' + escape(group.car) + '</td><td rowspan="' + rowspan + '" class="dr-merged-cell">' + escape(codes) + '</td>' : '') +
+            '<td class="' + (index === 0 ? 'dr-product' : '') + '">' + escape(item.label) + '</td><td class="num">' + escape(this.fmt(item.qty || 0)) + '</td>' +
+            (index === 0 ? '<td rowspan="' + rowspan + '" class="num dr-strong dr-merged-cell">' + escape(this.fmt(group.total || 0)) + '</td>' : '') +
+            '</tr>').join('');
+          return '<tbody class="dr-fleet-group">' + rows + '</tbody>';
         }).join('')
-        : '<tr><td colspan="4" class="dr-empty">Belum ada return armada pada tanggal ini.</td></tr>';
-      html += table('Sisa Stock di Armada (Krt)', fleetHead, fleetRows, 'dr-table-flex');
+        : '<tbody><tr><td colspan="5" class="dr-empty">Belum ada return armada pada tanggal ini.</td></tr></tbody>';
+      html += '<div class="dr-table-block dr-table-flex"><div class="dr-table-title">Sisa Stock di Armada (Krt)</div><table class="dr-table"><thead><tr>' + fleetHead + '</tr></thead>' + fleetBody + '</table></div>';
       html += table('Reject & Perbaikan',
         '<th>Produk</th><th class="num">Reject Kemarin</th><th class="num">Tidak Bisa Diperbaiki</th><th class="num">Bisa Diperbaiki</th><th>Penyebab</th><th class="num">Box Rusak (pcs)</th>',
         values.map(v => '<tr><td class="dr-product">' + escape(v.label) + '</td><td class="num">' + escape(this.fmt(v.rejectYesterday)) + '</td><td class="num">' + escape(this.fmt(v.reject)) + '</td><td class="num">' + escape(this.fmt(v.repairable)) + '</td><td class="dr-cause-cell">' + causeText(v) + '</td><td class="num">' + escape(this.fmt(v.boxRusak)) + '</td></tr>').join(''));
