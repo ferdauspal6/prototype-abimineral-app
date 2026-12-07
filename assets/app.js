@@ -75,6 +75,7 @@ const PAGE_PERMISSION = {
   reports: 'Laporan Keuangan',
   'daily-report': 'Laporan Keuangan',
   'daily-report-create': 'Laporan Keuangan',
+  'daily-report-preview': 'Laporan Keuangan',
   'daily-report-detail': 'Laporan Keuangan',
   stock: 'Stock',
   'stock-product': 'Stock',
@@ -1907,6 +1908,7 @@ function app() {
         'daily-report': { title: 'Laporan Harian', crumb: 'Penjualan / Laporan Harian' },
         'daily-report-create': { title: 'Buat Laporan Harian', crumb: 'Penjualan / Laporan Harian / Buat' },
         'daily-report-detail': { title: 'Detail Laporan Harian', crumb: 'Penjualan / Laporan Harian / Detail' },
+        'daily-report-preview': { title: 'Print Laporan Harian', crumb: 'Penjualan / Laporan Harian / Print' },
         'trial-balance': { title: 'Laporan', crumb: 'Keuangan / Laporan' },
         'finance-income': { title: 'Pendapatan Lainnya', crumb: 'Keuangan / Pendapatan Lainnya' },
         'finance-expense': { title: 'Pengeluaran Lainnya', crumb: 'Keuangan / Pengeluaran Lainnya' },
@@ -1930,6 +1932,7 @@ function app() {
       if (page === 'login') return true;
       if (page === 'daily-report' && this.canViewDailyReport) return true;
       if (page === 'daily-report-detail' && this.canViewDailyReport) return true;
+      if (page === 'daily-report-preview' && this.canViewDailyReport) return true;
       if (page === 'daily-report-create' && this.canLockDailyReport) return true;
       if (!PAGE_PERMISSION[page]) return true;
       const perm = PAGE_PERMISSION[page];
@@ -1947,6 +1950,7 @@ function app() {
       if (page === 'purchase-order-preview') return this.purchaseOrders.length > 0;
       if (page === 'receipt-preview') return this.receipts.length > 0;
       if (page === 'daily-report-detail') return (this.dailyReports || []).length > 0;
+      if (page === 'daily-report-preview') return !!(this.dailyReportPreviewDoc && this.dailyReportPreviewDoc.date);
       return true;
     },
     applyStockPageView(page) {
@@ -11155,6 +11159,8 @@ function app() {
     dailyReportForm: null,
     dailyReportEditId: null,
     dailyReportViewId: null,
+    dailyReportPreviewDoc: null,
+    dailyReportPreviewFrom: '',
     dailyReportSettings: { cutoffLabel:'17.00', tzLabel:'WITA', companyName:'CV TOU MASAGENA MINERAL', showEmptyRows:true, products:[], rejectCauses:[] },
     get canViewFinancialReports() {
       return ['Admin','Manager','Developer'].includes(this.role) || this.rolePermissions(this.role).includes('Laporan Keuangan');
@@ -11702,6 +11708,36 @@ function app() {
       document.head.appendChild(style);
       window.print();
       setTimeout(() => style.remove(), 1200);
+    },
+    openDailyReportPreview() {
+      const form = this.dailyReportForm;
+      if (!form) { this.notify('Form laporan tidak ditemukan', 'error'); return; }
+      if (!form.date) { this.notify('Tanggal laporan wajib diisi sebelum Print', 'error'); return; }
+      const values = this.dailyReportValuesFor(form.date, form.box || {}, form.boxRusak || {});
+      this.dailyReportPreviewFrom = 'daily-report-create';
+      this.dailyReportPreviewDoc = {
+        code:String(form.code || 'LPH/DRAFT'),
+        date:form.date,
+        note:String(form.note || ''),
+        status:String(form.status || 'draft'),
+        box:{ ...(form.box || {}) },
+        boxRusak:{ ...(form.boxRusak || {}) },
+        extraNote:String(form.extraNote || ''),
+        values
+      };
+      this.go('daily-report-preview');
+    },
+    closeDailyReportPreview() {
+      const from = this.dailyReportPreviewFrom;
+      this.dailyReportPreviewDoc = null;
+      this.dailyReportPreviewFrom = '';
+      if (from === 'daily-report-detail' && this.dailyReportViewId) this.go('daily-report-detail');
+      else this.go('daily-report-create');
+    },
+    get dailyReportPreviewTarget() {
+      if (this.dailyReportPreviewDoc) return this.dailyReportPreviewDoc;
+      const row = this.dailyReportViewDoc;
+      return row && row.id ? row : null;
     },
     fillDailyReportBoxFromReturns() {
       const form = this.dailyReportForm;
