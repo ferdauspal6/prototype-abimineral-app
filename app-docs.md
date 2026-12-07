@@ -954,7 +954,7 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Pemasaran = movement `sale` pada tanggal.
    - Bonus/sampel = movement `sale-bonus` pada tanggal.
    - Sisa akhir = saldo stok produk sampai tanggal.
-   - Sisa stock armada = qty return pada tanggal laporan, dikelompokkan per `delivery.car` dari Surat Jalan. Return rejected/cancelled tidak dihitung; return tanpa Surat Jalan masuk baris Tanpa Surat Jalan.
+   - Sisa stock armada = qty return pada tanggal laporan, dikelompokkan per `delivery.car` dari Surat Jalan. Return rejected/cancelled tidak dihitung; return tanpa Surat Jalan masuk baris Tanpa Surat Jalan. Tabel memakai format Armada | Surat Jalan | Produk | Qty (Krt) agar penambahan produk tidak menambah kolom.
    - Reject kemarin = Carry hari sebelumnya.
    - Reject tidak bisa diperbaiki = `qtyReject` inspeksi pada tanggal inspeksi.
    - Bisa diperbaiki = `qtyRestock` inspeksi pada tanggal yang sama.

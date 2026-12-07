@@ -313,6 +313,10 @@ html.canvas-measuring *::after { transition: none !important; animation: none !i
 .dr-table .dr-cause-cell { color:#475569; font-size:9.5px; }
 .dr-table .dr-empty { text-align:center; color:#64748b; padding:10px; }
 .dr-table .dr-total-row td { background:#f8fafc; border-top:2px solid #64748b; }
+.dr-table .dr-group-start td { border-top:2px solid #64748b; }
+.dr-table-flex { break-inside:auto; }
+.data-table .dr-group-start td { border-top:2px solid #cbd5e1; }
+.data-table .dr-total-row td { background:#f8fafc; }
 .dr-extra { margin-top:10px; padding-top:8px; border-top:1px solid #cbd5e1; font-size:10.5px; white-space:pre-line; }
 @media print {
   .daily-report-sheet .dr-sheet { font-size:9pt; }
@@ -320,6 +324,9 @@ html.canvas-measuring *::after { transition: none !important; animation: none !i
   .daily-report-sheet .dr-table th,
   .daily-report-sheet .dr-table td { border:1px solid #0f172b; padding:3px 5px; font-size:8pt; color:#000 !important; }
   .daily-report-sheet .dr-table th { background:#f1f5f9 !important; }
+  .daily-report-sheet .dr-table thead { display:table-header-group; }
+  .daily-report-sheet .dr-table tr { break-inside:avoid; }
+  .daily-report-sheet .dr-table .dr-group-start td { border-top:2px solid #0f172b; }
 }
 @media (max-width: 640px) {
   .dr-meta-grid { grid-template-columns:1fr; gap:2px; }

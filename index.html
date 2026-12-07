@@ -5049,18 +5049,19 @@
             </div>
             <div class="card p-4">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="section-title">Sisa Stock di Armada</div><span class="badge badge-slate">Otomatis dari return hari ini</span></div>
-              <div class="table-wrap"><table class="data-table"><thead><tr><th>Armada</th><th>Surat Jalan</th><template x-for="row in dailyReportForm.values" :key="row.productId"><th class="num" x-text="row.label"></th></template><th class="num">Total</th></tr></thead><tbody>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Armada</th><th>Surat Jalan</th><th>Produk</th><th class="num">Qty (Krt)</th></tr></thead><tbody>
                 <template x-for="group in dailyReportForm.fleet" :key="group.car">
-                  <tr>
-                    <td class="font-semibold" x-text="group.car"></td>
-                    <td x-text="(group.deliveryCodes || []).join(', ') || '-'"></td>
-                    <template x-for="row in dailyReportForm.values" :key="row.productId">
-                      <td class="num" x-text="fmt(((group.items || []).find(item => item.productId === row.productId) || {}).qty || 0)"></td>
-                    </template>
-                    <td class="num font-semibold" x-text="fmt(group.total)"></td>
-                  </tr>
+                  <template x-for="(item, itemIndex) in (group.items || [])" :key="group.car + '-' + item.productId">
+                    <tr :class="itemIndex === 0 ? 'dr-group-start' : ''">
+                      <td class="font-semibold" x-text="itemIndex === 0 ? group.car : ''"></td>
+                      <td x-text="itemIndex === 0 ? ((group.deliveryCodes || []).join(', ') || '-') : ''"></td>
+                      <td :class="itemIndex === 0 ? 'font-semibold' : ''" x-text="item.label"></td>
+                      <td class="num" x-text="fmt(item.qty || 0)"></td>
+                    </tr>
+                  </template>
+                  <tr class="dr-total-row"><td></td><td></td><td class="font-semibold">Total</td><td class="num font-semibold" x-text="fmt(group.total)"></td></tr>
                 </template>
-                <tr x-show="!dailyReportForm.fleet || dailyReportForm.fleet.length === 0"><td :colspan="dailyReportForm.values.length + 3"><div class="empty py-6"><div class="font-semibold">Belum ada return armada</div><div class="text-xs text-slate-400">Sisa stock armada muncul dari return pada tanggal laporan.</div></div></td></tr>
+                <tr x-show="!dailyReportForm.fleet || dailyReportForm.fleet.length === 0"><td colspan="4"><div class="empty py-6"><div class="font-semibold">Belum ada return armada</div><div class="text-xs text-slate-400">Sisa stock armada muncul dari return pada tanggal laporan.</div></div></td></tr>
               </tbody></table></div>
             </div>
           </div>
