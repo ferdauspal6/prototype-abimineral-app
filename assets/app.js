@@ -11227,6 +11227,7 @@ function app() {
           postedBy:row.postedBy || row.lockedBy || '',
           postedAt:row.postedAt || row.lockedAt || '',
           history:Array.isArray(row.history) ? row.history : [],
+          fleet:Array.isArray(row.fleet) ? row.fleet : null,
           isDummy:!!row.isDummy
         };
       });
@@ -11390,6 +11391,38 @@ function app() {
       });
       return map;
     },
+    dailyReportFleetValues(date) {
+      const target = String(date || todayISO());
+      const products = this.dailyReportProducts;
+      const groups = new Map();
+      (this.returns || []).forEach(row => {
+        if (String(row.date || '') !== target) return;
+        if (['rejected', 'cancelled'].includes(row.status)) return;
+        const delivery = this.delivery(row.deliveryId);
+        const car = String((delivery && delivery.car) || row.car || '').trim() || 'Tanpa Surat Jalan';
+        const key = car;
+        if (!groups.has(key)) groups.set(key, { car, deliveryCodes:[], qty:{} });
+        const group = groups.get(key);
+        if (delivery && delivery.code && !group.deliveryCodes.includes(delivery.code)) group.deliveryCodes.push(delivery.code);
+        (row.items || []).forEach(item => {
+          const qty = item.qtyApproved !== undefined && item.qtyApproved !== null ? Number(item.qtyApproved) || 0 : Number(item.qty) || 0;
+          group.qty[item.productId] = (group.qty[item.productId] || 0) + qty;
+        });
+      });
+      return [...groups.values()].map(group => {
+        const items = products.map(product => ({
+          productId:product.productId,
+          label:product.label,
+          qty:Number(group.qty[product.productId]) || 0
+        }));
+        return {
+          car:group.car,
+          deliveryCodes:[...group.deliveryCodes],
+          items,
+          total:items.reduce((sum, item) => sum + item.qty, 0)
+        };
+      }).sort((a, b) => a.car.localeCompare(b.car));
+    },
     dailyReportValuesFor(date, box = {}, boxRusak = {}) {
       const prev = this.dailyReportPrevDate(date);
       const carry = this.dailyReportCarryMap(date);
@@ -11452,6 +11485,7 @@ function app() {
       }));
       const dateLabel = this.dailyReportDateLabel(doc.date || todayISO());
       const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(doc.date || todayISO()));
+      const fleet = Array.isArray(doc.fleet) ? doc.fleet : this.dailyReportFleetValues(doc.date || todayISO());
       const lines = [];
       lines.push('LAPORAN PRODUKSI DAN PENJUALAN HARIAN');
       lines.push(settings.companyName || 'CV TOU MASAGENA MINERAL');
@@ -11473,11 +11507,19 @@ function app() {
       lines.push('Sisa stock di Gudang');
       values.forEach(row => lines.push((row.label || '').padEnd(12, ' ') + ': ' + this.fmt(row.ending) + ' Krt'));
       lines.push('');
-      lines.push('Sisa stock di Box');
-      values.forEach(row => lines.push((row.label || '') + ' = ' + this.fmt(row.box)));
-      lines.push('');
-      lines.push('Sisa stock di Carry');
-      values.forEach(row => lines.push((row.label || '') + ' = ' + this.fmt(row.carry)));
+      lines.push('Sisa stock di armada');
+      if (!fleet.length) {
+        lines.push('- Belum ada return armada pada tanggal ini.');
+      } else {
+        fleet.forEach(group => {
+          const codes = group.deliveryCodes && group.deliveryCodes.length ? ' (' + group.deliveryCodes.join(', ') + ')' : '';
+          lines.push(group.car + codes);
+          values.forEach(row => {
+            const item = (group.items || []).find(entry => entry.productId === row.productId);
+            lines.push('  ' + (row.label || '') + ' = ' + this.fmt(item ? item.qty : 0) + ' Krt');
+          });
+        });
+      }
       lines.push('');
       lines.push('Produk reject kemarin');
       values.forEach(row => lines.push((row.label || '') + ' = ' + this.fmt(row.rejectYesterday)));
@@ -11491,8 +11533,7 @@ function app() {
         lines.push((row.label || '') + ' = ' + this.fmt(row.repairable) + (causes ? ' -> ' + causes : ''));
       });
       values.forEach(row => {
-        const suffix = String(row.boxRusakLabel || '').startsWith('Box') ? ' pcs (rusak)' : ' pcs (rusak/bocor)';
-        lines.push((row.label || '') + ' (Box Rusak) = ' + this.fmt(row.boxRusak) + suffix);
+        lines.push((row.label || '') + ' (Box Rusak) = ' + this.fmt(row.boxRusak) + ' pcs');
       });
       if (doc.extraNote) { lines.push(''); lines.push(doc.extraNote); }
       return lines.join('\n');
@@ -11511,36 +11552,38 @@ function app() {
         boxRusak:Object.prototype.hasOwnProperty.call(boxRusak, row.productId) ? Number(boxRusak[row.productId]) || 0 : row.boxRusak
       }));
       const escape = value => this.dailyReportEscape(value);
-      const row = (label, value, suffix = ' Krt') => '<div class="dr-row"><span class="dr-label">' + escape(label) + '</span><span class="dr-value">' + escape(this.fmt(value)) + suffix + '</span></div>';
-      const section = (title, rows) => '<div class="dr-section"><div class="dr-section-title">' + escape(title) + '</div>' + rows + '</div>';
       const dateLabel = this.dailyReportDateLabel(doc.date || todayISO());
-      const prevLabel = this.dailyReportDateLabel(this.dailyReportPrevDate(doc.date || todayISO()));
+      const code = String(doc.code || 'DRAFT');
+      const inputBy = String(doc.inputBy || this.currentUser || '-');
+      const note = String(doc.note || '-');
+      const fleet = Array.isArray(doc.fleet) ? doc.fleet : this.dailyReportFleetValues(doc.date || todayISO());
+      const causeText = value => {
+        const causes = (value.causes || []).map(cause => escape(cause.label.toLowerCase()) + ' (' + escape(this.fmt(cause.qty)) + ')').join(', ');
+        return causes || '-';
+      };
+      const table = (title, head, rows) => '<div class="dr-table-block"><div class="dr-table-title">' + escape(title) + '</div><table class="dr-table"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
       let html = '<div class="dr-sheet">';
-      html += '<div class="dr-head"><div><div class="dr-company">CV TOU MASAGENA MINERAL</div><div class="dr-sub">Laporan Produksi &amp; Penjualan Harian</div></div><div class="dr-meta"><div>' + escape(dateLabel) + '</div><div>Pukul ' + escape(settings.cutoffLabel || '17.00') + ' ' + escape(settings.tzLabel || 'WITA') + '</div></div></div>';
-      html += section('Sisa stock di gudang ' + prevLabel, values.map(v => row(v.label, v.yesterday)).join(''));
-      html += section('Produksi', values.map(v => row(v.label, v.production)).join(''));
-      html += section('Pemasaran', values.map(v => row(v.label, v.sale)).join(''));
-      html += section('Jumlah Bonus / Sampel Barang', values.map(v => row(v.label, v.bonus)).join(''));
-      html += section('Sisa stock di Gudang', values.map(v => row(v.label, v.ending)).join(''));
-      html += '<div class="dr-grid">';
-      html += section('Sisa stock di Box', values.map(v => row(v.label, v.box, '')).join(''));
-      html += section('Sisa stock di Carry', values.map(v => row(v.label, v.carry, '')).join(''));
+      html += '<div class="dr-head"><div><div class="dr-company">CV TOU MASAGENA MINERAL</div><div class="dr-address">Jl. Dharma Praja, Kersik Putih</div></div><div class="dr-head-right"><div class="dr-title">DAILY REPORT</div><div class="dr-code">' + escape(code) + '</div></div></div>';
+      html += '<div class="dr-meta-grid">';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Tanggal</span><span class="dr-meta-value">' + escape(dateLabel) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Pukul</span><span class="dr-meta-value">' + escape(settings.cutoffLabel || '17.00') + ' ' + escape(settings.tzLabel || 'WITA') + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Keterangan</span><span class="dr-meta-value">' + escape(note) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Input by</span><span class="dr-meta-value">' + escape(inputBy) + '</span></div>';
       html += '</div>';
-      html += '<div class="dr-grid">';
-      html += section('Produk reject kemarin', values.map(v => row(v.label, v.rejectYesterday, '')).join(''));
-      html += section('Barang reject yang tidak bisa diperbaiki', values.map(v => row(v.label, v.reject, '')).join(''));
-      html += '</div>';
-      let repairRows = '';
-      values.forEach(v => {
-        const causes = (v.causes || []).map(cause => escape(cause.label.toLowerCase()) + '(' + escape(this.fmt(cause.qty)) + ')').join(', ');
-        repairRows += '<div class="dr-row"><span class="dr-label">' + escape(v.label) + '</span><span class="dr-value">' + escape(this.fmt(v.repairable)) + '</span></div>';
-        if (causes) repairRows += '<div class="dr-cause">→ ' + causes + '</div>';
-      });
-      values.forEach(v => {
-        const suffix = String(v.boxRusakLabel || '').startsWith('Box') ? ' pcs (rusak)' : ' pcs (rusak/bocor)';
-        repairRows += '<div class="dr-row dr-row-note"><span class="dr-label">' + escape((v.label || '') + ' (Box Rusak)') + '</span><span class="dr-value">' + escape(this.fmt(v.boxRusak)) + suffix + '</span></div>';
-      });
-      html += section('Barang yang bisa diperbaiki', repairRows);
+      html += table('Ringkasan Produksi & Penjualan (Krt)',
+        '<th>Produk</th><th class="num">Sisa Kemarin</th><th class="num">Produksi</th><th class="num">Pemasaran</th><th class="num">Bonus/Sampel</th><th class="num">Sisa Akhir</th>',
+        values.map(v => '<tr><td class="dr-product">' + escape(v.label) + '</td><td class="num">' + escape(this.fmt(v.yesterday)) + '</td><td class="num">' + escape(this.fmt(v.production)) + '</td><td class="num">' + escape(this.fmt(v.sale)) + '</td><td class="num">' + escape(this.fmt(v.bonus)) + '</td><td class="num dr-strong">' + escape(this.fmt(v.ending)) + '</td></tr>').join(''));
+      const fleetHead = '<th>Armada</th><th>Surat Jalan</th>' + values.map(v => '<th class="num">' + escape(v.label) + '</th>').join('') + '<th class="num">Total</th>';
+      const fleetRows = fleet.length
+        ? fleet.map(group => '<tr><td class="dr-product">' + escape(group.car) + '</td><td>' + (group.deliveryCodes && group.deliveryCodes.length ? escape(group.deliveryCodes.join(', ')) : '-') + '</td>' + values.map(v => {
+          const item = (group.items || []).find(row => row.productId === v.productId);
+          return '<td class="num">' + escape(this.fmt(item ? item.qty : 0)) + '</td>';
+        }).join('') + '<td class="num dr-strong">' + escape(this.fmt(group.total || 0)) + '</td></tr>').join('')
+        : '<tr><td colspan="' + (values.length + 3) + '" class="dr-empty">Belum ada return armada pada tanggal ini.</td></tr>';
+      html += table('Sisa Stock di Armada (Krt)', fleetHead, fleetRows);
+      html += table('Reject & Perbaikan',
+        '<th>Produk</th><th class="num">Reject Kemarin</th><th class="num">Tidak Bisa Diperbaiki</th><th class="num">Bisa Diperbaiki</th><th>Penyebab</th><th class="num">Box Rusak (pcs)</th>',
+        values.map(v => '<tr><td class="dr-product">' + escape(v.label) + '</td><td class="num">' + escape(this.fmt(v.rejectYesterday)) + '</td><td class="num">' + escape(this.fmt(v.reject)) + '</td><td class="num">' + escape(this.fmt(v.repairable)) + '</td><td class="dr-cause-cell">' + causeText(v) + '</td><td class="num">' + escape(this.fmt(v.boxRusak)) + '</td></tr>').join(''));
       if (doc.extraNote) html += '<div class="dr-extra">' + escape(doc.extraNote) + '</div>';
       html += '</div>';
       return html;
@@ -11579,6 +11622,7 @@ function app() {
           postedBy:status === 'posted' ? 'Manager' : '',
           postedAt:status === 'posted' ? date : '',
           history:[{ action:status, by:'Admin', at:date, note:'Data dummy' }],
+          fleet:this.dailyReportFleetValues(date),
           isDummy:true
         };
         this.dailyReports.unshift(row);
@@ -11593,7 +11637,8 @@ function app() {
       this.dailyReportForm = {
         id:'', code:'', date, note:'', status:'draft',
         box:{ ...(note.box || {}) }, boxRusak:{ ...(note.boxRusak || {}) }, extraNote:note.extraNote || '',
-        values:date ? this.dailyReportValuesFor(date, note.box || {}, note.boxRusak || {}) : []
+        values:date ? this.dailyReportValuesFor(date, note.box || {}, note.boxRusak || {}) : [],
+        fleet:date ? this.dailyReportFleetValues(date) : []
       };
       this.go('daily-report-create');
     },
@@ -11608,18 +11653,20 @@ function app() {
       this.dailyReportEditId = row.id;
       this.dailyReportForm = {
         ...JSON.parse(JSON.stringify(row)),
-        values:this.dailyReportValuesFor(row.date, row.box || {}, row.boxRusak || {})
+        values:this.dailyReportValuesFor(row.date, row.box || {}, row.boxRusak || {}),
+        fleet:this.dailyReportFleetValues(row.date)
       };
       this.go('daily-report-create');
     },
     onDailyReportDateChange() {
       const form = this.dailyReportForm;
       if (!form) return;
-      if (!form.date) { form.values = []; return; }
+      if (!form.date) { form.values = []; form.fleet = []; return; }
       if (this.dailyReportDateTaken(form.date, this.dailyReportEditId)) {
         this.notify('Tanggal ini sudah terinput. Pilih tanggal lain.', 'error');
         form.date = '';
         form.values = [];
+        form.fleet = [];
         return;
       }
       this.dailyReportDate = form.date;
@@ -11628,6 +11675,7 @@ function app() {
       form.boxRusak = { ...(note.boxRusak || {}) };
       form.extraNote = note.extraNote || '';
       form.values = this.dailyReportValuesFor(form.date, form.box, form.boxRusak);
+      form.fleet = this.dailyReportFleetValues(form.date);
     },
     saveDailyReport(status = 'draft') {
       const form = this.dailyReportForm;
@@ -11635,6 +11683,7 @@ function app() {
       if (!form.date) { this.notify('Tanggal laporan wajib diisi', 'error'); return; }
       if (this.dailyReportDateTaken(form.date, this.dailyReportEditId)) { this.notify('Tanggal ini sudah terinput', 'error'); return; }
       form.values = this.dailyReportValuesFor(form.date, form.box, form.boxRusak);
+      form.fleet = this.dailyReportFleetValues(form.date);
       const now = todayISO();
       let row = this.dailyReportEditId ? (this.dailyReports || []).find(item => item.id === this.dailyReportEditId) : null;
       if (!row) {
@@ -11653,7 +11702,8 @@ function app() {
           updatedAt:now,
           postedBy:'',
           postedAt:'',
-          history:[]
+          history:[],
+          fleet:[]
         };
         this.dailyReports = this.dailyReports || [];
         this.dailyReports.unshift(row);
@@ -11664,6 +11714,7 @@ function app() {
       row.boxRusak = { ...(form.boxRusak || {}) };
       row.extraNote = String(form.extraNote || '');
       row.values = JSON.parse(JSON.stringify(form.values));
+      row.fleet = JSON.parse(JSON.stringify(form.fleet || []));
       row.updatedAt = now;
       row.status = status === 'posted' ? 'posted' : 'draft';
       if (row.status === 'posted') {
@@ -11714,6 +11765,7 @@ function app() {
       if (!form) { this.notify('Form laporan tidak ditemukan', 'error'); return; }
       if (!form.date) { this.notify('Tanggal laporan wajib diisi sebelum Print', 'error'); return; }
       const values = this.dailyReportValuesFor(form.date, form.box || {}, form.boxRusak || {});
+      const fleet = this.dailyReportFleetValues(form.date);
       this.dailyReportPreviewFrom = 'daily-report-create';
       this.dailyReportPreviewDoc = {
         code:String(form.code || 'LPH/DRAFT'),
@@ -11723,7 +11775,9 @@ function app() {
         box:{ ...(form.box || {}) },
         boxRusak:{ ...(form.boxRusak || {}) },
         extraNote:String(form.extraNote || ''),
-        values
+        inputBy:String(form.inputBy || this.currentUser || ''),
+        values,
+        fleet
       };
       this.go('daily-report-preview');
     },
@@ -11738,13 +11792,6 @@ function app() {
       if (this.dailyReportPreviewDoc) return this.dailyReportPreviewDoc;
       const row = this.dailyReportViewDoc;
       return row && row.id ? row : null;
-    },
-    fillDailyReportBoxFromReturns() {
-      const form = this.dailyReportForm;
-      if (!form) return;
-      const carry = this.dailyReportCarryMap(form.date);
-      this.dailyReportProducts.forEach(product => { form.box[product.productId] = Number(carry[product.productId]) || 0; });
-      this.notify('Sisa Box diambil dari return hari ini');
     },
     reportTab: 'profit', reportAsOf: todayISO(), reportFrom: todayISO().slice(0, 8) + '01', reportTo: todayISO(), reportShowZero: false,
     get ledgerAccountData() { return this.accountById(this.ledgerAccountId) || this.accounts[0] || {}; },
@@ -16272,7 +16319,7 @@ function app() {
       }
       this.seedDummyHppHarian();
       makeDelivery([order3], 'shipping', d(-3), 'Rina');
-      makeDelivery([order4, order5], 'success', d(-1), 'Sari');
+      const dummyReturnDelivery = makeDelivery([order4, order5], 'success', d(-1), 'Sari');
       makeDelivery([order2], 'pending', now, 'Rina');
       const rec1 = makeReceivable(order5, 300000, 100000, shiftISO(order5.date, 14));
       const rec2 = makeReceivable(order4, order4.total, 0, shiftISO(order4.date, 14));
@@ -16287,6 +16334,7 @@ function app() {
         id:'r' + Date.now(),
         code:code('RTN', d(-1)),
         orderId:order5.id,
+        deliveryId:dummyReturnDelivery ? dummyReturnDelivery.id : '',
         productId:'p1',
         name:this.productName('p1'),
         qty:1,
@@ -16303,7 +16351,7 @@ function app() {
         id:'rdummy' + Date.now(),
         code:code('RTN', d(-1)),
         orderId:order5.id,
-        deliveryId:'',
+        deliveryId:dummyReturnDelivery ? dummyReturnDelivery.id : '',
         customerId:order5.customerId,
         date:d(-1),
         source:'delivery-check',

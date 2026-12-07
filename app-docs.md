@@ -945,27 +945,27 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Draft dapat diedit; Posted tidak dapat diedit, hanya View/Print.
    - Posted dapat dihapus; setelah dihapus tanggal tersedia lagi.
    - Create/Edit/Delete: Admin dan Manager. View/Print/Copy: Admin, Manager, Supervisor, Logistik.
-2. Halaman Buat/Edit berisi input manual Tanggal, Keterangan, Box, Box Rusak, Catatan Tambahan; data produksi, pemasaran, bonus, carry, reject, dan stok terisi otomatis. Nama produk diambil langsung dari Master Produk.
+2. Halaman Buat/Edit berisi input manual Tanggal, Keterangan, Box Rusak, dan Catatan Tambahan; data produksi, pemasaran, bonus, reject, stok, serta sisa stock armada terisi otomatis. Nama produk diambil langsung dari Master Produk.
 3. Sumber angka:
    - Sisa kemarin = saldo stok produk sampai tanggal − 1.
    - Produksi = movement `production` pada tanggal.
    - Pemasaran = movement `sale` pada tanggal.
    - Bonus/sampel = movement `sale-bonus` pada tanggal.
    - Sisa akhir = saldo stok produk sampai tanggal.
-   - Carry = qty return disetujui dari sumber **Cek Pengiriman/Surat Jalan** pada tanggal.
+   - Sisa stock armada = qty return pada tanggal laporan, dikelompokkan per `delivery.car` dari Surat Jalan. Return rejected/cancelled tidak dihitung; return tanpa Surat Jalan masuk baris Tanpa Surat Jalan.
    - Reject kemarin = Carry hari sebelumnya.
    - Reject tidak bisa diperbaiki = `qtyReject` inspeksi pada tanggal inspeksi.
    - Bisa diperbaiki = `qtyRestock` inspeksi pada tanggal yang sama.
-   - Box dan Box rusak = catatan harian manual atau ambil dari return hari itu.
+   - Box rusak = catatan harian manual dalam pcs.
 4. Kartu keseimbangan mengecek `sisa kemarin + produksi ± penyesuaian − pemasaran − bonus = sisa akhir`.
-5. Format laporan formal tanpa sapaan; tombol: **Cetak / PDF A4**, **Salin Teks WhatsApp**.
-6. Submit laporan menyimpan snapshot Posted di `dailyReports`.
+5. Format cetak memakai header perusahaan dan **DAILY REPORT** seperti invoice, dengan meta Tanggal, Keterangan, Input by, dan tabel ringkas. Tombol: **Print**, **Salin Teks WhatsApp**.
+6. Submit laporan menyimpan snapshot Posted di `dailyReports`, termasuk snapshot sisa stock armada.
 7. Hak akses lihat/cetak/salin: Admin, Manager, Supervisor, Logistik.
 8. Penyebab bisa diperbaiki/reject memakai daftar terkode (bocor, lid miring, isi air kurang, bahan pabrik, lainnya).
 9. **Isi Data Dummy** menambahkan contoh laporan harian:
    - satu laporan Posted untuk tanggal kemarin,
    - satu Draft untuk dua hari lalu,
-   - contoh return Cek Pengiriman dengan Carry, reject, dan barang bisa diperbaiki.
+   - contoh return Cek Pengiriman dengan armada Surat Jalan, reject, dan barang bisa diperbaiki.
 
 ---
 
