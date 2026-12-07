@@ -3733,6 +3733,8 @@ function app() {
         }));
         this.journals = [];
         this.dailyFunds = [];
+        this.dailyReports = [];
+        this.dailyReportNotes = [];
         this.customers = this.customers.map(customer => ({
           ...customer,
           lastOrder: null,
@@ -7767,7 +7769,7 @@ function app() {
       return { none:'Tidak dibulatkan', component:'Bulatkan tiap komponen', final:'Bulatkan HPP akhir' }[value || 'none'] || 'Tidak dibulatkan';
     },
     get hppCopySourcePeriods() {
-      const periods = new Set(['2026-09','2026-10','2026-11']);
+      const periods = new Set([monthKeyOffset(-3), monthKeyOffset(-2), monthKeyOffset(-1)]);
       (this.biayaProduksiBulanan || []).forEach(row => { if (row.period) periods.add(row.period); });
       return [...periods].filter(period => period !== this.hppMonthlyPeriod).sort();
     },
@@ -7775,11 +7777,16 @@ function app() {
       return (this.biayaProduksiBulanan || []).some(row => row.period === period);
     },
     seedDummyMonthlyPeriod(period) {
-      const factors = { '2026-09':1, '2026-10':1, '2026-11':1.03 };
-      const factor = factors[period] != null ? factors[period] : 1;
-      const isOctober = period === '2026-10';
-      const base = { gaji:32637692, uang_makan:7720000, bpjs:3382080, bonusan:9187785, reject:4902758, air:286400, listrik:14567560, overhead:3587000 };
-      const counts = { gaji:12, uang_makan:12, bpjs:12 };
+      const factor = period === monthKeyOffset(-1) ? 1.03 : 1;
+      const isLatest = period === monthKeyOffset(-1);
+      const payroll = this.hppPayrollSummary(period);
+      const base = {
+        gaji:payroll.gaji || 32637692,
+        uang_makan:payroll.uangMakan || 7720000,
+        bpjs:payroll.bpjs || 3382080,
+        bonusan:9187785, reject:4902758, air:286400, listrik:14567560, overhead:3587000
+      };
+      const counts = { gaji:payroll.headcount || 12, uang_makan:payroll.headcount || 12, bpjs:payroll.headcount || 12 };
       this.biayaProduksiBulanan = (this.biayaProduksiBulanan || []).filter(row => row.period !== period);
       const rows = Object.keys(base).map(component => ({
         id:'bpb' + Date.now() + Math.random().toString(16).slice(2),
@@ -7788,8 +7795,8 @@ function app() {
         value:Math.round(base[component] * factor),
         employeeCount:counts[component] != null ? counts[component] : null,
         sourceType:'manual',
-        type:isOctober ? 'aktual' : 'estimasi',
-        note:period === '2026-09' ? 'Data Excel September 2026' : (isOctober ? 'Data client HPP 30 Oktober' : 'Data dummy prototipe'),
+        type:isLatest ? 'aktual' : 'estimasi',
+        note:isLatest ? 'Data dummy periode terakhir' : 'Data dummy periode sebelumnya',
         createdBy:this.currentUser || 'Admin',
         updatedBy:this.currentUser || 'Admin',
         updatedAt:todayISO(),
@@ -7799,7 +7806,7 @@ function app() {
       return rows;
     },
     seedDummyMonthlyPeriods() {
-      ['2026-09','2026-10','2026-11'].forEach(period => this.seedDummyMonthlyPeriod(period));
+      [monthKeyOffset(-3), monthKeyOffset(-2), monthKeyOffset(-1)].forEach(period => this.seedDummyMonthlyPeriod(period));
     },
     copyHppMonthlyFromPeriod(period) {
       if (!period) return;
@@ -8135,7 +8142,7 @@ function app() {
       const period = this.hppForm ? this.hppForm.payrollPeriod : '';
       return period ? 'Payroll ' + monthLongLabel(period) : 'Payroll';
     },
-    get hppDemoAvailable() { return (this.productions || []).some(row => row.date === '2026-10-30' && row.productId === 'p1'); },
+    get hppDemoAvailable() { return (this.productions || []).some(row => row.date === todayISO() && row.productId === 'p1'); },
     startHppDemo() {
       const demo = this.hppDemoScenario();
       this.startHppCreate();
@@ -8143,7 +8150,7 @@ function app() {
       this.hppForm.productId = demo.productId;
       this.onHppDateChange();
       this.onHppProductChange();
-      this.notify('Skenario demo 30 Oktober dimuat: 1.515 Krt dengan harga bahan client.');
+      this.notify('Skenario demo hari ini dimuat: ' + this.fmt(demo.outputQty) + ' Krt.');
     },
     startHppCreate() {
       this.hppEditId = null;
@@ -8165,7 +8172,8 @@ function app() {
       this.go('hpp-create');
     },
     hppDemoScenario() {
-      return { date:'2026-10-30', productId:'p1', outputQty:1515, bonusQty:32, bonusNote:'Bonusan 32 Krt' };
+      const production = (this.productions || []).find(row => row.date === todayISO() && row.productId === 'p1');
+      return { date:todayISO(), productId:'p1', outputQty:production ? Number(production.qty) || 120 : 120, bonusQty:32, bonusNote:'Bonusan 32 Krt' };
     },
     applyHppDemoScenario() {
       if (!this.hppForm) return false;
@@ -8181,7 +8189,7 @@ function app() {
         return false;
       }
       this.hppForm.materialOverrides = {};
-      this.hppLoadMonthlyCosts('2026-10');
+      this.hppLoadMonthlyCosts(this.hppDefaultCostPeriod(demo.date));
       this.hppForm.airPerDus = this.hppDefaultAirRate();
       this.hppForm.overheadPerDus = 0;
       this.hppForm.bonusQty = demo.bonusQty;
@@ -8192,7 +8200,7 @@ function app() {
     onHppDateChange() {
       if (!this.hppForm) return;
       this.hppLoadMonthlyCosts(this.hppDefaultCostPeriod(this.hppForm.date));
-      if (this.applyHppDemoScenario()) this.notify('Skenario demo 30 Oktober aktif: periode biaya dan bonus diisi otomatis.');
+      if (this.applyHppDemoScenario()) this.notify('Skenario demo hari ini aktif: periode biaya dan bonus diisi otomatis.');
     },
     onHppProductChange() {
       if (this.applyHppDemoScenario()) this.notify('Skenario demo 30 Oktober aktif: periode biaya dan bonus diisi otomatis.');
@@ -11645,7 +11653,7 @@ function app() {
     },
     seedDummyDailyReports() {
       this.dailyReports = (this.dailyReports || []).filter(row => !row.isDummy);
-      const dates = [shiftISO(todayISO(), -1), shiftISO(todayISO(), -2)];
+      const dates = [todayISO(), shiftISO(todayISO(), -1)];
       dates.forEach((date, index) => {
         if (this.dailyReportDateTaken(date)) return;
         const products = this.dailyReportProducts;
@@ -11682,12 +11690,12 @@ function app() {
       const oldDummyIds = new Set((this.dailyFunds || []).filter(row => row.isDummy).map(row => row.id));
       this.journals = (this.journals || []).filter(journal => !(journal.source === 'daily-fund-allocation' && oldDummyIds.has(journal.sourceId)));
       this.dailyFunds = (this.dailyFunds || []).filter(row => !row.isDummy);
-      const dates = [shiftISO(todayISO(), -2), shiftISO(todayISO(), -1)];
+      const dates = [todayISO(), shiftISO(todayISO(), -1)];
       dates.forEach((date, index) => {
         if (this.dailyFundDateTaken(date)) return;
-        const status = index === 1 ? 'posted' : 'draft';
+        const status = index === 0 ? 'posted' : 'draft';
         let computed = this.dailyFundCompute(date, 0);
-        const allocation = index === 1
+        const allocation = index === 0
           ? Math.min(6000000, Math.floor((computed.totalCashAdmin * 0.35) / 1000) * 1000)
           : 0;
         if (allocation > 0) computed = this.dailyFundCompute(date, allocation);
@@ -11696,7 +11704,7 @@ function app() {
           id:'dfdummy' + Date.now() + index,
           code:this.dailyFundCodeForDate(date),
           date,
-          note:index === 1 ? 'Laporan dana harian' : 'Draft laporan dana harian',
+          note:index === 0 ? 'Laporan dana harian' : 'Draft laporan dana harian',
           status,
           inputBy:'Admin',
           createdAt:date,
@@ -15953,7 +15961,7 @@ function app() {
         'clear-transactions',
         null,
         'Hapus semua transaksi?',
-        'Order, surat jalan, return, piutang, penagihan, pembayaran, riwayat stok, opname, pendapatan/pengeluaran, Purchase Request, Purchase Order, Penerimaan Barang, Return Pembelian, laporan dana harian, jurnal, dan utang akan dihapus. Master data tetap; stok barang mentah direset ke 0.'
+        'Order, surat jalan, return, piutang, penagihan, pembayaran, riwayat stok, opname, pendapatan/pengeluaran, Purchase Request, Purchase Order, Penerimaan Barang, Return Pembelian, laporan harian, laporan dana harian, jurnal, dan utang akan dihapus. Master data tetap; stok barang mentah direset ke 0.'
       );
     },
     fillDummyData() {
@@ -15987,28 +15995,153 @@ function app() {
         if (!(this.recipes || []).some(item => item.productId === recipe.productId && item.materialId === recipe.materialId)) this.recipes.push({ ...recipe });
       });
     },
+    seedDummyHrData() {
+      const now = todayISO();
+      const current = now.slice(0, 7);
+      const previous = previousMonthKey(current);
+      this.attendanceScans = [];
+      this.attendanceNotes = [];
+      this.attendanceBatches = [];
+      this.payrolls = [];
+      const employees = (this.employees || []).filter(employee => employee.status !== false);
+      const previousBatchId = 'batchprev' + Date.now();
+      const currentBatchId = 'batchnow' + Date.now();
+      const buildPeriod = (period, endDay, batchId) => {
+        const previousNotes = { emp3:[7], emp5:[14], emp8:[9], emp10:[19] };
+        const currentNotes = { emp2:[3], emp6:[4] };
+        const alfaDays = { emp2:[5], emp9:[6] };
+        employees.forEach((employee, employeeIndex) => {
+          for (let day = 1; day <= endDay; day += 1) {
+            const date = period + '-' + pad2(day);
+            if (date > now) continue;
+            const weekday = new Date(date + 'T12:00:00').getDay();
+            const isToday = date === now;
+            if (weekday === 0 && !isToday) continue;
+            let noteType = '';
+            if (isToday) {
+              if (employee.id === 'emp1') noteType = 'lembur';
+              else if (employee.id === 'emp3') noteType = 'izin';
+              else if (employee.id === 'emp5') noteType = 'sakit';
+              else if (employee.id === 'emp8') noteType = 'cuti';
+            } else if (period === previous && (previousNotes[employee.id] || []).includes(day)) {
+              noteType = day === 14 ? 'sakit' : (day === 9 ? 'izin' : (day === 19 ? 'sakit' : 'izin'));
+            } else if (period === current && (currentNotes[employee.id] || []).includes(day)) {
+              noteType = 'izin';
+            }
+            if (noteType === 'lembur') {
+              this.attendanceNotes.push({ id:'note' + employee.id + date, employeeId:employee.id, date, type:'lembur', note:'Lembur produksi hari ini', by:'Admin', createdAt:date });
+              continue;
+            }
+            if (noteType) {
+              this.attendanceNotes.push({ id:'note' + employee.id + date, employeeId:employee.id, date, type:noteType, note:noteType === 'izin' ? 'Izin keperluan keluarga' : noteType === 'cuti' ? 'Cuti tahunan' : 'Sakit dengan surat', by:'Admin', createdAt:date });
+              continue;
+            }
+            if (!isToday && period === current && (alfaDays[employee.id] || []).includes(day)) continue;
+            const late = (day + employeeIndex) % 9 === 0;
+            const scan1 = late ? '08:' + pad2(20 + (employeeIndex % 5)) + ':00' : '07:' + pad2(40 + ((employeeIndex + day) % 15)) + ':00';
+            const scan2 = (employeeIndex + day) % 7 === 0 ? '17:' + pad2((5 + employeeIndex) % 60) + ':00' : '';
+            this.attendanceScans.push({ id:'scan' + employee.id + date, employeeId:employee.id, pin:employee.pin, nip:employee.nip, name:employee.name, date, scan1, scan2, batchId });
+          }
+        });
+        return this.attendanceScans.filter(scan => scan.batchId === batchId).length;
+      };
+      const previousEnd = periodEndDate(previous);
+      this.attendanceBatches.push({ id:previousBatchId, fileName:'ALL DAY ' + previous + '.xls', at:previousEnd, by:'Admin', period:previous, rows:0, status:'saved', createdAt:previousEnd, savedAt:previousEnd, savedBy:'Admin' });
+      const previousRows = buildPeriod(previous, Number(previousEnd.slice(-2)), previousBatchId);
+      this.attendanceBatches[this.attendanceBatches.length - 1].rows = previousRows;
+      this.attendanceBatches.push({ id:currentBatchId, fileName:'ALL DAY ' + current + '.xls', at:now, by:'Admin', period:current, rows:0, status:'draft', createdAt:now });
+      const currentRows = buildPeriod(current, Number(now.slice(-2)), currentBatchId);
+      this.attendanceBatches[this.attendanceBatches.length - 1].rows = currentRows;
+      this.attendancePeriod = current;
+      this.attendanceRecapId = currentBatchId;
+      const currentDates = this.hrPeriodDays(current).filter(date => date <= now);
+      const currentPayrollRows = this.employeesActive.map(employee => {
+        const row = this.buildPayrollRows(current, current).find(item => item.employeeId === employee.id);
+        const summary = this.attendanceSummaryDates(employee, currentDates);
+        const group = this.attendanceGroupSettings(employee);
+        return {
+          ...row,
+          hkAbsensi:summary.hkDibayar,
+          hk:summary.hkDibayar,
+          hariTelat:summary.telat,
+          lateNoMeal:!!group.lateNoMeal,
+          hariMakan:Math.max(0, summary.hkDibayar - (group.lateNoMeal ? summary.telatTanpaMakan : 0)),
+          hkLembur:summary.lembur,
+          lemburAmount:Number(summary.lemburAmount) || 0,
+          lemburAmountSet:!!summary.lemburAmountSet,
+          potPerizinan:Number(summary.potPerizinan) || 0
+        };
+      });
+      this.payrolls = [
+        {
+          id:'paynow' + Date.now(),
+          code:'PAY-' + current + '-0001',
+          period:current,
+          attendancePeriod:current,
+          version:1,
+          status:'draft',
+          rows:currentPayrollRows,
+          createdBy:'Admin',
+          createdByRole:'Admin',
+          submittedBy:'', submittedAt:'',
+          approvedBy:'', approvedAt:'',
+          postedBy:'', postedAt:'',
+          rejectedBy:'', rejectedAt:'', rejectReason:'',
+          revisedFromId:'', reviseReason:'',
+          history:[{ action:'draft', by:'Admin', byRole:'Admin', at:now, note:'Draft payroll bulan berjalan' }]
+        },
+        {
+          id:'payprev' + Date.now(),
+          code:'PAY-' + previous + '-0001',
+          period:previous,
+          attendancePeriod:previous,
+          version:1,
+          status:'posted',
+          rows:this.buildPayrollRows(previous, previous),
+          createdBy:'Rina',
+          createdByRole:'Manager',
+          submittedBy:'Rina', submittedAt:previousEnd,
+          approvedBy:'Manager', approvedAt:previousEnd,
+          postedBy:'Manager', postedAt:previousEnd,
+          rejectedBy:'', rejectedAt:'', rejectReason:'',
+          revisedFromId:'', reviseReason:'',
+          history:[
+            { action:'draft', by:'Rina', byRole:'Manager', at:previousEnd, note:'Payroll bulan sebelumnya' },
+            { action:'approved', by:'Manager', byRole:'Manager', at:previousEnd, note:'Auto approve Manager' },
+            { action:'posted', by:'Manager', byRole:'Manager', at:previousEnd, note:'' }
+          ]
+        }
+      ];
+    },
     seedDummyHppBulanan() {
+      const now = todayISO();
+      const current = now.slice(0, 7);
+      const period = previousMonthKey(current);
+      const periodEnd = periodEndDate(period);
+      const payrollSummary = this.hppPayrollSummary(period);
       const pool = {
-        gaji:32637692, uang_makan:7720000, bpjs:3382080,
+        gaji:payrollSummary.gaji || 32637692,
+        uang_makan:payrollSummary.uangMakan || 7720000,
+        bpjs:payrollSummary.bpjs || 3382080,
         bonusan:9187785, reject:4902758, air:286400,
         listrik:14567560, overhead:3587000
       };
       const products = [
-        { productId:'p1', qtyDus:38288, qtySource:'manual', qtyNote:'Data Excel September 2026', pcsPerDus:48, materials:[
+        { productId:'p1', qtyDus:38288, qtySource:'manual', qtyNote:'Data dummy ' + period, pcsPerDus:48, materials:[
           { materialId:'mat5', pcsPerDus:48, price:41, priceSource:'avg', note:'' },
           { materialId:'mat2', pcsPerDus:48, price:123, priceSource:'avg', note:'' },
           { materialId:'mat6', pcsPerDus:48, price:15, priceSource:'avg', note:'' },
           { materialId:'mat4', pcsPerDus:1, price:3309, priceSource:'avg', note:'' },
           { materialId:'mat7', pcsPerDus:2, price:31, priceSource:'avg', note:'' }
         ] },
-        { productId:'p2', qtyDus:423, qtySource:'manual', qtyNote:'Data Excel September 2026', pcsPerDus:24, materials:[
+        { productId:'p2', qtyDus:423, qtySource:'manual', qtyNote:'Data dummy ' + period, pcsPerDus:24, materials:[
           { materialId:'mat8', pcsPerDus:24, price:836, priceSource:'avg', note:'' },
           { materialId:'mat9', pcsPerDus:24, price:122, priceSource:'avg', note:'' },
           { materialId:'mat10', pcsPerDus:24, price:46, priceSource:'avg', note:'' },
           { materialId:'mat12', pcsPerDus:1, price:3314, priceSource:'avg', note:'' },
           { materialId:'mat7', pcsPerDus:2, price:31, priceSource:'avg', note:'' }
         ] },
-        { productId:'p3', qtyDus:85, qtySource:'manual', qtyNote:'Data Excel September 2026', pcsPerDus:24, materials:[
+        { productId:'p3', qtyDus:85, qtySource:'manual', qtyNote:'Data dummy ' + period, pcsPerDus:24, materials:[
           { materialId:'mat1', pcsPerDus:24, price:815, priceSource:'avg', note:'' },
           { materialId:'mat9', pcsPerDus:24, price:122, priceSource:'avg', note:'' },
           { materialId:'mat10', pcsPerDus:24, price:46, priceSource:'avg', note:'' },
@@ -16018,12 +16151,12 @@ function app() {
       ];
       const computed = this.calculateHppBulanan({ pool, products, includeBonus:true, roundTariff:true });
       const doc = {
-        id:'hpbsep' + Date.now(),
-        code:'HPB-2026-09-0001',
-        period:'2026-09',
+        id:'hpb' + Date.now(),
+        code:'HPB-' + period + '-0001',
+        period,
         version:1,
         status:'final',
-        costPeriod:'2026-09',
+        costPeriod:period,
         includeBonus:true,
         roundTariff:true,
         pool:{ ...pool },
@@ -16037,47 +16170,71 @@ function app() {
         cogsTotal:computed.cogsTotal,
         createdBy:'Rina',
         createdById:'u5',
-        createdAt:'2026-09-30',
+        createdAt:periodEnd,
         finalizedBy:'Rina',
-        finalizedAt:'2026-09-30',
+        finalizedAt:periodEnd,
         reviseReason:'',
         appliedBy:'Rina',
-        appliedAt:'2026-09-30',
+        appliedAt:periodEnd,
         history:[
-          { action:'final', by:'Rina', byRole:'Manager', at:'2026-09-30', note:'Finalisasi HPP September 2026 dari laporan Excel' },
-          { action:'apply', by:'Rina', byRole:'Manager', at:'2026-09-30', note:'Harga modal produk diperbarui' }
+          { action:'final', by:'Rina', byRole:'Manager', at:periodEnd, note:'Finalisasi HPP ' + period + ' dari data dummy' },
+          { action:'apply', by:'Rina', byRole:'Manager', at:periodEnd, note:'Harga modal produk diperbarui' }
         ]
       };
       (this.hppBulanan = this.hppBulanan || []).unshift(doc);
+      const draft = {
+        ...doc,
+        id:'hpbnow' + Date.now(),
+        code:'HPB-' + current + '-0001',
+        period:current,
+        costPeriod:current,
+        status:'draft',
+        createdAt:now,
+        finalizedBy:'', finalizedAt:'',
+        appliedBy:'', appliedAt:'',
+        history:[{ action:'draft', by:'Rina', byRole:'Manager', at:now, note:'Draft HPP bulan berjalan' }]
+      };
+      this.hppBulanan.unshift(draft);
       computed.products.forEach(product => {
         const record = this.product(product.productId);
         if (!record.id) return;
         const oldCost = Number(record.cost) || 0;
         record.cost = Math.round(product.hppPerDus);
         record.costHistory = record.costHistory || [];
-        record.costHistory.unshift({ at:'2026-09-30', by:'Rina', old:oldCost, new:record.cost, hppId:doc.id, hppCode:doc.code });
+        record.costHistory.unshift({ at:periodEnd, by:'Rina', old:oldCost, new:record.cost, hppId:doc.id, hppCode:doc.code });
       });
       return doc;
     },
     seedDummyHppHarian() {
+      const now = todayISO();
+      const current = now.slice(0, 7);
+      const period = previousMonthKey(current);
+      const payrollSummary = this.hppPayrollSummary(period);
+      const monthly = (this.hppBulanan || []).find(row => row.period === period) || {};
       this.hppEditId = null;
       this.hppForm = {
-        date:'2026-10-30', productId:'p1', allocationPercent:100,
+        date:now, productId:'p1', allocationPercent:100,
         bonusQty:32, bonusNote:'Bonusan 32 Krt',
         materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0,
-        costPeriod:'2026-09',
-        monthlyCosts:{ gaji:32637692, uang_makan:7720000, bpjs:3382080, listrik:14567560 },
+        costPeriod:period,
+        monthlyCosts:{
+          gaji:payrollSummary.gaji || 32637692,
+          uang_makan:payrollSummary.uangMakan || 7720000,
+          bpjs:payrollSummary.bpjs || 3382080,
+          listrik:Number(monthly.pool && monthly.pool.listrik) || 14567560
+        },
         airPerDus:this.hppDefaultAirRate(), overheadPerDus:0,
-        payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'produksi', overheadSource:'manual'
+        payrollSource:payrollSummary.headcount ? 'payroll' : 'manual', payrollPeriod:payrollSummary.headcount ? period : '',
+        payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:'produksi', overheadSource:'manual'
       };
       const payload = this.hppPayload('final');
       payload.createdBy = 'Rina';
       payload.createdById = 'u5';
-      payload.createdAt = '2026-10-30';
+      payload.createdAt = now;
       payload.finalizedBy = 'Rina';
-      payload.finalizedAt = '2026-10-30';
+      payload.finalizedAt = now;
       payload.appliedBy = 'Rina';
-      payload.appliedAt = '2026-10-30';
+      payload.appliedAt = now;
       payload.history = payload.history || [];
       this.hppHarian.unshift(payload);
       const product = this.product(payload.productId);
@@ -16085,9 +16242,9 @@ function app() {
         const oldCost = Number(product.cost) || 0;
         product.cost = Math.round(payload.hppPerDus);
         product.costHistory = product.costHistory || [];
-        product.costHistory.unshift({ at:'2026-10-30', by:'Rina', old:oldCost, new:product.cost, hppId:payload.id, hppCode:payload.code });
+        product.costHistory.unshift({ at:now, by:'Rina', old:oldCost, new:product.cost, hppId:payload.id, hppCode:payload.code });
       }
-      this.hppLog.unshift({ id:'hlog' + Date.now() + 'dummy', hppId:payload.id, action:'final', by:'Rina', byRole:'Manager', at:'2026-10-30', note:'Finalisasi HPP 30 Oktober dan terapkan harga modal' });
+      this.hppLog.unshift({ id:'hlog' + Date.now() + 'dummy', hppId:payload.id, action:'final', by:'Rina', byRole:'Manager', at:now, note:'Finalisasi HPP hari ini dan terapkan harga modal' });
       return payload;
     },
     seedDummyData() {
@@ -16120,7 +16277,7 @@ function app() {
         const journal = this.createSystemJournal({ date, description, source, sourceId, lines });
         return journal ? journal.id : '';
       };
-      const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds'];
+      const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds','dailyReports','dailyReportNotes','attendanceScans','attendanceNotes','attendanceBatches','payrolls'];
       reset.forEach(key => { this[key] = []; });
       if (!this.users.some(user => user.name === 'Amri')) {
         this.users.push({ id:'uAmri', code:'U-0010', name:'Amri', username:'amri', email:'amri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'] });
@@ -16131,6 +16288,7 @@ function app() {
       if (!this.customer('cHanif').id) {
         this.customers.push({ id:'cHanif', code:'C-9002', name:'Hanif', address:'Jl. Sudirman No. 8', channel:'Retail', week:'Ganjil', day:'Rabu', priceType:'in', phone:'081200002222', sales:'Kantor', lastOrder:null, orderedToday:false, description:'Customer transfer dummy' });
       }
+      this.seedDummyHrData();
       this.materials.filter(material => (material.itemType || 'material') === 'tool').forEach(tool => {
         const qty = Number(tool.stock) || 0;
         if (qty <= 0) return;
@@ -16597,8 +16755,8 @@ function app() {
       gr2.payableId = ap2.id;
       const gr3 = {
         id:'gr' + Date.now() + '3',
-        code:code('GR', d(-2)),
-        date:d(-2),
+        code:code('GR', now),
+        date:now,
         poId:po2.id,
         poCode:po2.code,
         supplierId:po2.supplierId,
@@ -16612,7 +16770,7 @@ function app() {
         createdBy:'Sari',
         createdById:'u4',
         postedAt:'',
-        history:[{ action:'draft', ...actor('Sari','Supervisor'), at:d(-2), note:'' }]
+        history:[{ action:'draft', ...actor('Sari','Supervisor'), at:now, note:'' }]
       };
       this.receipts.unshift(gr3);
 
@@ -16630,7 +16788,7 @@ function app() {
         rejectReason:''
       };
       this.purchaseRequests.unshift(pr3);
-      const pr4Date = d(-2);
+      const pr4Date = now;
       const pr4 = {
         id:'pr' + Date.now() + '4',
         code:code('PR', pr4Date),
@@ -16721,7 +16879,7 @@ function app() {
         { accountId:accId('1-1400'), debit:0, credit:13200, memo:'Persediaan keluar' }
       ]);
       this.purchaseReturns.unshift(return1);
-      const return2Date = d(-3);
+      const return2Date = now;
       const return2 = {
         id:'prt' + Date.now() + '2',
         code:code('PRT', return2Date),
@@ -16798,45 +16956,12 @@ function app() {
       const prod1 = makeProduction(d(-7), 500, {}, 'Batch produksi awal bulan');
       const prod2 = makeProduction(d(-2), 200, { mat2:9500 }, 'Batch produksi shift 2');
 
-      const demoQty = this.hppDemoScenario().outputQty;
-      const demoMaterials = this.recipes.filter(recipe => recipe.productId === 'p1').map(recipe => {
-        const material = this.material(recipe.materialId);
-        const qty = (Number(recipe.qtyPerUnit) || 0) * demoQty;
-        return {
-          materialId:recipe.materialId,
-          standardQty:qty,
-          qty,
-          price:this.materialBuyPrice(material),
-          note:'Skenario demo',
-          fromRecipe:true
-        };
-      });
-      const demoProduction = {
-        id:'prddemo' + Date.now(),
-        code:productionCode('2026-10-30'),
-        date:'2026-10-30',
-        productId:'p1',
-        warehouseId:'wh1',
-        qty:demoQty,
-        description:'Skenario demo HPP 30 Oktober (tanpa pergerakan stok)',
-        status:'posted',
-        materials:demoMaterials,
-        totalCost:demoMaterials.reduce((sum, row) => sum + row.qty * row.price, 0),
-        costPerUnit:0,
-        createdBy:'Rina',
-        createdById:'u5',
-        createdByRole:'Manager',
-        createdAt:'2026-10-30',
-        updatedAt:'2026-10-30'
-      };
-      demoProduction.costPerUnit = demoProduction.totalCost / demoQty;
-      this.productions.unshift(demoProduction);
-      this.productionLogs.unshift({ id:'plog' + Date.now() + 'demo', productionId:demoProduction.id, at:'2026-10-30', user:'Rina', role:'Manager', action:'demo', detail:'Skenario demo HPP 30 Oktober: ' + this.fmt(demoQty) + ' Krt tanpa pergerakan stok.', reason:'' });
-
+      const prodToday = makeProduction(now, 120, {}, 'Produksi hari ini');
       this.seedDummyHppBulanan();
-      const sepOrder1 = makeExcelOrder('c1', 'p1', 38288, 799001314, '2026-09-15', 'Fahri');
-      const sepOrder2 = makeExcelOrder('c2', 'p2', 423, 16111000, '2026-09-20', 'Zainudin');
-      const sepOrder3 = makeExcelOrder('c3', 'p3', 85, 3485000, '2026-09-25', 'Fahri');
+      const histMonth = previousMonthKey(now.slice(0, 7));
+      const sepOrder1 = makeExcelOrder('c1', 'p1', 38288, 799001314, histMonth + '-15', 'Fahri');
+      const sepOrder2 = makeExcelOrder('c2', 'p2', 423, 16111000, histMonth + '-20', 'Zainudin');
+      const sepOrder3 = makeExcelOrder('c3', 'p3', 85, 3485000, histMonth + '-25', 'Fahri');
 
       const order1Date = d(-6);
       const order1 = makeOrder('c1', [['p1', 10], ['p2', 5]], 'pending', 'unpaid', order1Date, { orderBy:'Fahri' });
@@ -16864,6 +16989,17 @@ function app() {
       const recFundAmri = makeReceivable(fundAmriCredit, 0, 0, shiftISO(fundDate, 14));
       makeCollection('Fahri', fundDate, 'processing', [recFundFahri], 250000);
       makeCollection('Amri', fundDate, 'processing', [recFundAmri], 350000);
+      const todayCashOrder = makeOrder('c1', [['p1', 6]], 'success', 'paid', now, { orderBy:'Fahri', paymentMethod:'Tunai' });
+      const todayTransferOrder = makeOrder('cNayla', [['p2', 3]], 'success', 'paid', now, { orderBy:'Amri', paymentMethod:'Transfer' });
+      const todayCreditOrder = makeOrder('c3', [['p3', 2]], 'success', 'unpaid', now, { orderBy:'Fahri', paymentMethod:'Kredit' });
+      const todayCollectionJournalId = post(now, 'Penagihan piutang ' + recFundAmri.orderCode, 'collection-payment', recFundAmri.id, [
+        { accountId:accId('1-1100'), debit:400000, credit:0, memo:'Kas penagihan' },
+        { accountId:accId('1-1300'), debit:0, credit:400000, memo:'Pelunasan piutang' }
+      ]);
+      recFundAmri.cash = (Number(recFundAmri.cash) || 0) + 400000;
+      recFundAmri.unpaid = Math.max(0, (Number(recFundAmri.total) || 0) - recFundAmri.cash - (Number(recFundAmri.transfer) || 0));
+      this.payments.unshift({ id:'pm' + Date.now() + 'today', orderId:recFundAmri.orderId, orderCode:recFundAmri.orderCode, customerId:recFundAmri.customerId, amount:400000, cash:400000, transfer:0, cashAccountId:accId('1-1100'), bankAccountId:'', journalId:todayCollectionJournalId, date:now, proof:'', by:'Admin' });
+      makeCollection('Amri', now, 'processing', [recFundAmri], 400000);
       this.orders.filter(order => !['cancel','failed'].includes(order.status)).forEach(order => {
         const tax = Number(order.tax) || 0;
         const net = Math.max(0, (Number(order.total) || 0) - tax);
@@ -16882,9 +17018,11 @@ function app() {
         }
       });
       if (accId('5-1100') && accId('5-1700')) {
-        post('2026-09-30', 'Beban operasional September 2026', 'excel-september', 'excel-september-opex', [
-          { accountId:accId('5-1100'), debit:135111770, credit:0, memo:'Beban operasional September' },
-          { accountId:accId('5-1700'), debit:11680000, credit:0, memo:'Biaya leasing September' },
+        const expensePeriod = previousMonthKey(now.slice(0, 7));
+        const expenseDate = periodEndDate(expensePeriod);
+        post(expenseDate, 'Beban operasional ' + monthLongLabel(expensePeriod), 'excel-monthly', 'excel-monthly-opex', [
+          { accountId:accId('5-1100'), debit:135111770, credit:0, memo:'Beban operasional ' + expensePeriod },
+          { accountId:accId('5-1700'), debit:11680000, credit:0, memo:'Biaya leasing ' + expensePeriod },
           { accountId:accId('1-1200'), debit:0, credit:146791770, memo:'Bank keluar' }
         ]);
       }
@@ -16892,6 +17030,7 @@ function app() {
       makeDelivery([order3], 'shipping', d(-3), 'Rina');
       const dummyReturnDelivery = makeDelivery([order4, order5], 'success', d(-1), 'Sari');
       makeDelivery([order2], 'pending', now, 'Rina');
+      const todayDelivery = makeDelivery([todayCashOrder, todayTransferOrder, todayCreditOrder], 'success', now, 'Sari');
       const rec1 = makeReceivable(order5, 300000, 100000, shiftISO(order5.date, 14));
       const rec2 = makeReceivable(order4, order4.total, 0, shiftISO(order4.date, 14));
       const rec3 = makeReceivable(order6, 0, 0, shiftISO(order6.date, 14));
@@ -16901,6 +17040,33 @@ function app() {
       this.payments.unshift({ id:'pm' + Date.now() + '1', orderId:order4.id, orderCode:order4.code, customerId:order4.customerId, amount:rec2.total, cash:rec2.total, transfer:0, date:d(-1), proof:'', by:'Sari' });
       this.payments.unshift({ id:'pm' + Date.now() + '2', orderId:order5.id, orderCode:order5.code, customerId:order5.customerId, amount:400000, cash:300000, transfer:100000, date:d(-1), proof:'', by:'Fahri' });
       this.returns = (this.returns || []).filter(row => !row.isDummy);
+      if (todayDelivery) {
+        const todayReturn = {
+          id:'rtoday' + Date.now(),
+          code:code('RTN', now),
+          orderId:todayCashOrder.id,
+          deliveryId:todayDelivery.id,
+          customerId:todayCashOrder.customerId,
+          date:now,
+          source:'delivery-check',
+          status:'done',
+          reason:'damaged',
+          reasonNote:'Return hari ini dari Cek Pengiriman',
+          items:[{
+            productId:'p1',
+            name:this.productName('p1'),
+            qty:2, qtySales:2, qtyApproved:2, qtyReceived:2, qtyRestock:1, qtyReject:1,
+            restockCause:'bocor', rejectCause:'lainnya', rejectReason:'Reject hari ini',
+            resolution:'replace', photos:[]
+          }],
+          inspection:{ by:'Admin', at:now, warehouseId:'wh1', lines:[{ productId:'p1', name:this.productName('p1'), qtyApproved:2, qtyReceived:2, qtyRestock:1, qtyReject:1, restockCause:'bocor', rejectCause:'lainnya', rejectReason:'Reject hari ini' }] },
+          history:[{ action:'done', by:'Admin', byRole:'Admin', at:now, note:'Return dummy hari ini' }],
+          isDummy:true
+        };
+        this.returns.unshift(todayReturn);
+        const returnedProduct = this.product('p1');
+        if (returnedProduct.id) returnedProduct.stock = (Number(returnedProduct.stock) || 0) + 1;
+      }
       this.returns.unshift({
         id:'r' + Date.now(),
         code:code('RTN', d(-1)),
@@ -16946,6 +17112,11 @@ function app() {
         isDummy:true
       });
       this.opnames.unshift({ id:'op' + Date.now(), code:code('OP', d(-6)), date:d(-6), productId:'p2', warehouseId:'wh1', qty:-5, description:'Barang rusak di gudang', by:'Sari' });
+      const todayOpnameProduct = this.product('p2');
+      if (todayOpnameProduct.id) {
+        todayOpnameProduct.stock = Math.max(0, (Number(todayOpnameProduct.stock) || 0) - 2);
+        this.opnames.unshift({ id:'optoday' + Date.now(), code:code('OP', now), date:now, productId:'p2', warehouseId:'wh1', qty:-2, description:'Penyesuaian stok opname hari ini', by:'Sari' });
+      }
 
       addFinance('income', 750000, d(-6), '4-9100', '1-1100', 'Pendapatan jasa pengiriman', 'Admin');
       addFinance('income', 2500000, d(-3), '4-9000', '1-1100', 'Pendapatan proyek distributor', 'Admin');
@@ -16954,15 +17125,17 @@ function app() {
       addFinance('expense', 4000000, d(-3), '5-1200', '1-1200', 'Gaji karyawan bulan ini', 'Admin');
       addFinance('expense', 350000, d(-2), '5-1300', '1-1100', 'BBM dan transportasi', 'Admin');
       [
-        ['2026-10-05', 14567560, '5-1600', 'Listrik produksi Oktober 2026'],
-        ['2026-10-05', 2500000, '5-1610', 'Listrik operasional Oktober 2026'],
-        ['2026-11-05', 15004587, '5-1600', 'Listrik produksi November 2026'],
-        ['2026-11-05', 2600000, '5-1610', 'Listrik operasional November 2026']
+        [d(-32), 14567560, '5-1600', 'Listrik produksi bulan lalu'],
+        [d(-32), 2500000, '5-1610', 'Listrik operasional bulan lalu'],
+        [d(-6), 15004587, '5-1600', 'Listrik produksi bulan berjalan'],
+        [d(-6), 2600000, '5-1610', 'Listrik operasional bulan berjalan']
       ].forEach(([date, amount, accountCode, description]) => addFinance('expense', amount, date, accountCode, '1-1200', description, 'Admin'));
+      addFinance('income', 450000, now, '4-9100', '1-1100', 'Pendapatan jasa kirim hari ini', 'Admin');
+      addFinance('expense', 125000, now, '5-1100', '1-1110', 'Pengeluaran kas kecil hari ini', 'Admin');
 
       [
-        { materialId:'mat14', date:'2026-10-12', note:'Pemakaian mesin filling' },
-        { materialId:'mat15', date:'2026-11-20', note:'Pemakaian hand pallet' }
+        { materialId:'mat14', date:d(-30), note:'Pemakaian mesin filling' },
+        { materialId:'mat15', date:d(-10), note:'Pemakaian hand pallet' }
       ].forEach((item, index) => {
         const tool = this.material(item.materialId);
         if (!tool.id) return;
@@ -16988,8 +17161,8 @@ function app() {
         { accountId:accId('1-1100'), debit:0, credit:150000, memo:'Kas keluar' }
       ]);
 
-      this.reportFrom = '2026-09-01';
-      this.reportTo = '2026-09-30';
+      this.reportFrom = now.slice(0, 8) + '01';
+      this.reportTo = now;
       this.selectedOrderId = order3.id;
       this.selectedDeliveryId = this.deliveries[0]?.id || null;
       this.selectedCollectionId = col1.id;

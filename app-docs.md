@@ -277,16 +277,18 @@ Aturan utama:
   - **Bulatkan tiap komponen**,
   - **Bulatkan HPP akhir**.
   - Nilai asli komponen yang dibulatkan tetap ditampilkan sebagai keterangan.
-- **Isi Data Dummy** memakai pool biaya produksi September 2026 persis dari `LAPORAN DANA SEPTEMBER 2026.xlsx` (gaji, uang makan, BPJS, bonusan, reject, air, listrik, overhead), lalu Oktober 100% dan November 103%.
-- **Isi Data Dummy** menambahkan pelanggan **Toko Bintang Jaya** dengan satu order belum lunas sebagai contoh alert tagihan.
-- **Isi Data Dummy** juga menyiapkan stok bahan baku Abi Mineral 220ml (CUP) minimal untuk **2.000 Krt**: Cup 96.400, LID 96.350, Straw 96.400, Karton Box 2.300, dan Lakban 4.600. Qty pembelian dummy untuk Cup, LID, dan Straw menjadi 130.000 pcs.
-- **Isi Data Dummy** membuat contoh **Overhead** (Mesin Filling Oktober, Hand Pallet November) beserta jurnal dan pengurangan stok, serta transaksi **Pengeluaran Lainnya** untuk Beban Listrik Produksi/Operasional Oktober–November agar dropdown listrik HPP terisi.
+- **Isi Data Dummy** selalu memakai tanggal realtime: data terbaru berada pada **hari ini**, lalu data historis diisi ke belakang dengan offset H-1, H-2, H-5, H-7, H-20, dan periode bulan sebelumnya.
+- **Isi Data Dummy** menambahkan pelanggan **Toko Bintang Jaya**, sales **Amri**, dan customer transfer **Nayla/Hanif**.
+- **Isi Data Dummy** menyiapkan stok bahan baku Abi Mineral 220ml (CUP) minimal untuk **2.000 Krt**: Cup 96.400, LID 96.350, Straw 96.400, Karton Box 2.300, dan Lakban 4.600. Qty pembelian dummy untuk Cup, LID, dan Straw menjadi 130.000 pcs.
+- **Isi Data Dummy** membuat contoh **Overhead** (Mesin Filling dan Hand Pallet) beserta jurnal dan pengurangan stok, serta transaksi **Pengeluaran Lainnya** untuk Beban Listrik Produksi/Operasional agar dropdown listrik HPP terisi. Semua tanggalnya relatif terhadap hari ini.
 - **Harga awal bahan Abi Mineral 220ml (CUP)** mengikuti sheet client: CUP 132, LID 39, STRAW 15, BOX 3.309, LAKBAN 31. **Isi Data Dummy** menyetel ulang harga awal tersebut dan memakai harga yang sama pada PO dummy.
-- **Data dummy HPP** juga membuat:
-  - HPP Harian **30 Oktober 2026**: 1.515 Krt, bahan 12.299/Krt, biaya produksi 1.553,76/Krt, HPP **13.852,76/Krt**, status **Selesai**, dan harga modal p1 menjadi **13.853**.
-  - HPP Bulanan **September 2026**: pool 76.271.275, produksi 38.796 Krt, tarif 1.966/Krt, HPP CUP 13.929, BOTOL 330 29.438, BOTOL 600 30.289, COGS **548.340.391**.
-  - Order penjualan September: **818.597.314**; laba kotor **270.256.923**; beban operasional termasuk leasing **146.791.770**; laba bersih **123.465.153**.
-- **Skenario demo 30 Oktober**: produksi 1.515 Krt tanpa pergerakan stok; tombol **Demo 30 Oktober** di tab HPP Harian langsung membuka form dengan tanggal 30 Oktober 2026, produk ABI-0001, bonus 32 Krt, periode biaya Oktober, dan harga bahan dari master (tanpa override). Memilih tanggal/produk yang sama secara manual juga mengisi otomatis.
+- **Data dummy HPP** memakai periode dinamik:
+  - HPP Bulanan **bulan sebelumnya** berstatus final dan memakai ringkasan Payroll Posted bulan tersebut; bulan berjalan tersedia sebagai Draft.
+  - HPP Harian **hari ini** memakai biaya periode bulan sebelumnya, sehingga harga modal produk terbaru langsung terpakai.
+  - Tombol **Demo HPP** membuka form dengan tanggal hari ini, produk ABI-0001, bonus 32 Krt, dan harga bahan dari master (tanpa override).
+- **Data dummy HR** membuat absensi bulan sebelumnya penuh, absensi bulan berjalan sampai hari ini, izin/sakit/cuti/lembur hari ini, Payroll **bulan sebelumnya Posted**, dan Payroll **bulan berjalan Draft**.
+- **Data dummy transaksi hari ini** mencakup order tunai/kredit/transfer, Surat Jalan, return Cek Pengiriman, produksi, opname, PR, PO, penerimaan, return pembelian, pendapatan/pengeluaran, penagihan/pembayaran, Laporan Harian Posted, dan Dana Harian Posted dengan alokasi Kas Kecil.
+- Menjalankan **Isi Data Dummy** berulang menghasilkan jumlah data yang sama karena transaksi, jurnal, laporan, absensi, dan payroll direset terlebih dahulu; master data dan resep tetap.
 - Satu HPP final per tanggal + produk.
 - Daftar HPP Harian memakai satu badge status: **Draft**, **Belum disetujui** (final lama yang belum diterapkan ke harga modal), dan **Selesai**. Kolom Versi dan Status terpisah dihapus; versi lama tidak ditampilkan di daftar.
 - Revisi membuat versi baru dan menandai versi lama **Digantikan**.
