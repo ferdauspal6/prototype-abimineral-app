@@ -11395,15 +11395,26 @@ function app() {
       const target = String(date || todayISO());
       const products = this.dailyReportProducts;
       const groups = new Map();
+      const groupFor = (car, delivery) => {
+        const key = car;
+        if (!groups.has(key)) groups.set(key, { car, deliveryCodes:[], qty:{} });
+        const group = groups.get(key);
+        if (delivery && delivery.code && !group.deliveryCodes.includes(delivery.code)) group.deliveryCodes.push(delivery.code);
+        return group;
+      };
+      (this.deliveries || []).forEach(delivery => {
+        const deliveryDate = String(delivery.date || delivery.periodStart || '');
+        if (deliveryDate !== target) return;
+        const car = String(delivery.car || '').trim();
+        if (!car) return;
+        groupFor(car, delivery);
+      });
       (this.returns || []).forEach(row => {
         if (String(row.date || '') !== target) return;
         if (['rejected', 'cancelled'].includes(row.status)) return;
         const delivery = this.delivery(row.deliveryId);
         const car = String((delivery && delivery.car) || row.car || '').trim() || 'Tanpa Surat Jalan';
-        const key = car;
-        if (!groups.has(key)) groups.set(key, { car, deliveryCodes:[], qty:{} });
-        const group = groups.get(key);
-        if (delivery && delivery.code && !group.deliveryCodes.includes(delivery.code)) group.deliveryCodes.push(delivery.code);
+        const group = groupFor(car, delivery);
         (row.items || []).forEach(item => {
           const qty = item.qtyApproved !== undefined && item.qtyApproved !== null ? Number(item.qtyApproved) || 0 : Number(item.qty) || 0;
           group.qty[item.productId] = (group.qty[item.productId] || 0) + qty;
@@ -12694,6 +12705,7 @@ function app() {
         orderIds:[...this.deliveryDraft.orderIds],
         periodStart:this.deliveryDraft.start,
         periodEnd:this.deliveryDraft.end,
+        date:todayISO(),
         driver:this.deliveryDraft.driver,
         car:this.deliveryDraft.car,
         warehouseId:this.deliveryDraft.warehouseId,
@@ -15737,6 +15749,7 @@ function app() {
           orderIds:list.map(order => order.id),
           periodStart:date,
           periodEnd:shiftISO(date, 7),
+          date,
           driver:'Budi Santoso',
           car:'L300 - DD 1234 AB',
           warehouseId:'wh1',
