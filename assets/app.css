@@ -281,6 +281,16 @@ html.canvas-measuring *::after { transition: none !important; animation: none !i
 }
 
 /* Daily report preview */
+.daily-report-canvas { background:#e2e8f0; border:1px solid #dbe3ec; border-radius:.75rem; padding:24px; overflow:auto; display:flex; justify-content:center; }
+.daily-report-sheet { box-sizing:border-box; width:210mm; min-height:297mm; margin:0 auto; padding:12mm; background:#fff; color:#0f172a; border:1px solid #cbd5e1; box-shadow:0 10px 32px rgba(15,23,42,.14); }
+@media (max-width: 1023px) {
+  .daily-report-canvas { padding:12px; }
+  .daily-report-sheet { width:100%; min-height:0; padding:16px; }
+}
+@media print {
+  .daily-report-canvas { display:block; padding:0; border:0; background:#fff; overflow:visible; }
+  .daily-report-sheet { width:100%; min-height:0; margin:0; padding:0; border:0; box-shadow:none; }
+}
 .dr-sheet { width:100%; color:#0f172a; font-size:12px; line-height:1.55; }
 .dr-head { display:flex; justify-content:space-between; gap:16px; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px; }
 .dr-company { font-size:15px; font-weight:700; letter-spacing:.04em; }
