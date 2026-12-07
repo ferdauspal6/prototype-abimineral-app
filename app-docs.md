@@ -967,6 +967,34 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - satu Draft untuk dua hari lalu,
    - contoh return Cek Pengiriman dengan armada Surat Jalan, reject, dan barang bisa diperbaiki.
 
+### 7.6b Dana Harian
+
+1. Tab **Keuangan → Laporan → Dana Harian** menampilkan list laporan:
+   - Nomor `DNH/YYYY/MM/0001`, Tanggal, Total Cash Admin, Dana Keseluruhan, Status, Input by, Action.
+   - Search nomor/keterangan, filter status, dan rentang tanggal.
+   - Satu tanggal hanya boleh memiliki satu laporan.
+2. Halaman Buat/Edit berisi Tanggal, Keterangan, dan input **Disisihkan ke Kas Kecil**. Penjualan, setoran, dan kas dihitung otomatis.
+3. Dua akun kas tunai:
+   - **Kas Perusahaan** (`1-1100`).
+   - **Kas Kecil** (`1-1110`), tempat dana yang disisihkan admin.
+4. Sumber angka:
+   - Cash = total order dengan metode pembayaran Tunai pada tanggal.
+   - Kredit = total order dengan metode pembayaran Kredit/piutang pada tanggal.
+   - Transfer = total order dengan metode pembayaran Transfer, dilengkapi rincian customer dan order.
+   - Sales Kantor dikategorikan sebagai sales **Kantor**.
+   - Setoran tagihan kredit = pembayaran penagihan pada tanggal, dikelompokkan per sales.
+   - Total Dana Cash di Admin = Cash penjualan + setoran tunai.
+   - Jumlah Dana di Admin = Total Dana Cash di Admin − dana yang disisihkan ke Kas Kecil.
+   - Dana Kas Sebelumnya = Dana Kas Keseluruhan laporan Posted sebelumnya, atau saldo Kas Perusahaan sampai H-1 bila belum ada laporan.
+   - Dana Kas Keseluruhan = Dana Kas Sebelumnya + Jumlah Dana di Admin.
+5. Saat Posted, alokasi ke Kas Kecil membuat jurnal pemindahan:
+   - Debit Kas Kecil.
+   - Kredit Kas Perusahaan.
+6. Hapus laporan Posted akan membatalkan jurnal alokasi agar saldo kas kembali.
+7. Draft bisa Edit; Posted hanya View/Print/Copy. Hak akses mengikuti modul Laporan Keuangan.
+8. Print memakai header perusahaan, judul **DANA HARIAN**, tabel Penjualan per Sales, Setoran Tagihan Kredit, Rincian Transfer, dan Ringkasan Kas.
+9. **Isi Data Dummy** menambahkan contoh sales Fahri, Amri, dan Kantor, setoran kredit, serta satu laporan Dana Harian Posted dengan alokasi ke Kas Kecil dan satu Draft.
+
 ---
 
 ## 8. Spesifikasi Layar

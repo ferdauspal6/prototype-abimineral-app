@@ -16,7 +16,7 @@ const DOMAIN_KEYS = [
   'recipes', 'productions', 'productionLogs', 'toolSpendings',
   'hppSettings', 'biayaProduksiBulanan', 'hppHarian', 'hppLog', 'hppBulanan',
   'employees', 'attendanceScans', 'attendanceNotes', 'attendanceBatches', 'payrolls', 'hrSettings',
-  'dailyReportNotes', 'dailyReportSettings', 'dailyReports'
+  'dailyReportNotes', 'dailyReportSettings', 'dailyReports', 'dailyFunds'
 ];
 
 const PAGE_PERMISSION = {
@@ -77,6 +77,9 @@ const PAGE_PERMISSION = {
   'daily-report-create': 'Laporan Keuangan',
   'daily-report-preview': 'Laporan Keuangan',
   'daily-report-detail': 'Laporan Keuangan',
+  'daily-fund-create': 'Laporan Keuangan',
+  'daily-fund-preview': 'Laporan Keuangan',
+  'daily-fund-detail': 'Laporan Keuangan',
   stock: 'Stock',
   'stock-product': 'Stock',
   'stock-material': 'Stock',
@@ -287,7 +290,8 @@ function seedData() {
   const taxSettings = { ppnEnabled:true, ppnRate:11 };
 
   const accounts = [
-    { id:'acc1', code:'1-1100', name:'Kas', type:'asset', normalBalance:'debit', parentId:null, isCashBank:true, isSystem:false, isLocked:false, cashType:'cash', bankName:'', accountNumber:'', accountHolder:'', branch:'', status:true, description:'Kas tunai' },
+    { id:'acc1', code:'1-1100', name:'Kas Perusahaan', type:'asset', normalBalance:'debit', parentId:null, isCashBank:true, isSystem:false, isLocked:false, cashType:'cash', bankName:'', accountNumber:'', accountHolder:'', branch:'', status:true, description:'Kas tunai perusahaan' },
+    { id:'accKasKecil', code:'1-1110', name:'Kas Kecil', type:'asset', normalBalance:'debit', parentId:null, isCashBank:true, isSystem:false, isLocked:false, cashType:'cash', bankName:'', accountNumber:'', accountHolder:'', branch:'', status:true, description:'Kas kecil yang disisihkan dari kas perusahaan' },
     { id:'acc2', code:'1-1200', name:'Bank BCA', type:'asset', normalBalance:'debit', parentId:null, isCashBank:true, isSystem:false, isLocked:false, cashType:'bank', bankName:'BCA', accountNumber:'1234567890', accountHolder:'CV Tou Masagena Mineral', branch:'Balikpapan', status:true, description:'Rekening bank BCA' },
     { id:'acc3', code:'1-1300', name:'Piutang Usaha', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Akun kontrol piutang pelanggan' },
     { id:'acc4', code:'1-1400', name:'Persediaan', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Akun kontrol persediaan' },
@@ -462,7 +466,7 @@ function seedData() {
     recipes, productions, productionLogs, toolSpendings,
     hppSettings, biayaProduksiBulanan, hppHarian, hppLog, hppBulanan,
     employees, attendanceScans, attendanceNotes, attendanceBatches, payrolls, hrSettings,
-    dailyReportNotes: [], dailyReportSettings: null, dailyReports: []
+    dailyReportNotes: [], dailyReportSettings: null, dailyReports: [], dailyFunds: []
   };
 }
 
@@ -1909,6 +1913,9 @@ function app() {
         'daily-report-create': { title: 'Buat Laporan Harian', crumb: 'Penjualan / Laporan Harian / Buat' },
         'daily-report-detail': { title: 'Detail Laporan Harian', crumb: 'Penjualan / Laporan Harian / Detail' },
         'daily-report-preview': { title: 'Print Laporan Harian', crumb: 'Penjualan / Laporan Harian / Print' },
+        'daily-fund-create': { title: 'Buat Dana Harian', crumb: 'Keuangan / Laporan / Dana Harian / Buat' },
+        'daily-fund-detail': { title: 'Detail Dana Harian', crumb: 'Keuangan / Laporan / Dana Harian / Detail' },
+        'daily-fund-preview': { title: 'Print Dana Harian', crumb: 'Keuangan / Laporan / Dana Harian / Print' },
         'trial-balance': { title: 'Laporan', crumb: 'Keuangan / Laporan' },
         'finance-income': { title: 'Pendapatan Lainnya', crumb: 'Keuangan / Pendapatan Lainnya' },
         'finance-expense': { title: 'Pengeluaran Lainnya', crumb: 'Keuangan / Pengeluaran Lainnya' },
@@ -1921,6 +1928,9 @@ function app() {
         roles: { title: 'Kelola Role', crumb: 'Kelola Role' },
         settings: { title: 'Akun Saya', crumb: 'Pengaturan' }
       };
+      if (this.page === 'reports' && this.reportTab === 'fund') {
+        return { title: 'Dana Harian', crumb: 'Keuangan / Laporan / Dana Harian' };
+      }
       return map[this.page] || map.dashboard;
     },
     rolePermissions(name) {
@@ -1934,6 +1944,9 @@ function app() {
       if (page === 'daily-report-detail' && this.canViewDailyReport) return true;
       if (page === 'daily-report-preview' && this.canViewDailyReport) return true;
       if (page === 'daily-report-create' && this.canLockDailyReport) return true;
+      if (page === 'daily-fund-detail' && this.canViewFinancialReports) return true;
+      if (page === 'daily-fund-preview' && this.canViewFinancialReports) return true;
+      if (page === 'daily-fund-create' && this.canLockDailyFund) return true;
       if (!PAGE_PERMISSION[page]) return true;
       const perm = PAGE_PERMISSION[page];
       if (!perm) return true;
@@ -1951,6 +1964,8 @@ function app() {
       if (page === 'receipt-preview') return this.receipts.length > 0;
       if (page === 'daily-report-detail') return (this.dailyReports || []).length > 0;
       if (page === 'daily-report-preview') return !!(this.dailyReportPreviewDoc && this.dailyReportPreviewDoc.date);
+      if (page === 'daily-fund-detail') return (this.dailyFunds || []).length > 0;
+      if (page === 'daily-fund-preview') return !!this.dailyFundPreviewTarget;
       return true;
     },
     applyStockPageView(page) {
@@ -2479,6 +2494,7 @@ function app() {
       this.ensureSalesReturnData();
       this.ensureProductStockLedger();
       this.ensureDailyReportData();
+      this.ensureDailyFundData();
       if (this.ensureCashBankAccounts()) this.saveStore();
       this.syncOrderAudit();
       this.initHpp();
@@ -2962,6 +2978,11 @@ function app() {
           { label:'Edit Draft', icon:'i-pencil', show:this.canLockDailyReport && row.status === 'draft', run:() => this.editDailyReport(row) },
           { label:'Hapus', icon:'i-trash', danger:true, show:this.canLockDailyReport, run:() => this.deleteDailyReport(row) }
         ];
+        case 'daily-funds': return [
+          { label:'Lihat Detail', icon:'i-eye', run:() => this.openDailyFund(row) },
+          { label:'Edit Draft', icon:'i-pencil', show:this.canLockDailyFund && row.status === 'draft', run:() => this.editDailyFund(row) },
+          { label:'Hapus', icon:'i-trash', danger:true, show:this.canLockDailyFund, run:() => this.deleteDailyFund(row) }
+        ];
         case 'hpp-bulanan': return [
           { label:'Lihat Detail', icon:'i-eye', run:() => this.viewHppBulanan(row) },
           { label:'Revisi', icon:'i-refresh', show:row.status === 'final', run:() => this.openHppBulananRevision(row) },
@@ -3217,6 +3238,9 @@ function app() {
       }
       if (action === 'daily-report-delete') {
         this.confirmDeleteDailyReport(id);
+      }
+      if (action === 'daily-fund-delete') {
+        this.confirmDeleteDailyFund(id);
       }
       if (action === 'hpp-bulanan-delete') {
         const row = (this.hppBulanan || []).find(item => item.id === id);
@@ -3708,6 +3732,7 @@ function app() {
           avgCost:Number(material.purchasePrice) || 0
         }));
         this.journals = [];
+        this.dailyFunds = [];
         this.customers = this.customers.map(customer => ({
           ...customer,
           lastOrder: null,
@@ -6936,6 +6961,20 @@ function app() {
         changed = true;
       }
       if (changed) this.accounts.sort((a, b) => String(a.code).localeCompare(String(b.code)));
+      const companyCash = (this.accounts || []).find(account => account.code === '1-1100');
+      if (companyCash && companyCash.name === 'Kas') {
+        companyCash.name = 'Kas Perusahaan';
+        companyCash.description = companyCash.description === 'Kas tunai' ? 'Kas tunai perusahaan' : (companyCash.description || 'Kas tunai perusahaan');
+        changed = true;
+      }
+      if (!(this.accounts || []).some(account => account.code === '1-1110')) {
+        this.accounts.push({
+          id:'accKasKecil', code:'1-1110', name:'Kas Kecil', type:'asset', normalBalance:'debit', parentId:null,
+          isCashBank:true, isSystem:false, isLocked:false, cashType:'cash', bankName:'', accountNumber:'',
+          accountHolder:'', branch:'', status:true, description:'Kas kecil yang disisihkan dari kas perusahaan'
+        });
+        changed = true;
+      }
       return changed;
     },
     ensureCashBankAccounts() {
@@ -11639,6 +11678,59 @@ function app() {
         this.dailyReports.unshift(row);
       });
     },
+    seedDummyDailyFunds() {
+      const oldDummyIds = new Set((this.dailyFunds || []).filter(row => row.isDummy).map(row => row.id));
+      this.journals = (this.journals || []).filter(journal => !(journal.source === 'daily-fund-allocation' && oldDummyIds.has(journal.sourceId)));
+      this.dailyFunds = (this.dailyFunds || []).filter(row => !row.isDummy);
+      const dates = [shiftISO(todayISO(), -2), shiftISO(todayISO(), -1)];
+      dates.forEach((date, index) => {
+        if (this.dailyFundDateTaken(date)) return;
+        const status = index === 1 ? 'posted' : 'draft';
+        let computed = this.dailyFundCompute(date, 0);
+        const allocation = index === 1
+          ? Math.min(6000000, Math.floor((computed.totalCashAdmin * 0.35) / 1000) * 1000)
+          : 0;
+        if (allocation > 0) computed = this.dailyFundCompute(date, allocation);
+        const now = todayISO();
+        const row = {
+          id:'dfdummy' + Date.now() + index,
+          code:this.dailyFundCodeForDate(date),
+          date,
+          note:index === 1 ? 'Laporan dana harian' : 'Draft laporan dana harian',
+          status,
+          inputBy:'Admin',
+          createdAt:date,
+          updatedAt:date,
+          postedBy:status === 'posted' ? 'Manager' : '',
+          postedAt:status === 'posted' ? date : '',
+          history:[{ action:status, by:'Admin', at:date, note:'Data dummy' }],
+          allocationJournalId:'',
+          isDummy:true,
+          ...computed
+        };
+        if (status === 'posted' && allocation > 0) {
+          const company = this.accountByCode('1-1100');
+          const petty = this.accountByCode('1-1110');
+          if (company.id && petty.id) {
+            const journal = this.createSystemJournal({
+              date:row.date,
+              description:'Pemindahan kas ke Kas Kecil ' + row.code,
+              source:'daily-fund-allocation',
+              sourceId:row.id,
+              lines:[
+                { accountId:petty.id, debit:allocation, credit:0, memo:'Kas kecil ' + row.code },
+                { accountId:company.id, debit:0, credit:allocation, memo:'Kas perusahaan ke kas kecil ' + row.code }
+              ],
+              by:'Admin',
+              byRole:'Admin'
+            });
+            row.allocationJournalId = journal ? journal.id : '';
+          }
+        }
+        this.dailyFunds.unshift(row);
+      });
+      this.dailyFunds.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.code).localeCompare(String(a.code)));
+    },
     startDailyReportCreate() {
       if (!this.canLockDailyReport) { this.notify('Role Anda tidak berhak membuat laporan', 'error'); return; }
       const candidate = this.dailyReportDate || todayISO();
@@ -11803,6 +11895,451 @@ function app() {
       if (this.dailyReportPreviewDoc) return this.dailyReportPreviewDoc;
       const row = this.dailyReportViewDoc;
       return row && row.id ? row : null;
+    },
+
+    /* ---------- DAILY FUND (DANA HARIAN) ---------- */
+    dailyFunds: [],
+    dailyFundSearch: '', dailyFundStatus: '', dailyFundDateFrom: '', dailyFundDateTo: '',
+    dailyFundDate: todayISO(),
+    dailyFundForm: null, dailyFundEditId: null, dailyFundViewId: null,
+    dailyFundPreviewDoc: null, dailyFundPreviewFrom: '',
+    get canViewDailyFund() { return this.canViewFinancialReports; },
+    get canLockDailyFund() { return ['Admin','Manager','Developer'].includes(this.role); },
+    ensureDailyFundData() {
+      if (!Array.isArray(this.dailyFunds)) this.dailyFunds = [];
+      this.dailyFunds = this.dailyFunds.map((row, index) => ({
+        id:row.id || 'df' + Date.now() + index,
+        code:row.code || this.dailyFundCodeForDate(row.date || todayISO()),
+        date:row.date || todayISO(),
+        note:row.note || 'Laporan dana harian',
+        status:row.status === 'posted' ? 'posted' : 'draft',
+        inputBy:row.inputBy || this.currentUser || '',
+        createdAt:row.createdAt || todayISO(),
+        updatedAt:row.updatedAt || todayISO(),
+        postedBy:row.postedBy || '',
+        postedAt:row.postedAt || '',
+        history:Array.isArray(row.history) ? row.history : [],
+        sales:Array.isArray(row.sales) ? row.sales : [],
+        totals:row.totals || { cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 },
+        totalCashAdmin:Number(row.totalCashAdmin) || 0,
+        allocation:Number(row.allocation) || 0,
+        remainingAdmin:Number(row.remainingAdmin) || 0,
+        previousCash:Number(row.previousCash) || 0,
+        closingCash:Number(row.closingCash) || 0,
+        pettyBefore:Number(row.pettyBefore) || 0,
+        pettyAfter:Number(row.pettyAfter) || 0,
+        allocationJournalId:row.allocationJournalId || '',
+        isDummy:!!row.isDummy
+      }));
+    },
+    dailyFundCodeForDate(date) {
+      const iso = date || todayISO();
+      return docCode('DNH', iso, nextDocSeq(this.dailyFunds || [], 'DNH', iso));
+    },
+    dailyFundDateTaken(date, excludeId = '') {
+      return (this.dailyFunds || []).some(row => row.date === date && row.id !== excludeId);
+    },
+    get dailyFundRows() {
+      const q = String(this.dailyFundSearch || '').toLowerCase();
+      return [...(this.dailyFunds || [])].filter(row => {
+        if (q && !String((row.code || '') + ' ' + (row.note || '')).toLowerCase().includes(q)) return false;
+        if (this.dailyFundStatus && row.status !== this.dailyFundStatus) return false;
+        if (this.dailyFundDateFrom && String(row.date || '') < this.dailyFundDateFrom) return false;
+        if (this.dailyFundDateTo && String(row.date || '') > this.dailyFundDateTo) return false;
+        return true;
+      }).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.code).localeCompare(String(a.code)));
+    },
+    get dailyFundViewDoc() { return (this.dailyFunds || []).find(row => row.id === this.dailyFundViewId) || {}; },
+    get dailyFundPreviewTarget() {
+      if (this.dailyFundPreviewDoc) return this.dailyFundPreviewDoc;
+      const row = this.dailyFundViewDoc;
+      return row && row.id ? row : null;
+    },
+    dailyFundSalesKey(order) {
+      if (!order || !order.id) return 'Kantor';
+      const person = this.orderSalesPerson(order);
+      return person === 'Sales Kantor' ? 'Kantor' : (person || 'Kantor');
+    },
+    dailyFundSalesNames() {
+      const names = [];
+      const add = value => {
+        let name = String(value || '').trim();
+        if (!name) return;
+        if (name === 'Sales Kantor') name = 'Kantor';
+        if (!names.includes(name)) names.push(name);
+      };
+      (this.users || []).filter(user => (user.roles || []).includes('Sales')).forEach(user => add(user.name));
+      (this.orders || []).forEach(order => add(this.orderSalesPerson(order)));
+      (this.collections || []).forEach(collection => add(collection.sales));
+      add('Kantor');
+      return names;
+    },
+    dailyFundAccountBalance(code, date) {
+      const account = this.accountByCode(code);
+      if (!account.id) return 0;
+      let debit = 0;
+      let credit = 0;
+      (this.journals || []).filter(journal => journal.status === 'posted' && String(journal.date || '') <= String(date)).forEach(journal => {
+        (journal.lines || []).forEach(line => {
+          if (line.accountId !== account.id) return;
+          debit += Number(line.debit) || 0;
+          credit += Number(line.credit) || 0;
+        });
+      });
+      return debit - credit;
+    },
+    dailyFundPreviousCash(date, excludeId = '') {
+      const prior = (this.dailyFunds || [])
+        .filter(row => row.status === 'posted' && String(row.date || '') < String(date) && row.id !== excludeId)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+      if (prior) return Number(prior.closingCash) || 0;
+      return this.dailyFundAccountBalance('1-1100', shiftISO(date || todayISO(), -1));
+    },
+    dailyFundSalesRows(date) {
+      const target = String(date || todayISO());
+      const rows = new Map(this.dailyFundSalesNames().map(name => [name, {
+        name, cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0, transfers:[]
+      }]));
+      const ensure = name => {
+        if (!rows.has(name)) rows.set(name, { name, cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0, transfers:[] });
+        return rows.get(name);
+      };
+      (this.orders || []).forEach(order => {
+        if (String(order.date || '') !== target) return;
+        if (['cancel','failed','rejected'].includes(order.status)) return;
+        const row = ensure(this.dailyFundSalesKey(order));
+        const amount = Number(order.total) || 0;
+        const method = String(order.paymentMethod || '');
+        if (method === 'Tunai') row.cash += amount;
+        else if (method === 'Kredit') row.credit += amount;
+        else if (method === 'Transfer') {
+          row.transfer += amount;
+          const customer = this.customerName(order.customerId);
+          let detail = row.transfers.find(item => item.customerId === order.customerId);
+          if (!detail) {
+            detail = { customerId:order.customerId, customer, orders:[], amount:0 };
+            row.transfers.push(detail);
+          }
+          detail.amount += amount;
+          if (order.code && !detail.orders.includes(order.code)) detail.orders.push(order.code);
+        }
+      });
+      return [...rows.values()];
+    },
+    dailyFundCollectionRows(date, salesRows) {
+      const target = String(date || todayISO());
+      const map = new Map((salesRows || []).map(row => [row.name, row]));
+      const journals = (this.journals || []).filter(journal => journal.status === 'posted' && journal.source === 'collection-payment' && String(journal.date || '') === target);
+      const addCollection = (sales, cash, transfer) => {
+        const name = String(sales || 'Kantor') === 'Sales Kantor' ? 'Kantor' : (sales || 'Kantor');
+        const row = map.get(name) || map.get('Kantor');
+        if (!row) return;
+        row.collectionCash += Number(cash) || 0;
+        row.collectionTransfer += Number(transfer) || 0;
+        row.collectionTotal = row.collectionCash + row.collectionTransfer;
+      };
+      if (journals.length) {
+        journals.forEach(journal => {
+          let cash = 0;
+          let transfer = 0;
+          (journal.lines || []).forEach(line => {
+            const account = this.accountById(line.accountId);
+            if (Number(line.debit) <= 0) return;
+            if (account.code === '1-1110') return;
+            if (account.cashType === 'cash') cash += Number(line.debit) || 0;
+            else if (account.cashType === 'bank') transfer += Number(line.debit) || 0;
+          });
+          const receivable = this.receivable(journal.sourceId);
+          const order = receivable.orderId ? this.order(receivable.orderId) : {};
+          const sales = order.id ? this.dailyFundSalesKey(order) : (receivable.sales || 'Kantor');
+          addCollection(sales, cash, transfer);
+        });
+      } else {
+        (this.collections || []).filter(collection => String(collection.date || '') === target && Number(collection.paid) > 0).forEach(collection => {
+          addCollection(collection.sales, collection.paid, 0);
+        });
+      }
+      return salesRows;
+    },
+    dailyFundCompute(date, allocation = 0, excludeId = '') {
+      const sales = this.dailyFundCollectionRows(date, this.dailyFundSalesRows(date));
+      const totals = sales.reduce((sum, row) => ({
+        cash:sum.cash + row.cash,
+        credit:sum.credit + row.credit,
+        transfer:sum.transfer + row.transfer,
+        collectionCash:sum.collectionCash + row.collectionCash,
+        collectionTransfer:sum.collectionTransfer + row.collectionTransfer,
+        collectionTotal:sum.collectionTotal + row.collectionTotal
+      }), { cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 });
+      const totalCashAdmin = totals.cash + totals.collectionCash;
+      const alloc = Math.max(0, Number(allocation) || 0);
+      const previousCash = this.dailyFundPreviousCash(date, excludeId);
+      const pettyBefore = this.dailyFundAccountBalance('1-1110', shiftISO(date || todayISO(), -1));
+      return {
+        sales,
+        totals,
+        totalCashAdmin,
+        allocation:alloc,
+        remainingAdmin:totalCashAdmin - alloc,
+        previousCash,
+        closingCash:previousCash + totalCashAdmin - alloc,
+        pettyBefore,
+        pettyAfter:pettyBefore + alloc
+      };
+    },
+    startDailyFundCreate() {
+      if (!this.canLockDailyFund) { this.notify('Role Anda tidak berhak membuat laporan dana', 'error'); return; }
+      const candidate = this.dailyFundDate || todayISO();
+      const date = this.dailyFundDateTaken(candidate) ? '' : candidate;
+      const computed = date ? this.dailyFundCompute(date, 0) : { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, allocation:0, remainingAdmin:0, previousCash:0, closingCash:0, pettyBefore:0, pettyAfter:0 };
+      this.dailyFundEditId = null;
+      this.dailyFundForm = { id:'', code:'', date, note:'', status:'draft', allocation:0, ...computed };
+      this.go('daily-fund-create');
+    },
+    editDailyFund(row) {
+      if (!row || row.status !== 'draft') { this.notify('Hanya laporan Draft yang bisa diedit', 'error'); return; }
+      if (!this.canLockDailyFund) { this.notify('Role Anda tidak berhak mengedit laporan dana', 'error'); return; }
+      this.dailyFundEditId = row.id;
+      const computed = this.dailyFundCompute(row.date, row.allocation || 0, row.id);
+      this.dailyFundForm = {
+        ...JSON.parse(JSON.stringify(row)),
+        ...computed,
+        note:row.note || '',
+        allocation:Number(row.allocation) || 0
+      };
+      this.go('daily-fund-create');
+    },
+    openDailyFund(row) {
+      if (!row || !row.id) return;
+      this.dailyFundViewId = row.id;
+      this.go('daily-fund-detail');
+    },
+    onDailyFundDateChange() {
+      const form = this.dailyFundForm;
+      if (!form) return;
+      if (!form.date) {
+        Object.assign(form, { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, remainingAdmin:0, previousCash:0, closingCash:0, pettyBefore:0, pettyAfter:0 });
+        return;
+      }
+      if (this.dailyFundDateTaken(form.date, this.dailyFundEditId)) {
+        this.notify('Tanggal ini sudah terinput. Pilih tanggal lain.', 'error');
+        form.date = '';
+        return;
+      }
+      this.dailyFundDate = form.date;
+      Object.assign(form, this.dailyFundCompute(form.date, form.allocation, this.dailyFundEditId));
+    },
+    recalcDailyFundForm() {
+      const form = this.dailyFundForm;
+      if (!form || !form.date) return;
+      Object.assign(form, this.dailyFundCompute(form.date, form.allocation, this.dailyFundEditId));
+    },
+    saveDailyFund(status = 'draft') {
+      const form = this.dailyFundForm;
+      if (!form) return;
+      if (!form.date) { this.notify('Tanggal laporan wajib diisi', 'error'); return; }
+      if (this.dailyFundDateTaken(form.date, this.dailyFundEditId)) { this.notify('Tanggal ini sudah terinput', 'error'); return; }
+      const computed = this.dailyFundCompute(form.date, form.allocation, this.dailyFundEditId);
+      if (Number(form.allocation) > computed.totalCashAdmin) {
+        this.notify('Dana ke Kas Kecil tidak boleh melebihi total dana cash di Admin', 'error');
+        return;
+      }
+      const now = todayISO();
+      let row = this.dailyFundEditId ? (this.dailyFunds || []).find(item => item.id === this.dailyFundEditId) : null;
+      if (!row) {
+        row = {
+          id:'df' + Date.now(),
+          code:this.dailyFundCodeForDate(form.date),
+          date:form.date,
+          note:'',
+          status:'draft',
+          inputBy:this.currentUser,
+          createdAt:now,
+          updatedAt:now,
+          postedBy:'',
+          postedAt:'',
+          history:[],
+          allocationJournalId:'',
+          isDummy:false
+        };
+        this.dailyFunds = this.dailyFunds || [];
+        this.dailyFunds.unshift(row);
+      }
+      row.date = form.date;
+      row.note = String(form.note || '').trim() || 'Laporan dana harian';
+      row.status = status === 'posted' ? 'posted' : 'draft';
+      row.sales = JSON.parse(JSON.stringify(computed.sales));
+      row.totals = { ...computed.totals };
+      row.totalCashAdmin = computed.totalCashAdmin;
+      row.allocation = Number(form.allocation) || 0;
+      row.remainingAdmin = computed.remainingAdmin;
+      row.previousCash = computed.previousCash;
+      row.closingCash = computed.closingCash;
+      row.pettyBefore = computed.pettyBefore;
+      row.pettyAfter = computed.pettyAfter;
+      row.updatedAt = now;
+      if (row.status === 'posted') {
+        row.postedBy = this.currentUser;
+        row.postedAt = now;
+        if (row.allocation > 0 && !row.allocationJournalId) {
+          const company = this.accountByCode('1-1100');
+          const petty = this.accountByCode('1-1110');
+          if (company.id && petty.id) {
+            const journal = this.createSystemJournal({
+              date:row.date,
+              description:'Pemindahan kas ke Kas Kecil ' + row.code,
+              source:'daily-fund-allocation',
+              sourceId:row.id,
+              lines:[
+                { accountId:petty.id, debit:row.allocation, credit:0, memo:'Kas kecil ' + row.code },
+                { accountId:company.id, debit:0, credit:row.allocation, memo:'Kas perusahaan ke kas kecil ' + row.code }
+              ],
+              by:this.currentUser,
+              byRole:this.role
+            });
+            row.allocationJournalId = journal ? journal.id : '';
+          }
+        }
+      }
+      row.history = row.history || [];
+      row.history.unshift({ action:row.status, by:this.currentUser, at:now, note:row.note });
+      this.dailyFundViewId = row.id;
+      this.dailyFundDate = row.date;
+      this.persist();
+      this.notify(row.status === 'posted' ? 'Laporan dana diposting' : 'Draft laporan dana disimpan');
+      this.go('daily-fund-detail');
+    },
+    deleteDailyFund(row) {
+      if (!this.canLockDailyFund) { this.notify('Role Anda tidak berhak menghapus laporan dana', 'error'); return; }
+      if (!row || !row.id) return;
+      this.askConfirm('daily-fund-delete', row.id, 'Hapus laporan dana?', 'Tanggal ' + this.dailyReportDateLabel(row.date) + ' akan tersedia untuk diinput lagi.', false, 'Hapus');
+    },
+    confirmDeleteDailyFund(id) {
+      const row = (this.dailyFunds || []).find(item => item.id === id);
+      if (!row) return;
+      if (row.allocationJournalId) {
+        const journal = (this.journals || []).find(item => item.id === row.allocationJournalId);
+        if (journal && journal.status === 'posted') {
+          journal.status = 'void';
+          journal.voidReason = 'Laporan dana ' + row.code + ' dihapus';
+          journal.history = journal.history || [];
+          journal.history.push({ action:'void', by:this.currentUser, byRole:this.role, at:todayISO(), note:journal.voidReason });
+        }
+      }
+      this.dailyFunds = (this.dailyFunds || []).filter(item => item.id !== id);
+      if (this.dailyFundViewId === id) this.dailyFundViewId = null;
+      if (this.dailyFundEditId === id) this.dailyFundEditId = null;
+      this.persist();
+      this.notify('Laporan dana dihapus');
+      this.reportTab = 'fund';
+      this.go('reports');
+    },
+    openDailyFundPreview() {
+      const form = this.dailyFundForm;
+      if (!form) { this.notify('Form laporan dana tidak ditemukan', 'error'); return; }
+      if (!form.date) { this.notify('Tanggal laporan wajib diisi sebelum Print', 'error'); return; }
+      const computed = this.dailyFundCompute(form.date, form.allocation, this.dailyFundEditId);
+      if (Number(form.allocation) > computed.totalCashAdmin) {
+        this.notify('Dana ke Kas Kecil tidak boleh melebihi total dana cash di Admin', 'error');
+        return;
+      }
+      this.dailyFundPreviewFrom = 'daily-fund-create';
+      this.dailyFundPreviewDoc = {
+        code:String(form.code || 'DNH/DRAFT'),
+        date:form.date,
+        note:String(form.note || ''),
+        status:String(form.status || 'draft'),
+        inputBy:String(form.inputBy || this.currentUser || ''),
+        ...computed
+      };
+      this.go('daily-fund-preview');
+    },
+    closeDailyFundPreview() {
+      this.dailyFundPreviewDoc = null;
+      this.dailyFundPreviewFrom = '';
+      this.go('daily-fund-create');
+    },
+    copyDailyFundText(doc) {
+      const text = this.dailyFundTextFor(doc);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => this.notify('Teks laporan dana disalin')).catch(() => this.notify('Gagal menyalin teks', 'error'));
+      } else {
+        this.notify('Clipboard tidak tersedia', 'error');
+      }
+    },
+    dailyFundTextFor(doc) {
+      if (!doc) return '';
+      const dateLabel = this.dailyReportDateLabel(doc.date || todayISO());
+      const sales = doc.sales || [];
+      const lines = ['Laporan Dana tanggal ' + dateLabel, ''];
+      sales.forEach(row => {
+        lines.push(row.name);
+        lines.push('cash = ' + this.rp(row.cash));
+        lines.push('Kredit = ' + this.rp(row.credit));
+        lines.push('TFR = ' + this.rp(row.transfer));
+        lines.push('');
+      });
+      lines.push('Total');
+      lines.push('cash = ' + this.rp(doc.totals ? doc.totals.cash : 0));
+      lines.push('Kredit = ' + this.rp(doc.totals ? doc.totals.credit : 0));
+      lines.push('TFR = ' + this.rp(doc.totals ? doc.totals.transfer : 0));
+      lines.push('');
+      lines.push('Setoran tagihan kredit');
+      sales.forEach(row => lines.push(row.name + ' = ' + this.rp(row.collectionTotal)));
+      lines.push('');
+      lines.push('Total dana cash di Admin');
+      lines.push(this.rp(doc.totalCashAdmin));
+      lines.push('');
+      lines.push('Jumlah dana di admin');
+      lines.push(this.rp(doc.remainingAdmin) + ' (KAS ' + this.rp(doc.allocation) + ')');
+      lines.push('');
+      lines.push('Dana kas sebelumnya');
+      lines.push(this.rp(doc.previousCash));
+      lines.push('');
+      lines.push('Dana kas keseluruhan');
+      lines.push(this.rp(doc.closingCash));
+      return lines.join('\n');
+    },
+    dailyFundPreviewHtml(doc) {
+      if (!doc) return '';
+      const escape = value => this.dailyReportEscape(value);
+      const money = value => escape(this.rp(Number(value) || 0));
+      const sales = doc.sales || [];
+      const totals = doc.totals || { cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 };
+      const table = (title, head, rows) => '<div class="dr-table-block"><div class="dr-table-title">' + escape(title) + '</div><table class="dr-table"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      let html = '<div class="dr-sheet">';
+      html += '<div class="dr-head"><div><div class="dr-company">CV TOU MASAGENA MINERAL</div><div class="dr-address">Jl. Dharma Praja, Kersik Putih</div></div><div class="dr-head-right"><div class="dr-title">DANA HARIAN</div><div class="dr-code">' + escape(doc.code || 'DNH/DRAFT') + '</div></div></div>';
+      html += '<div class="dr-meta-grid">';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Tanggal</span><span class="dr-meta-value">' + escape(this.dailyReportDateLabel(doc.date || todayISO())) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Input by</span><span class="dr-meta-value">' + escape(doc.inputBy || '-') + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Keterangan</span><span class="dr-meta-value">' + escape(doc.note || '-') + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Status</span><span class="dr-meta-value">' + (doc.status === 'posted' ? 'Posted' : 'Draft') + '</span></div>';
+      html += '</div>';
+      html += table('Penjualan per Sales',
+        '<th>Sales</th><th class="num">Cash</th><th class="num">Kredit</th><th class="num">Transfer</th>',
+        sales.map(row => '<tr><td class="dr-product">' + escape(row.name) + '</td><td class="num">' + money(row.cash) + '</td><td class="num">' + money(row.credit) + '</td><td class="num">' + money(row.transfer) + '</td></tr>').join('') +
+        '<tr class="dr-total-row"><td class="dr-strong">Total</td><td class="num dr-strong">' + money(totals.cash) + '</td><td class="num dr-strong">' + money(totals.credit) + '</td><td class="num dr-strong">' + money(totals.transfer) + '</td></tr>');
+      html += table('Setoran Tagihan Kredit',
+        '<th>Sales</th><th class="num">Cash</th><th class="num">Transfer</th><th class="num">Total</th>',
+        sales.map(row => '<tr><td class="dr-product">' + escape(row.name) + '</td><td class="num">' + money(row.collectionCash) + '</td><td class="num">' + money(row.collectionTransfer) + '</td><td class="num">' + money(row.collectionTotal) + '</td></tr>').join('') +
+        '<tr class="dr-total-row"><td class="dr-strong">Total</td><td class="num dr-strong">' + money(totals.collectionCash) + '</td><td class="num dr-strong">' + money(totals.collectionTransfer) + '</td><td class="num dr-strong">' + money(totals.collectionTotal) + '</td></tr>');
+      const transfers = [];
+      sales.forEach(row => (row.transfers || []).forEach(item => transfers.push({ sales:row.name, ...item })));
+      if (transfers.length) {
+        html += table('Rincian Transfer',
+          '<th>Sales</th><th>Customer</th><th>Order</th><th class="num">Nominal</th>',
+          transfers.map(item => '<tr><td>' + escape(item.sales) + '</td><td class="dr-product">' + escape(item.customer) + '</td><td>' + escape((item.orders || []).join(', ') || '-') + '</td><td class="num">' + money(item.amount) + '</td></tr>').join(''));
+      }
+      html += table('Ringkasan Kas',
+        '<th>Keterangan</th><th class="num">Nominal</th>',
+        '<tr><td>Total dana cash di Admin</td><td class="num dr-strong">' + money(doc.totalCashAdmin) + '</td></tr>' +
+        '<tr><td>Disisihkan ke Kas Kecil</td><td class="num">' + money(doc.allocation) + '</td></tr>' +
+        '<tr><td class="dr-strong">Jumlah dana di Admin</td><td class="num dr-strong">' + money(doc.remainingAdmin) + '</td></tr>' +
+        '<tr><td>Dana kas sebelumnya</td><td class="num">' + money(doc.previousCash) + '</td></tr>' +
+        '<tr class="dr-total-row"><td class="dr-strong">Dana Kas Keseluruhan</td><td class="num dr-strong">' + money(doc.closingCash) + '</td></tr>' +
+        '<tr><td>Saldo Kas Kecil setelah alokasi</td><td class="num">' + money(doc.pettyAfter) + '</td></tr>');
+      html += '</div>';
+      return html;
     },
     reportTab: 'profit', reportAsOf: todayISO(), reportFrom: todayISO().slice(0, 8) + '01', reportTo: todayISO(), reportShowZero: false,
     get ledgerAccountData() { return this.accountById(this.ledgerAccountId) || this.accounts[0] || {}; },
@@ -15416,7 +15953,7 @@ function app() {
         'clear-transactions',
         null,
         'Hapus semua transaksi?',
-        'Order, surat jalan, return, piutang, penagihan, pembayaran, riwayat stok, opname, pendapatan/pengeluaran, Purchase Request, Purchase Order, Penerimaan Barang, Return Pembelian, jurnal, dan utang akan dihapus. Master data tetap; stok barang mentah direset ke 0.'
+        'Order, surat jalan, return, piutang, penagihan, pembayaran, riwayat stok, opname, pendapatan/pengeluaran, Purchase Request, Purchase Order, Penerimaan Barang, Return Pembelian, laporan dana harian, jurnal, dan utang akan dihapus. Master data tetap; stok barang mentah direset ke 0.'
       );
     },
     fillDummyData() {
@@ -15583,8 +16120,17 @@ function app() {
         const journal = this.createSystemJournal({ date, description, source, sourceId, lines });
         return journal ? journal.id : '';
       };
-      const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog'];
+      const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds'];
       reset.forEach(key => { this[key] = []; });
+      if (!this.users.some(user => user.name === 'Amri')) {
+        this.users.push({ id:'uAmri', code:'U-0010', name:'Amri', username:'amri', email:'amri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'] });
+      }
+      if (!this.customer('cNayla').id) {
+        this.customers.push({ id:'cNayla', code:'C-9001', name:'Nayla', address:'Jl. Pahlawan No. 21', channel:'Retail', week:'Ganjil', day:'Selasa', priceType:'in', phone:'081200001111', sales:'Amri', lastOrder:null, orderedToday:false, description:'Customer transfer dummy' });
+      }
+      if (!this.customer('cHanif').id) {
+        this.customers.push({ id:'cHanif', code:'C-9002', name:'Hanif', address:'Jl. Sudirman No. 8', channel:'Retail', week:'Ganjil', day:'Rabu', priceType:'in', phone:'081200002222', sales:'Kantor', lastOrder:null, orderedToday:false, description:'Customer transfer dummy' });
+      }
       this.materials.filter(material => (material.itemType || 'material') === 'tool').forEach(tool => {
         const qty = Number(tool.stock) || 0;
         if (qty <= 0) return;
@@ -16306,6 +16852,18 @@ function app() {
         schedule:debtOrder.schedule, due:debtOrder.dueDate || shiftISO(debtOrder.date, 14),
         total:debtOrder.total, cash:0, transfer:0, unpaid:debtOrder.total
       });
+      const fundDate = d(-1);
+      makeOrder('c1', [['p1', 4]], 'success', 'paid', fundDate, { orderBy:'Fahri', paymentMethod:'Tunai' });
+      const fundFahriCredit = makeOrder('c3', [['p2', 3]], 'success', 'unpaid', fundDate, { orderBy:'Fahri', paymentMethod:'Kredit' });
+      makeOrder('c2', [['p1', 2]], 'success', 'paid', fundDate, { orderBy:'Amri', paymentMethod:'Tunai' });
+      const fundAmriCredit = makeOrder('c6', [['p2', 2]], 'success', 'unpaid', fundDate, { orderBy:'Amri', paymentMethod:'Kredit' });
+      makeOrder('cNayla', [['p3', 2]], 'success', 'paid', fundDate, { orderBy:'Amri', paymentMethod:'Transfer' });
+      makeOrder('c5', [['p1', 5]], 'success', 'paid', fundDate, { orderBy:'Admin', paymentMethod:'Tunai' });
+      makeOrder('cHanif', [['p3', 3]], 'success', 'paid', fundDate, { orderBy:'Admin', paymentMethod:'Transfer' });
+      const recFundFahri = makeReceivable(fundFahriCredit, 0, 0, shiftISO(fundDate, 14));
+      const recFundAmri = makeReceivable(fundAmriCredit, 0, 0, shiftISO(fundDate, 14));
+      makeCollection('Fahri', fundDate, 'processing', [recFundFahri], 250000);
+      makeCollection('Amri', fundDate, 'processing', [recFundAmri], 350000);
       this.orders.filter(order => !['cancel','failed'].includes(order.status)).forEach(order => {
         const tax = Number(order.tax) || 0;
         const net = Math.max(0, (Number(order.total) || 0) - tax);
@@ -16449,6 +17007,7 @@ function app() {
       this.ensureProductStockLedger();
       this.ensureDailyReportData();
       this.seedDummyDailyReports();
+      this.seedDummyDailyFunds();
       this.persist();
       if (!this.canvasMode) this.notify('Data dummy berhasil diisi. Silakan jelajahi modul aplikasi.');
       this.go('dashboard');

@@ -312,6 +312,7 @@ html.canvas-measuring *::after { transition: none !important; animation: none !i
 .dr-table .dr-strong { font-weight:700; }
 .dr-table .dr-cause-cell { color:#475569; font-size:9.5px; }
 .dr-table .dr-empty { text-align:center; color:#64748b; padding:10px; }
+.dr-table .dr-total-row td { background:#f8fafc; border-top:2px solid #64748b; }
 .dr-extra { margin-top:10px; padding-top:8px; border-top:1px solid #cbd5e1; font-size:10.5px; white-space:pre-line; }
 @media print {
   .daily-report-sheet .dr-sheet { font-size:9pt; }
