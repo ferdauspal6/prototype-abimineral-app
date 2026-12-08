@@ -284,7 +284,8 @@ Aturan utama:
   - HPP Harian **hari ini** memakai biaya periode bulan sebelumnya, sehingga harga modal produk terbaru langsung terpakai.
   - Tombol **Demo HPP** membuka form dengan tanggal hari ini, produk ABI-0001, bonus 32 Krt, dan harga bahan dari master (tanpa override).
 - **Data dummy HR** membuat absensi bulan sebelumnya penuh, absensi bulan berjalan sampai hari ini, izin/sakit/cuti/lembur hari ini, Payroll **bulan sebelumnya Posted**, dan Payroll **bulan berjalan Draft**.
-- **Data dummy transaksi hari ini** mencakup order tunai/kredit/transfer, Surat Jalan, return Cek Pengiriman, produksi, opname, PR, PO, penerimaan, return pembelian, pendapatan/pengeluaran, penagihan/pembayaran, Laporan Harian Posted, dan Dana Harian Posted dengan alokasi Kas Kecil.
+- **Data dummy transaksi hari ini** mencakup order tunai/kredit/transfer, Surat Jalan, return Cek Pengiriman, produksi, opname, PR, PO, penerimaan, return pembelian, pendapatan/pengeluaran, penagihan/pembayaran, Laporan Harian Posted, dan Dana Harian Posted dengan mutasi dana.
+- **Data dummy produksi** dibuat untuk p1, p2, dan p3 dengan qty 1.000–1.500 Krt per entri; stok awal produk juga 1.000–1.500 Krt.
 - Menjalankan **Isi Data Dummy** berulang menghasilkan jumlah data yang sama karena transaksi, jurnal, laporan, absensi, dan payroll direset terlebih dahulu; master data dan resep tetap.
 - Satu HPP final per tanggal + produk.
 - Daftar HPP Harian memakai satu badge status: **Draft**, **Belum disetujui** (final lama yang belum diterapkan ke harga modal), dan **Selesai**. Kolom Versi dan Status terpisah dihapus; versi lama tidak ditampilkan di daftar.
@@ -983,15 +984,16 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Sales Kantor dikategorikan sebagai sales **Kantor**.
    - Setoran tagihan kredit = pembayaran penagihan pada tanggal, dikelompokkan per sales.
    - Total Dana Cash di Admin = Cash penjualan + setoran tunai.
-   - Jumlah Dana di Admin = Total Dana Cash di Admin − dana yang disisihkan ke Kas Kecil.
+   - Mutasi Dana = satu atau beberapa baris pemindahan ke Kas Kecil, rekening bank, atau akun kas/bank lain. Total Mutasi = jumlah semua baris.
+   - Jumlah Dana di Admin = Total Dana Cash di Admin − Total Mutasi.
    - Dana Kas Sebelumnya = Dana Kas Keseluruhan laporan Posted sebelumnya, atau saldo Kas Perusahaan sampai H-1 bila belum ada laporan. Label menampilkan tanggal sumber saldo dalam format `YYYY/MM/DD`.
    - Dana Kas Keseluruhan = Dana Kas Sebelumnya + Jumlah Dana di Admin.
-5. Saat Posted, alokasi ke Kas Kecil membuat jurnal pemindahan:
-   - Debit Kas Kecil.
-   - Kredit Kas Perusahaan.
+5. Saat Posted, mutasi dana membuat jurnal pemindahan:
+   - Debit setiap akun tujuan.
+   - Kredit Kas Perusahaan sebesar total mutasi.
 6. Hapus laporan Posted akan membatalkan jurnal alokasi agar saldo kas kembali.
 7. Draft bisa Edit; Posted hanya View/Print/Copy. Hak akses mengikuti modul Laporan Keuangan.
-8. Print memakai header perusahaan, judul **DANA HARIAN**, tabel Penjualan per Sales, Setoran Tagihan Kredit, Rincian Transfer beserta **Rekening Tujuan**, dan Ringkasan Kas. Rincian transfer juga tampil di form Buat/Edit.
+8. Print memakai header perusahaan, judul **DANA HARIAN**, tabel Penjualan per Sales, Setoran Tagihan Kredit, Rincian Transfer beserta **Rekening Tujuan**, tabel **Mutasi Dana**, dan Ringkasan Kas. Rincian transfer dan mutasi juga tampil di form Buat/Edit.
 9. **Isi Data Dummy** menambahkan contoh sales Fahri, Amri, dan Kantor, setoran kredit, serta satu laporan Dana Harian Posted dengan alokasi ke Kas Kecil dan satu Draft.
 
 ---

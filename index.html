@@ -4865,18 +4865,31 @@
               </tbody></table></div>
             </div>
             <div class="card p-4">
-              <div class="section-title mb-3">Kas</div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div><label class="label">Disisihkan ke Kas Kecil</label><input type="number" min="0" class="input text-right" x-model.number="dailyFundForm.allocation" @input="recalcDailyFundForm()"></div>
-                <div><label class="label">Total Dana Cash di Admin</label><div class="input bg-slate-50 text-right font-semibold" x-text="rp(dailyFundForm.totalCashAdmin)"></div></div>
-                <div><label class="label">Jumlah Dana di Admin</label><div class="input bg-slate-50 text-right font-semibold" x-text="rp(dailyFundForm.remainingAdmin)"></div></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div><div class="section-title">Mutasi Dana</div><div class="text-[11px] text-slate-400">Pindahkan dana ke Kas Kecil, rekening bank, atau akun kas/bank lain.</div></div>
+                <button type="button" class="btn btn-outline btn-sm" @click="addDailyFundMutation()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Tambah Mutasi</button>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 text-xs">
-                <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400" x-text="'Dana Kas Sebelumnya (' + dailyFundDateSlash(dailyFundForm.previousDate) + ')'"></div><div class="font-semibold mt-1" x-text="rp(dailyFundForm.previousCash)"></div></div>
-                <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400">Dana Kas Keseluruhan</div><div class="font-semibold mt-1" x-text="rp(dailyFundForm.closingCash)"></div></div>
-                <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400">Saldo Kas Kecil setelah alokasi</div><div class="font-semibold mt-1" x-text="rp(dailyFundForm.pettyAfter)"></div></div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Akun Tujuan</th><th class="num">Nominal</th><th>Keterangan</th><th class="actions">Aksi</th></tr></thead><tbody>
+                <template x-for="(mutation, index) in (dailyFundForm.mutations || [])" :key="index">
+                  <tr>
+                    <td><select class="select input-sm" x-model="mutation.accountId" @change="recalcDailyFundForm()"><option value="">Pilih akun</option><template x-for="account in dailyFundMutationAccounts" :key="account.id"><option :value="account.id" :selected="mutation.accountId === account.id" x-text="account.name + (account.accountNumber ? ' — ' + account.accountNumber : '')"></option></template></select></td>
+                    <td class="num"><input type="number" min="0" class="input input-sm w-36 text-right" x-model.number="mutation.amount" @input="recalcDailyFundForm()"></td>
+                    <td><input class="input input-sm" x-model="mutation.note" placeholder="Opsional"></td>
+                    <td class="actions"><button type="button" class="icon-btn icon-btn-sm icon-btn-danger" @click="removeDailyFundMutation(index)" title="Hapus mutasi"><svg class="icon icon-sm"><use href="#i-trash"></use></svg></button></td>
+                  </tr>
+                </template>
+                <tr x-show="!dailyFundForm.mutations || dailyFundForm.mutations.length === 0"><td colspan="4"><div class="empty py-6"><div class="text-xs text-slate-400">Belum ada mutasi dana.</div></div></td></tr>
+              </tbody></table></div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+                <div><label class="label">Total Dana Cash di Admin</label><div class="input bg-slate-50 flex items-center justify-end font-semibold tabular-nums" x-text="rp(dailyFundForm.totalCashAdmin)"></div></div>
+                <div><label class="label">Total Mutasi</label><div class="input bg-slate-50 flex items-center justify-end font-semibold tabular-nums" x-text="rp(dailyFundForm.totalMutation)"></div></div>
+                <div><label class="label">Jumlah Dana di Admin</label><div class="input bg-slate-50 flex items-center justify-end font-semibold tabular-nums" x-text="rp(dailyFundForm.remainingAdmin)"></div></div>
               </div>
-              <div x-show="Number(dailyFundForm.allocation) > dailyFundForm.totalCashAdmin" class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">Dana ke Kas Kecil tidak boleh melebihi Total Dana Cash di Admin.</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 text-xs">
+                <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400" x-text="'Dana Kas Sebelumnya (' + dailyFundDateSlash(dailyFundForm.previousDate) + ')'"></div><div class="font-semibold mt-1 tabular-nums" x-text="rp(dailyFundForm.previousCash)"></div></div>
+                <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400">Dana Kas Keseluruhan</div><div class="font-semibold mt-1 tabular-nums" x-text="rp(dailyFundForm.closingCash)"></div></div>
+              </div>
+              <div x-show="Number(dailyFundForm.totalMutation) > dailyFundForm.totalCashAdmin" class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">Total mutasi tidak boleh melebihi Total Dana Cash di Admin.</div>
             </div>
           </div>
         </template>

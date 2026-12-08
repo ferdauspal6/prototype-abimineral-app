@@ -11898,11 +11898,19 @@ function app() {
       dates.forEach((date, index) => {
         if (this.dailyFundDateTaken(date)) return;
         const status = index === 0 ? 'posted' : 'draft';
-        let computed = this.dailyFundCompute(date, 0);
-        const allocation = index === 0
-          ? Math.min(6000000, Math.floor((computed.totalCashAdmin * 0.35) / 1000) * 1000)
+        const baseComputed = this.dailyFundCompute(date, []);
+        const totalMutation = index === 0
+          ? Math.min(6000000, Math.floor((baseComputed.totalCashAdmin * 0.35) / 1000) * 1000)
           : 0;
-        if (allocation > 0) computed = this.dailyFundCompute(date, allocation);
+        const petty = this.accountByCode('1-1110');
+        const bank = this.activeBankAccounts[0] || {};
+        const mutations = [];
+        if (totalMutation > 0) {
+          const pettyAmount = bank.id ? Math.floor(totalMutation / 2) : totalMutation;
+          if (petty.id && pettyAmount > 0) mutations.push({ accountId:petty.id, amount:pettyAmount, note:'Kas kecil' });
+          if (bank.id && totalMutation - pettyAmount > 0) mutations.push({ accountId:bank.id, amount:totalMutation - pettyAmount, note:'Setor bank' });
+        }
+        const computed = this.dailyFundCompute(date, mutations);
         const now = todayISO();
         const row = {
           id:'dfdummy' + Date.now() + index,
@@ -11918,21 +11926,20 @@ function app() {
           history:[{ action:status, by:'Admin', at:date, note:'Data dummy' }],
           allocationJournalId:'',
           isDummy:true,
-          ...computed
+          ...computed,
+          mutations:JSON.parse(JSON.stringify(mutations))
         };
-        if (status === 'posted' && allocation > 0) {
+        if (status === 'posted' && row.totalMutation > 0) {
           const company = this.accountByCode('1-1100');
-          const petty = this.accountByCode('1-1110');
-          if (company.id && petty.id) {
+          if (company.id) {
+            const lines = mutations.map(mutation => ({ accountId:mutation.accountId, debit:mutation.amount, credit:0, memo:'Mutasi dana ' + row.code + (mutation.note ? ' • ' + mutation.note : '') }));
+            lines.push({ accountId:company.id, debit:0, credit:row.totalMutation, memo:'Kas perusahaan ke mutasi ' + row.code });
             const journal = this.createSystemJournal({
               date:row.date,
-              description:'Pemindahan kas ke Kas Kecil ' + row.code,
+              description:'Mutasi dana ' + row.code,
               source:'daily-fund-allocation',
               sourceId:row.id,
-              lines:[
-                { accountId:petty.id, debit:allocation, credit:0, memo:'Kas kecil ' + row.code },
-                { accountId:company.id, debit:0, credit:allocation, memo:'Kas perusahaan ke kas kecil ' + row.code }
-              ],
+              lines,
               by:'Admin',
               byRole:'Admin'
             });
@@ -12119,7 +12126,12 @@ function app() {
     get canLockDailyFund() { return ['Admin','Manager','Developer'].includes(this.role); },
     ensureDailyFundData() {
       if (!Array.isArray(this.dailyFunds)) this.dailyFunds = [];
-      this.dailyFunds = this.dailyFunds.map((row, index) => ({
+      this.dailyFunds = this.dailyFunds.map((row, index) => {
+        const existingMutations = Array.isArray(row.mutations) ? row.mutations : [];
+        const legacyMutations = (!existingMutations.length && Number(row.allocation) > 0)
+          ? [{ accountId:'accKasKecil', accountName:'Kas Kecil', bankName:'', accountNumber:'', amount:Number(row.allocation), note:'' }]
+          : existingMutations;
+        return {
         id:row.id || 'df' + Date.now() + index,
         code:row.code || this.dailyFundCodeForDate(row.date || todayISO()),
         date:row.date || todayISO(),
@@ -12135,6 +12147,8 @@ function app() {
         totals:row.totals || { cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 },
         totalCashAdmin:Number(row.totalCashAdmin) || 0,
         allocation:Number(row.allocation) || 0,
+        mutations:legacyMutations,
+        totalMutation:Number(row.totalMutation) || round2(legacyMutations.reduce((sum, item) => sum + (Number(item.amount) || 0), 0)),
         remainingAdmin:Number(row.remainingAdmin) || 0,
         previousCash:Number(row.previousCash) || 0,
         previousDate:row.previousDate || (row.date ? shiftISO(row.date, -1) : ''),
@@ -12143,7 +12157,8 @@ function app() {
         pettyAfter:Number(row.pettyAfter) || 0,
         allocationJournalId:row.allocationJournalId || '',
         isDummy:!!row.isDummy
-      }));
+        };
+      });
     },
     dailyFundCodeForDate(date) {
       const iso = date || todayISO();
@@ -12299,7 +12314,55 @@ function app() {
       }
       return salesRows;
     },
-    dailyFundCompute(date, allocation = 0, excludeId = '') {
+    get dailyFundMutationAccounts() {
+      return (this.cashBankAccounts || []).filter(account => account.status && account.code !== '1-1100');
+    },
+    dailyFundMutationAccount(accountId) {
+      return (this.cashBankAccounts || []).find(account => account.id === accountId) || {};
+    },
+    dailyFundNormalizeMutations(input) {
+      const source = Array.isArray(input)
+        ? input
+        : (Number(input) > 0 ? [{ accountId:(this.accountByCode('1-1110').id || 'accKasKecil'), amount:Number(input), note:'' }] : []);
+      const merged = new Map();
+      source.forEach(row => {
+        const account = this.dailyFundMutationAccount(row.accountId);
+        const amount = Number(row.amount) || 0;
+        if (!account.id || account.code === '1-1100' || amount <= 0) return;
+        const current = merged.get(account.id) || {
+          accountId:account.id,
+          accountName:account.name || account.bankName || '',
+          bankName:account.bankName || '',
+          accountNumber:account.accountNumber || '',
+          amount:0,
+          note:''
+        };
+        current.amount = round2(current.amount + amount);
+        if (row.note) current.note = [current.note, String(row.note).trim()].filter(Boolean).join(' • ');
+        merged.set(account.id, current);
+      });
+      return [...merged.values()];
+    },
+    dailyFundMutationTotal(input) {
+      return round2(this.dailyFundNormalizeMutations(input).reduce((sum, row) => sum + row.amount, 0));
+    },
+    dailyFundMutationsForDoc(doc) {
+      if (!doc) return [];
+      let rows = [];
+      if (Array.isArray(doc.mutations) && doc.mutations.length) rows = doc.mutations;
+      else if (Array.isArray(doc.mutationRows) && doc.mutationRows.length) rows = doc.mutationRows;
+      else if (Number(doc.allocation) > 0) rows = [{ accountId:'accKasKecil', amount:Number(doc.allocation), note:'' }];
+      return rows.map(item => {
+        const account = this.dailyFundMutationAccount(item.accountId);
+        return {
+          ...item,
+          accountName:item.accountName || account.name || account.bankName || '',
+          bankName:item.bankName || account.bankName || '',
+          accountNumber:item.accountNumber || account.accountNumber || ''
+        };
+      });
+    },
+    dailyFundCompute(date, mutations = [], excludeId = '') {
       const sales = this.dailyFundCollectionRows(date, this.dailyFundSalesRows(date));
       const totals = sales.reduce((sum, row) => ({
         cash:sum.cash + row.cash,
@@ -12310,43 +12373,54 @@ function app() {
         collectionTotal:sum.collectionTotal + row.collectionTotal
       }), { cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 });
       const totalCashAdmin = totals.cash + totals.collectionCash;
-      const alloc = Math.max(0, Number(allocation) || 0);
+      const mutationRows = this.dailyFundNormalizeMutations(mutations);
+      const totalMutation = round2(mutationRows.reduce((sum, row) => sum + row.amount, 0));
       const previous = this.dailyFundPreviousInfo(date, excludeId);
       const previousCash = previous.cash;
       const previousDate = previous.date;
       const pettyBefore = this.dailyFundAccountBalance('1-1110', shiftISO(date || todayISO(), -1));
+      const pettyMutation = mutationRows.filter(row => row.accountId === this.accountByCode('1-1110').id).reduce((sum, row) => sum + row.amount, 0);
       return {
         sales,
         totals,
         totalCashAdmin,
-        allocation:alloc,
-        remainingAdmin:totalCashAdmin - alloc,
+        allocation:totalMutation,
+        totalMutation,
+        mutationRows,
+        remainingAdmin:totalCashAdmin - totalMutation,
         previousCash,
         previousDate,
-        closingCash:previousCash + totalCashAdmin - alloc,
+        closingCash:previousCash + totalCashAdmin - totalMutation,
         pettyBefore,
-        pettyAfter:pettyBefore + alloc
+        pettyAfter:pettyBefore + pettyMutation
       };
     },
     startDailyFundCreate() {
       if (!this.canLockDailyFund) { this.notify('Role Anda tidak berhak membuat laporan dana', 'error'); return; }
       const candidate = this.dailyFundDate || todayISO();
       const date = this.dailyFundDateTaken(candidate) ? '' : candidate;
-      const computed = date ? this.dailyFundCompute(date, 0) : { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, allocation:0, remainingAdmin:0, previousCash:0, previousDate:'', closingCash:0, pettyBefore:0, pettyAfter:0 };
+      const petty = this.accountByCode('1-1110');
+      const fallbackAccount = petty.id ? petty : (this.dailyFundMutationAccounts[0] || {});
+      const defaultMutations = [{ accountId:fallbackAccount.id || '', amount:0, note:'' }];
+      const computed = date ? this.dailyFundCompute(date, defaultMutations) : { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, allocation:0, totalMutation:0, mutationRows:[], remainingAdmin:0, previousCash:0, previousDate:'', closingCash:0, pettyBefore:0, pettyAfter:0 };
       this.dailyFundEditId = null;
-      this.dailyFundForm = { id:'', code:'', date, note:'', status:'draft', allocation:0, ...computed };
+      this.dailyFundForm = { id:'', code:'', date, note:'', status:'draft', allocation:0, mutations:defaultMutations, ...computed };
       this.go('daily-fund-create');
     },
     editDailyFund(row) {
       if (!row || row.status !== 'draft') { this.notify('Hanya laporan Draft yang bisa diedit', 'error'); return; }
       if (!this.canLockDailyFund) { this.notify('Role Anda tidak berhak mengedit laporan dana', 'error'); return; }
       this.dailyFundEditId = row.id;
-      const computed = this.dailyFundCompute(row.date, row.allocation || 0, row.id);
+      const sourceMutations = Array.isArray(row.mutations) && row.mutations.length
+        ? JSON.parse(JSON.stringify(row.mutations))
+        : (Number(row.allocation) > 0 ? [{ accountId:this.accountByCode('1-1110').id || 'accKasKecil', amount:Number(row.allocation), note:'' }] : []);
+      const computed = this.dailyFundCompute(row.date, sourceMutations, row.id);
       this.dailyFundForm = {
         ...JSON.parse(JSON.stringify(row)),
         ...computed,
         note:row.note || '',
-        allocation:Number(row.allocation) || 0
+        allocation:Number(row.allocation) || 0,
+        mutations:sourceMutations.length ? sourceMutations : [{ accountId:(this.accountByCode('1-1110').id || ''), amount:0, note:'' }]
       };
       this.go('daily-fund-create');
     },
@@ -12359,7 +12433,7 @@ function app() {
       const form = this.dailyFundForm;
       if (!form) return;
       if (!form.date) {
-        Object.assign(form, { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, remainingAdmin:0, previousCash:0, previousDate:'', closingCash:0, pettyBefore:0, pettyAfter:0 });
+        Object.assign(form, { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, allocation:0, totalMutation:0, mutationRows:[], remainingAdmin:0, previousCash:0, previousDate:'', closingCash:0, pettyBefore:0, pettyAfter:0 });
         return;
       }
       if (this.dailyFundDateTaken(form.date, this.dailyFundEditId)) {
@@ -12368,21 +12442,38 @@ function app() {
         return;
       }
       this.dailyFundDate = form.date;
-      Object.assign(form, this.dailyFundCompute(form.date, form.allocation, this.dailyFundEditId));
+      Object.assign(form, this.dailyFundCompute(form.date, form.mutations, this.dailyFundEditId));
     },
     recalcDailyFundForm() {
       const form = this.dailyFundForm;
       if (!form || !form.date) return;
-      Object.assign(form, this.dailyFundCompute(form.date, form.allocation, this.dailyFundEditId));
+      Object.assign(form, this.dailyFundCompute(form.date, form.mutations, this.dailyFundEditId));
+    },
+    addDailyFundMutation() {
+      const form = this.dailyFundForm;
+      if (!form) return;
+      const petty = this.accountByCode('1-1110');
+      const used = new Set((form.mutations || []).map(row => row.accountId));
+      const account = (petty.id && !used.has(petty.id)) ? petty : (this.dailyFundMutationAccounts.find(row => !used.has(row.id)) || {});
+      form.mutations = [...(form.mutations || []), { accountId:account.id || '', amount:0, note:'' }];
+      this.recalcDailyFundForm();
+    },
+    removeDailyFundMutation(index) {
+      const form = this.dailyFundForm;
+      if (!form) return;
+      form.mutations = (form.mutations || []).filter((row, rowIndex) => rowIndex !== index);
+      if (!form.mutations.length) form.mutations = [{ accountId:(this.accountByCode('1-1110').id || ''), amount:0, note:'' }];
+      this.recalcDailyFundForm();
     },
     saveDailyFund(status = 'draft') {
       const form = this.dailyFundForm;
       if (!form) return;
       if (!form.date) { this.notify('Tanggal laporan wajib diisi', 'error'); return; }
       if (this.dailyFundDateTaken(form.date, this.dailyFundEditId)) { this.notify('Tanggal ini sudah terinput', 'error'); return; }
-      const computed = this.dailyFundCompute(form.date, form.allocation, this.dailyFundEditId);
-      if (Number(form.allocation) > computed.totalCashAdmin) {
-        this.notify('Dana ke Kas Kecil tidak boleh melebihi total dana cash di Admin', 'error');
+      const mutations = this.dailyFundNormalizeMutations(form.mutations);
+      const computed = this.dailyFundCompute(form.date, mutations, this.dailyFundEditId);
+      if (computed.totalMutation > computed.totalCashAdmin) {
+        this.notify('Total mutasi tidak boleh melebihi total dana cash di Admin', 'error');
         return;
       }
       const now = todayISO();
@@ -12412,7 +12503,9 @@ function app() {
       row.sales = JSON.parse(JSON.stringify(computed.sales));
       row.totals = { ...computed.totals };
       row.totalCashAdmin = computed.totalCashAdmin;
-      row.allocation = Number(form.allocation) || 0;
+      row.mutations = JSON.parse(JSON.stringify(mutations));
+      row.totalMutation = computed.totalMutation;
+      row.allocation = computed.totalMutation;
       row.remainingAdmin = computed.remainingAdmin;
       row.previousCash = computed.previousCash;
       row.previousDate = computed.previousDate;
@@ -12423,19 +12516,22 @@ function app() {
       if (row.status === 'posted') {
         row.postedBy = this.currentUser;
         row.postedAt = now;
-        if (row.allocation > 0 && !row.allocationJournalId) {
+        if (row.totalMutation > 0 && !row.allocationJournalId) {
           const company = this.accountByCode('1-1100');
-          const petty = this.accountByCode('1-1110');
-          if (company.id && petty.id) {
+          if (company.id) {
+            const lines = mutations.map(mutation => ({
+              accountId:mutation.accountId,
+              debit:mutation.amount,
+              credit:0,
+              memo:'Mutasi dana ' + row.code + (mutation.note ? ' • ' + mutation.note : '')
+            }));
+            lines.push({ accountId:company.id, debit:0, credit:row.totalMutation, memo:'Kas perusahaan ke mutasi ' + row.code });
             const journal = this.createSystemJournal({
               date:row.date,
-              description:'Pemindahan kas ke Kas Kecil ' + row.code,
+              description:'Mutasi dana ' + row.code,
               source:'daily-fund-allocation',
               sourceId:row.id,
-              lines:[
-                { accountId:petty.id, debit:row.allocation, credit:0, memo:'Kas kecil ' + row.code },
-                { accountId:company.id, debit:0, credit:row.allocation, memo:'Kas perusahaan ke kas kecil ' + row.code }
-              ],
+              lines,
               by:this.currentUser,
               byRole:this.role
             });
@@ -12480,9 +12576,10 @@ function app() {
       const form = this.dailyFundForm;
       if (!form) { this.notify('Form laporan dana tidak ditemukan', 'error'); return; }
       if (!form.date) { this.notify('Tanggal laporan wajib diisi sebelum Print', 'error'); return; }
-      const computed = this.dailyFundCompute(form.date, form.allocation, this.dailyFundEditId);
-      if (Number(form.allocation) > computed.totalCashAdmin) {
-        this.notify('Dana ke Kas Kecil tidak boleh melebihi total dana cash di Admin', 'error');
+      const mutations = this.dailyFundNormalizeMutations(form.mutations);
+      const computed = this.dailyFundCompute(form.date, mutations, this.dailyFundEditId);
+      if (computed.totalMutation > computed.totalCashAdmin) {
+        this.notify('Total mutasi tidak boleh melebihi total dana cash di Admin', 'error');
         return;
       }
       this.dailyFundPreviewFrom = 'daily-fund-create';
@@ -12492,6 +12589,7 @@ function app() {
         note:String(form.note || ''),
         status:String(form.status || 'draft'),
         inputBy:String(form.inputBy || this.currentUser || ''),
+        mutations,
         ...computed
       };
       this.go('daily-fund-preview');
@@ -12536,11 +12634,18 @@ function app() {
         transferDetails.forEach(item => lines.push(item.sales + ' • ' + item.customer + ' • ' + this.dailyFundTransferAccountLabel(item) + ' = ' + this.rp(item.amount)));
         lines.push('');
       }
+      const mutations = this.dailyFundMutationsForDoc(doc);
+      if (mutations.length) {
+        lines.push('Mutasi dana');
+        mutations.forEach(item => lines.push(this.dailyFundTransferAccountLabel(item) + ' = ' + this.rp(item.amount) + (item.note ? ' • ' + item.note : '')));
+        lines.push('Total mutasi = ' + this.rp(doc.totalMutation || doc.allocation || 0));
+        lines.push('');
+      }
       lines.push('Total dana cash di Admin');
       lines.push(this.rp(doc.totalCashAdmin));
       lines.push('');
       lines.push('Jumlah dana di admin');
-      lines.push(this.rp(doc.remainingAdmin) + ' (KAS ' + this.rp(doc.allocation) + ')');
+      lines.push(this.rp(doc.remainingAdmin));
       lines.push('');
       lines.push('Dana kas sebelumnya (' + String(doc.previousDate || shiftISO(doc.date || todayISO(), -1)).replace(/-/g, '/') + ')');
       lines.push(this.rp(doc.previousCash));
@@ -12579,14 +12684,20 @@ function app() {
           '<th>Sales</th><th>Customer</th><th>Order</th><th>Rekening Tujuan</th><th class="num">Nominal</th>',
           transfers.map(item => '<tr><td>' + escape(item.sales) + '</td><td class="dr-product">' + escape(item.customer) + '</td><td>' + escape((item.orders || []).join(', ') || '-') + '</td><td>' + escape(this.dailyFundTransferAccountLabel(item)) + '</td><td class="num">' + money(item.amount) + '</td></tr>').join(''));
       }
+      const mutations = this.dailyFundMutationsForDoc(doc);
+      if (mutations.length) {
+        html += table('Mutasi Dana',
+          '<th>Akun Tujuan</th><th class="num">Nominal</th><th>Keterangan</th>',
+          mutations.map(item => '<tr><td class="dr-product">' + escape(this.dailyFundTransferAccountLabel(item)) + '</td><td class="num">' + money(item.amount) + '</td><td>' + escape(item.note || '-') + '</td></tr>').join('') +
+          '<tr class="dr-total-row"><td class="dr-strong">Total Mutasi</td><td class="num dr-strong">' + money(doc.totalMutation || doc.allocation || 0) + '</td><td></td></tr>');
+      }
       html += table('Ringkasan Kas',
         '<th>Keterangan</th><th class="num">Nominal</th>',
         '<tr><td>Total dana cash di Admin</td><td class="num dr-strong">' + money(doc.totalCashAdmin) + '</td></tr>' +
-        '<tr><td>Disisihkan ke Kas Kecil</td><td class="num">' + money(doc.allocation) + '</td></tr>' +
+        '<tr><td>Total Mutasi</td><td class="num">' + money(doc.totalMutation || doc.allocation || 0) + '</td></tr>' +
         '<tr><td class="dr-strong">Jumlah dana di Admin</td><td class="num dr-strong">' + money(doc.remainingAdmin) + '</td></tr>' +
         '<tr><td>Dana kas sebelumnya (' + escape(String(doc.previousDate || shiftISO(doc.date || todayISO(), -1)).replace(/-/g, '/')) + ')</td><td class="num">' + money(doc.previousCash) + '</td></tr>' +
-        '<tr class="dr-total-row"><td class="dr-strong">Dana Kas Keseluruhan</td><td class="num dr-strong">' + money(doc.closingCash) + '</td></tr>' +
-        '<tr><td>Saldo Kas Kecil setelah alokasi</td><td class="num">' + money(doc.pettyAfter) + '</td></tr>');
+        '<tr class="dr-total-row"><td class="dr-strong">Dana Kas Keseluruhan</td><td class="num dr-strong">' + money(doc.closingCash) + '</td></tr>');
       html += '</div>';
       return html;
     },
@@ -16531,6 +16642,8 @@ function app() {
       if (!this.customer('cHanif').id) {
         this.customers.push({ id:'cHanif', code:'C-9002', name:'Hanif', address:'Jl. Sudirman No. 8', channel:'Retail', week:'Ganjil', day:'Rabu', priceType:'in', phone:'081200002222', sales:'Kantor', lastOrder:null, orderedToday:false, description:'Customer transfer dummy' });
       }
+      const dummyInitialStock = { p1:1200, p2:1100, p3:1300 };
+      this.products.forEach(product => { if (dummyInitialStock[product.id]) product.stock = dummyInitialStock[product.id]; });
       this.seedDummyHrData();
       this.materials.filter(material => (material.itemType || 'material') === 'tool').forEach(tool => {
         const qty = Number(tool.stock) || 0;
@@ -17154,8 +17267,8 @@ function app() {
       ]);
       this.purchaseReturns.unshift(return2);
 
-      const makeProduction = (date, qty, overrides = {}, description = '') => {
-        const product = this.product('p1');
+      const makeProduction = (date, qty, overrides = {}, description = '', productId = 'p1') => {
+        const product = this.product(productId);
         const rows = this.recipes.filter(recipe => recipe.productId === product.id).map(recipe => {
           const material = this.material(recipe.materialId);
           const standardQty = (Number(recipe.qtyPerUnit) || 0) * qty;
@@ -17196,10 +17309,16 @@ function app() {
         this.productionLogs.unshift({ id:'plog' + Date.now() + Math.random().toString(16).slice(2), productionId:prod.id, at:date, user:'Rina', role:'Manager', action:'buat', detail:'Produksi ' + prod.code + ' dibuat: ' + this.fmt(qty) + ' ' + product.unit + '.', reason:'' });
         return prod;
       };
-      const prod1 = makeProduction(d(-7), 500, {}, 'Batch produksi awal bulan');
-      const prod2 = makeProduction(d(-2), 200, { mat2:9500 }, 'Batch produksi shift 2');
+      const prod1 = makeProduction(d(-7), 1250, {}, 'Batch produksi awal bulan', 'p1');
+      const prod1b = makeProduction(d(-7), 1150, {}, 'Batch produksi awal bulan', 'p2');
+      const prod1c = makeProduction(d(-7), 1350, {}, 'Batch produksi awal bulan', 'p3');
+      const prod2 = makeProduction(d(-2), 1100, { mat2:9500 }, 'Batch produksi shift 2', 'p1');
+      const prod2b = makeProduction(d(-2), 1200, {}, 'Batch produksi shift 2', 'p2');
+      const prod2c = makeProduction(d(-2), 1050, {}, 'Batch produksi shift 2', 'p3');
 
-      const prodToday = makeProduction(now, 120, {}, 'Produksi hari ini');
+      const prodToday = makeProduction(now, 1200, {}, 'Produksi hari ini', 'p1');
+      const prodTodayB = makeProduction(now, 1150, {}, 'Produksi hari ini', 'p2');
+      const prodTodayC = makeProduction(now, 1300, {}, 'Produksi hari ini', 'p3');
       this.seedDummyHppBulanan();
       const histMonth = previousMonthKey(now.slice(0, 7));
       const sepOrder1 = makeExcelOrder('c1', 'p1', 38288, 799001314, histMonth + '-15', 'Fahri');
