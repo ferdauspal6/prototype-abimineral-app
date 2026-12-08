@@ -1756,23 +1756,23 @@ function app() {
       return order.filter(n => names.includes(n)).concat(names.filter(n => !order.includes(n)));
     },
     get bottomNavItems() {
-      const home = { label:'Beranda', icon:'i-dashboard', page:'dashboard', match:['dashboard'] };
+      const home = { label:'Beranda', icon:'layout-dashboard', page:'dashboard', match:['dashboard'] };
       const order = {
-        label:'Order', icon:'i-cart',
+        label:'Order', icon:'shopping-cart',
         page: this.role === 'Sales' ? 'order-customer' : 'orders',
         match:['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns','sales-return-create','sales-return-detail','sales-return-review','return-shipment']
       };
-      const customers = { label:'Pelanggan', icon:'i-users', page:'customers', match:['customers'] };
-      const stock = { label:'Stock', icon:'i-boxes', page:'stock', match:['stock'] };
-      const receivables = { label:'Piutang', icon:'i-wallet', page:'receivables', match:['receivables','collection-create','collection-confirm'] };
+      const customers = { label:'Pelanggan', icon:'users', page:'customers', match:['customers'] };
+      const stock = { label:'Stock', icon:'boxes', page:'stock', match:['stock'] };
+      const receivables = { label:'Piutang', icon:'wallet', page:'receivables', match:['receivables','collection-create','collection-confirm'] };
       const purchasing = {
-        label:'Pembelian', icon:'i-clipboard', page:'purchase-requests',
+        label:'Pembelian', icon:'clipboard', page:'purchase-requests',
         match:['purchase-requests','purchase-request-create','purchase-request-preview','purchase-orders','purchase-order-create','purchase-order-preview','receipts','receipt-create','receipt-preview','purchase-returns','purchase-return-create']
       };
-      const pr = { label:'PR', icon:'i-clipboard', page:'purchase-requests', match:['purchase-requests','purchase-request-create','purchase-request-preview'] };
-      const receipts = { label:'Penerimaan', icon:'i-truck', page:'receipts', match:['receipts','receipt-create','receipt-preview'] };
-      const users = { label:'Pengguna', icon:'i-users', page:'users', match:['users','roles'] };
-      const account = { label:'Akun', icon:'i-user', page:'settings', match:['settings'] };
+      const pr = { label:'PR', icon:'clipboard', page:'purchase-requests', match:['purchase-requests','purchase-request-create','purchase-request-preview'] };
+      const receipts = { label:'Penerimaan', icon:'truck', page:'receipts', match:['receipts','receipt-create','receipt-preview'] };
+      const users = { label:'Pengguna', icon:'users', page:'users', match:['users','roles'] };
+      const account = { label:'Akun', icon:'user', page:'settings', match:['settings'] };
       const layouts = {
         Sales: [home, order, customers, account],
         Admin: [home, order, stock, receivables, account],
@@ -1786,53 +1786,53 @@ function app() {
     },
     get navGroups() {      const groups = [
         { title: '', items: [
-          { page: 'dashboard', label: 'Dashboard', icon: 'i-dashboard', match: ['dashboard'] }
+          { page: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', match: ['dashboard'] }
         ]},
         { title: 'Penjualan', items: [
-          { page: 'customers', label: 'Master Pelanggan', icon: 'i-users', match: ['customers'] },
-          { page: 'promos', label: 'Master Promo', icon: 'i-tag', match: ['promos'] },
-          { page: this.role === 'Sales' ? 'order-customer' : 'orders', label: 'Order', icon: 'i-cart', match: ['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns','sales-return-create','sales-return-detail','sales-return-review','return-shipment'] },
-          { page: 'daily-report', label: 'Laporan Harian', icon: 'i-receipt', match: ['daily-report','daily-report-create','daily-report-detail'] }
+          { page: 'customers', label: 'Master Pelanggan', icon: 'users', match: ['customers'] },
+          { page: 'promos', label: 'Master Promo', icon: 'tag', match: ['promos'] },
+          { page: this.role === 'Sales' ? 'order-customer' : 'orders', label: 'Order', icon: 'shopping-cart', match: ['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','returns','sales-return-create','sales-return-detail','sales-return-review','return-shipment'] },
+          { page: 'daily-report', label: 'Laporan Harian', icon: 'receipt', match: ['daily-report','daily-report-create','daily-report-detail'] }
         ]},
         { title: 'Logistik', items: [
-          { page: 'warehouses', label: 'Master Gudang', icon: 'i-warehouse', match: ['warehouses'] },
-          { page: 'products', label: 'Master Produk', icon: 'i-package', match: ['products','product-create'] },
-          { page: 'materials', label: 'Master Barang', icon: 'i-box', match: ['materials'] },
-          { page: 'stock-product', label: 'Stock Produk', icon: 'i-boxes', match: ['stock-product','production-create'] },
-          { page: 'stock-material', label: 'Stock Barang', icon: 'i-box', match: ['stock-material'] }
+          { page: 'warehouses', label: 'Master Gudang', icon: 'warehouse', match: ['warehouses'] },
+          { page: 'products', label: 'Master Produk', icon: 'package', match: ['products','product-create'] },
+          { page: 'materials', label: 'Master Barang', icon: 'box', match: ['materials'] },
+          { page: 'stock-product', label: 'Stock Produk', icon: 'boxes', match: ['stock-product','production-create'] },
+          { page: 'stock-material', label: 'Stock Barang', icon: 'box', match: ['stock-material'] }
         ]},
         { title: 'HR', items: [
-          { page: 'employees', label: 'Data Pegawai', icon: 'i-users', match: ['employees'] },
-          { page: 'attendance', label: 'Rekap Absensi', icon: 'i-calendar', match: ['attendance'] },
-          { page: 'perizinan', label: 'Perizinan', icon: 'i-clipboard', match: ['perizinan'] },
-          { page: 'lembur', label: 'Lembur', icon: 'i-clock', match: ['lembur'] },
-          { page: 'payroll', label: 'Payroll', icon: 'i-banknote', match: ['payroll'] }
+          { page: 'employees', label: 'Data Pegawai', icon: 'users', match: ['employees'] },
+          { page: 'attendance', label: 'Rekap Absensi', icon: 'calendar', match: ['attendance'] },
+          { page: 'perizinan', label: 'Perizinan', icon: 'clipboard', match: ['perizinan'] },
+          { page: 'lembur', label: 'Lembur', icon: 'clock', match: ['lembur'] },
+          { page: 'payroll', label: 'Payroll', icon: 'banknote', match: ['payroll'] }
         ]},
         { title: 'Pembelian', items: [
-          { page: 'suppliers', label: 'Supplier', icon: 'i-store', match: ['suppliers'] },
-          { page: 'purchase-requests', label: 'Purchase Request', icon: 'i-clipboard', match: ['purchase-requests','purchase-request-create','purchase-request-preview'] },
-          { page: 'purchase-orders', label: 'Purchase Order', icon: 'i-file', match: ['purchase-orders','purchase-order-create','purchase-order-preview'] },
-          { page: 'receipts', label: 'Penerimaan Barang', icon: 'i-truck', match: ['receipts','receipt-create','receipt-preview'] },
-          { page: 'purchase-returns', label: 'Return', icon: 'i-refresh', match: ['purchase-returns','purchase-return-create'] }
+          { page: 'suppliers', label: 'Supplier', icon: 'store', match: ['suppliers'] },
+          { page: 'purchase-requests', label: 'Purchase Request', icon: 'clipboard', match: ['purchase-requests','purchase-request-create','purchase-request-preview'] },
+          { page: 'purchase-orders', label: 'Purchase Order', icon: 'file', match: ['purchase-orders','purchase-order-create','purchase-order-preview'] },
+          { page: 'receipts', label: 'Penerimaan Barang', icon: 'truck', match: ['receipts','receipt-create','receipt-preview'] },
+          { page: 'purchase-returns', label: 'Return', icon: 'refresh-cw', match: ['purchase-returns','purchase-return-create'] }
         ]},
         { title: 'Keuangan', items: [
-          { page: 'receivables', label: 'Piutang', icon: 'i-wallet', match: ['receivables','collection-create','collection-confirm'] },
-          { page: 'payables', label: 'Utang', icon: 'i-coins', match: ['payables'] },
-          { page: 'finance-accounts', label: 'Daftar Rekening', icon: 'i-banknote', match: ['finance-accounts'] },
-          { page: 'finance-income', label: 'Pendapatan Lainnya', icon: 'i-banknote', match: ['finance-income'] },
-          { page: 'finance-expense', label: 'Pengeluaran Lainnya', icon: 'i-banknote-down', match: ['finance-expense'] },
-          { page: 'coa', label: 'Chart of Accounts', icon: 'i-clipboard', match: ['coa'] },
-          { page: 'opening-balance', label: 'Saldo Awal', icon: 'i-coins', match: ['opening-balance'] },
-          { page: 'hpp', label: 'HPP', icon: 'i-calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail','hpp-print'] },
-          { page: 'journals', label: 'Jurnal Umum', icon: 'i-file', match: ['journals','journal-create'] },
-          { page: 'ledger', label: 'Buku Besar', icon: 'i-chart', match: ['ledger'] },
-          { page: 'reports', label: 'Laporan', icon: 'i-receipt', match: ['reports'] },
-          { page: 'tax-settings', label: 'Pengaturan Pajak', icon: 'i-percent', match: ['tax-settings'] }
+          { page: 'receivables', label: 'Piutang', icon: 'wallet', match: ['receivables','collection-create','collection-confirm'] },
+          { page: 'payables', label: 'Utang', icon: 'coins', match: ['payables'] },
+          { page: 'finance-accounts', label: 'Daftar Rekening', icon: 'banknote', match: ['finance-accounts'] },
+          { page: 'finance-income', label: 'Pendapatan Lainnya', icon: 'banknote', match: ['finance-income'] },
+          { page: 'finance-expense', label: 'Pengeluaran Lainnya', icon: 'banknote', match: ['finance-expense'] },
+          { page: 'coa', label: 'Chart of Accounts', icon: 'clipboard', match: ['coa'] },
+          { page: 'opening-balance', label: 'Saldo Awal', icon: 'coins', match: ['opening-balance'] },
+          { page: 'hpp', label: 'HPP', icon: 'calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail','hpp-print'] },
+          { page: 'journals', label: 'Jurnal Umum', icon: 'file', match: ['journals','journal-create'] },
+          { page: 'ledger', label: 'Buku Besar', icon: 'chart-line', match: ['ledger'] },
+          { page: 'reports', label: 'Laporan', icon: 'receipt', match: ['reports'] },
+          { page: 'tax-settings', label: 'Pengaturan Pajak', icon: 'percent', match: ['tax-settings'] }
         ]},
         { title: 'Pengguna', items: [
-          { page: 'settings', label: 'Akun Saya', icon: 'i-user', match: ['settings'] },
-          { page: 'users', label: 'Kelola Pengguna', icon: 'i-users', match: ['users'] },
-          { page: 'roles', label: 'Kelola Role', icon: 'i-shield', match: ['roles'] }
+          { page: 'settings', label: 'Akun Saya', icon: 'user', match: ['settings'] },
+          { page: 'users', label: 'Kelola Pengguna', icon: 'users', match: ['users'] },
+          { page: 'roles', label: 'Kelola Role', icon: 'shield', match: ['roles'] }
         ]}
       ];
       return groups
@@ -2488,6 +2488,21 @@ function app() {
       }
       this.sessionPage = this.page;
     },
+    initLucideIcons() {
+      const run = () => {
+        if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
+        if (!document.querySelector('i[data-lucide]')) return;
+        window.lucide.createIcons({ attrs:{ 'stroke-width':2, 'aria-hidden':'true' } });
+      };
+      if (!window.lucide) return;
+      run();
+      if (this._lucideObserver) return;
+      this._lucideObserver = new MutationObserver(() => {
+        clearTimeout(this._lucideTimer);
+        this._lucideTimer = setTimeout(run, 30);
+      });
+      this._lucideObserver.observe(document.body, { childList:true, subtree:true });
+    },
     init() {
       const params = new URLSearchParams(location.search);
       this.canvasMode = params.has('canvas');
@@ -2518,6 +2533,7 @@ function app() {
       this.syncRoleCounts();
       this.syncProfileForm();
       this.wirePersistence();
+      this.initLucideIcons();
 
       const hash = (location.hash || '').replace('#', '');
       if (!this.currentUserId) {
@@ -2790,216 +2806,216 @@ function app() {
     actionMenuItems(kind, row) {
       switch (kind) {
         case 'attendance-cell': return [
-          { label:'Izin', icon:'i-file', run:() => this.openAttendanceNote(row.employeeId, row.date) },
-          { label:'Lembur', icon:'i-clock', run:() => this.openOvertimeEntry(row.employeeId, row.date) }
+          { label:'Izin', icon:'file', run:() => this.openAttendanceNote(row.employeeId, row.date) },
+          { label:'Lembur', icon:'clock', run:() => this.openOvertimeEntry(row.employeeId, row.date) }
         ];
         case 'hpp': {
-          const items = [{ label:'Lihat Detail', icon:'i-eye', run:() => this.viewHpp(row) }];
+          const items = [{ label:'Lihat Detail', icon:'eye', run:() => this.viewHpp(row) }];
           if (row.status === 'draft') {
-            items.push({ label:'Edit Draft', icon:'i-pencil', run:() => this.editHpp(row) });
-            items.push({ label:'Hapus', icon:'i-trash', danger:true, run:() => this.deleteHpp(row) });
+            items.push({ label:'Edit Draft', icon:'pencil', run:() => this.editHpp(row) });
+            items.push({ label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteHpp(row) });
           }
           if (row.status === 'final') {
-            items.push({ label:'Revisi', icon:'i-refresh', run:() => this.openHppRevision(row) });
+            items.push({ label:'Revisi', icon:'refresh-cw', run:() => this.openHppRevision(row) });
           }
           return items;
         }
         case 'orders': return [
-          { label:'Setujui', icon:'i-check', show:this.canApproveOrder && row.status === 'pending_approval', run:() => this.askApproveOrder(row) },
-          { label:'Tolak', icon:'i-x', danger:true, show:this.canApproveOrder && row.status === 'pending_approval', run:() => this.askRejectOrder(row) },
-          { label:'Konfirmasi', icon:'i-check', show:row.status === 'pending', run:() => this.confirmOrder(row) },
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewOrder(row.id) },
-          { label:'Lihat Invoice', icon:'i-printer', run:() => this.viewInvoice(row.id) },
-          { label:'Return', icon:'i-refresh', show:['shipping','success','partial'].includes(row.status), run:() => this.openReturn(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:['pending','already'].includes(row.status), run:() => this.deleteOrder(row) }
+          { label:'Setujui', icon:'check', show:this.canApproveOrder && row.status === 'pending_approval', run:() => this.askApproveOrder(row) },
+          { label:'Tolak', icon:'x', danger:true, show:this.canApproveOrder && row.status === 'pending_approval', run:() => this.askRejectOrder(row) },
+          { label:'Konfirmasi', icon:'check', show:row.status === 'pending', run:() => this.confirmOrder(row) },
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewOrder(row.id) },
+          { label:'Lihat Invoice', icon:'printer', run:() => this.viewInvoice(row.id) },
+          { label:'Return', icon:'refresh-cw', show:['shipping','success','partial'].includes(row.status), run:() => this.openReturn(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:['pending','already'].includes(row.status), run:() => this.deleteOrder(row) }
         ];
         case 'orders-bulk': {
           const none = this.selectedOrderIds.length === 0;
           return [
-            { label:'Cetak', icon:'i-printer', disabled:none, run:() => this.startBulkInvoice() },
-            { label:'Cetak + Konfirmasi', icon:'i-check', disabled:none, run:() => this.startBulkInvoice('confirm') },
-            { label:'Konfirmasi', icon:'i-check', disabled:none, run:() => this.bulkConfirm() },
-            { label:'Hapus', icon:'i-trash', danger:true, disabled:none, run:() => this.bulkDelete() }
+            { label:'Cetak', icon:'printer', disabled:none, run:() => this.startBulkInvoice() },
+            { label:'Cetak + Konfirmasi', icon:'check', disabled:none, run:() => this.startBulkInvoice('confirm') },
+            { label:'Konfirmasi', icon:'check', disabled:none, run:() => this.bulkConfirm() },
+            { label:'Hapus', icon:'trash-2', danger:true, disabled:none, run:() => this.bulkDelete() }
           ];
         }
         case 'deliveries': return [
-          { label:'Konfirmasi', icon:'i-check', show:row.status === 'pending', run:() => this.startDeliveryCheck(row, false) },
-          { label:'Lihat', icon:'i-eye', run:() => this.startDeliveryCheck(row, true) },
-          { label:'Cetak', icon:'i-printer', run:() => this.openDeliveryInvoice(row.id) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:row.status !== 'success', run:() => this.deleteDelivery(row) }
+          { label:'Konfirmasi', icon:'check', show:row.status === 'pending', run:() => this.startDeliveryCheck(row, false) },
+          { label:'Lihat', icon:'eye', run:() => this.startDeliveryCheck(row, true) },
+          { label:'Cetak', icon:'printer', run:() => this.openDeliveryInvoice(row.id) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:row.status !== 'success', run:() => this.deleteDelivery(row) }
         ];
         case 'returns': {
-          const items = [{ label:'Detail', icon:'i-eye', run:() => { this.salesReturnSelectedId = row.id; this.go('sales-return-detail'); } }];
+          const items = [{ label:'Detail', icon:'eye', run:() => { this.salesReturnSelectedId = row.id; this.go('sales-return-detail'); } }];
           if (row.status === 'pending_approval' && this.canReviewSalesReturn) {
-            items.push({ label:'Review & Setujui', icon:'i-check', run:() => this.openSalesReturnReview(row) });
-            items.push({ label:'Tolak', icon:'i-x', danger:true, run:() => this.openRejectReturn(row) });
+            items.push({ label:'Review & Setujui', icon:'check', run:() => this.openSalesReturnReview(row) });
+            items.push({ label:'Tolak', icon:'x', danger:true, run:() => this.openRejectReturn(row) });
           }
-          if (row.pickupId) items.push({ label:'Cetak Surat Jalan Penjemputan', icon:'i-printer', run:() => this.openReturnShipment(row.pickupId) });
-          if (['pickup','received'].includes(row.status)) items.push({ label:row.status === 'pickup' ? 'Terima & Inspeksi' : 'Inspeksi', icon:'i-box', run:() => this.receiveSalesReturn(row) });
-          if (this.canIssueReturnShipment && row.status === 'waiting_replacement' && (row.items || []).some(item => item.resolution === 'replace')) items.push({ label:'Buat Surat Jalan Pengembalian', icon:'i-truck', run:() => this.openSalesReturnReplacement(row) });
-          if (row.replacementShipmentId) items.push({ label:'Cetak Surat Jalan Pengembalian', icon:'i-printer', run:() => this.openReturnShipment(row.replacementShipmentId) });
-          if (this.canRefundCustomerCredit && row.settlement && Number(row.settlement.creditAdded) > 0) items.push({ label:'Refund Saldo Kredit', icon:'i-banknote-down', run:() => this.openCustomerCreditRefund(this.customer(row.customerId)) });
-          if (['pending_approval','approved','rejected'].includes(row.status)) items.push({ label:'Batalkan', icon:'i-trash', danger:true, run:() => this.deleteReturn(row) });
+          if (row.pickupId) items.push({ label:'Cetak Surat Jalan Penjemputan', icon:'printer', run:() => this.openReturnShipment(row.pickupId) });
+          if (['pickup','received'].includes(row.status)) items.push({ label:row.status === 'pickup' ? 'Terima & Inspeksi' : 'Inspeksi', icon:'box', run:() => this.receiveSalesReturn(row) });
+          if (this.canIssueReturnShipment && row.status === 'waiting_replacement' && (row.items || []).some(item => item.resolution === 'replace')) items.push({ label:'Buat Surat Jalan Pengembalian', icon:'truck', run:() => this.openSalesReturnReplacement(row) });
+          if (row.replacementShipmentId) items.push({ label:'Cetak Surat Jalan Pengembalian', icon:'printer', run:() => this.openReturnShipment(row.replacementShipmentId) });
+          if (this.canRefundCustomerCredit && row.settlement && Number(row.settlement.creditAdded) > 0) items.push({ label:'Refund Saldo Kredit', icon:'banknote', run:() => this.openCustomerCreditRefund(this.customer(row.customerId)) });
+          if (['pending_approval','approved','rejected'].includes(row.status)) items.push({ label:'Batalkan', icon:'trash-2', danger:true, run:() => this.deleteReturn(row) });
           return items;
         }
         case 'customers': {
           const items = [
-            { label:'Edit', icon:'i-pencil', run:() => this.openCustomer(row) },
-            { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-customer', row.id, 'Hapus pelanggan?', 'Pelanggan ' + row.name + ' akan dihapus.') }
+            { label:'Edit', icon:'pencil', run:() => this.openCustomer(row) },
+            { label:'Hapus', icon:'trash-2', danger:true, run:() => this.askConfirm('delete-customer', row.id, 'Hapus pelanggan?', 'Pelanggan ' + row.name + ' akan dihapus.') }
           ];
-          if (this.canRefundCustomerCredit && this.customerAvailableCredit(row.id) > 0) items.unshift({ label:'Kembalikan Saldo Kredit', icon:'i-banknote-down', run:() => this.openCustomerCreditRefund(row) });
+          if (this.canRefundCustomerCredit && this.customerAvailableCredit(row.id) > 0) items.unshift({ label:'Kembalikan Saldo Kredit', icon:'banknote', run:() => this.openCustomerCreditRefund(row) });
           return items;
         }
         case 'promos': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openPromo(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-promo', row.id, 'Hapus promo?', 'Promo ' + row.name + ' akan dihapus.') }
+          { label:'Edit', icon:'pencil', run:() => this.openPromo(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.askConfirm('delete-promo', row.id, 'Hapus promo?', 'Promo ' + row.name + ' akan dihapus.') }
         ];
         case 'warehouses': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openWarehouse(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-warehouse', row.id, 'Hapus gudang?', 'Gudang ' + row.name + ' akan dihapus.') }
+          { label:'Edit', icon:'pencil', run:() => this.openWarehouse(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.askConfirm('delete-warehouse', row.id, 'Hapus gudang?', 'Gudang ' + row.name + ' akan dihapus.') }
         ];
         case 'price-types': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openPriceType(row) },
-          { label:'Jadikan Default', icon:'i-check', show:!row.isDefault, run:() => this.setDefaultPriceType(row) },
-          { label:row.status ? 'Nonaktifkan' : 'Aktifkan', icon:row.status ? 'i-x' : 'i-check', show:!row.isDefault, run:() => this.togglePriceTypeStatus(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:!row.isDefault && this.priceTypeCustomerCount(row.id) === 0, run:() => this.deletePriceType(row) }
+          { label:'Edit', icon:'pencil', run:() => this.openPriceType(row) },
+          { label:'Jadikan Default', icon:'check', show:!row.isDefault, run:() => this.setDefaultPriceType(row) },
+          { label:row.status ? 'Nonaktifkan' : 'Aktifkan', icon:row.status ? 'x' : 'check', show:!row.isDefault, run:() => this.togglePriceTypeStatus(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:!row.isDefault && this.priceTypeCustomerCount(row.id) === 0, run:() => this.deletePriceType(row) }
         ];
         case 'products': return [
-          { label:'Edit Produk', icon:'i-pencil', run:() => this.openProduct(row) },
-          { label:'Lihat Resep', icon:'i-box', run:() => this.openRecipePreview(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-product', row.id, 'Hapus produk?', 'Produk ' + row.name + ' akan dihapus.') }
+          { label:'Edit Produk', icon:'pencil', run:() => this.openProduct(row) },
+          { label:'Lihat Resep', icon:'box', run:() => this.openRecipePreview(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.askConfirm('delete-product', row.id, 'Hapus produk?', 'Produk ' + row.name + ' akan dihapus.') }
         ];
         case 'product-categories':
         case 'material-categories': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openCategory(kind === 'product-categories' ? 'product' : 'material', row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.deleteCategory(row) }
+          { label:'Edit', icon:'pencil', run:() => this.openCategory(kind === 'product-categories' ? 'product' : 'material', row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteCategory(row) }
         ];
         case 'materials': {
           const used = this.productsUsingMaterial(row.id).length > 0;
           return [
-            { label:'Edit', icon:'i-pencil', run:() => this.openMaterial(row) },
-            { label:'Hapus', icon:'i-trash', danger:true, disabled:used, run:() => used ? null : this.deleteMaterial(row) }
+            { label:'Edit', icon:'pencil', run:() => this.openMaterial(row) },
+            { label:'Hapus', icon:'trash-2', danger:true, disabled:used, run:() => used ? null : this.deleteMaterial(row) }
           ];
         }
         case 'suppliers': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openSupplier(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.deleteSupplier(row) }
+          { label:'Edit', icon:'pencil', run:() => this.openSupplier(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteSupplier(row) }
         ];
         case 'purchase-requests': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewPR(row) },
-          { label:'Preview A4', icon:'i-printer', run:() => this.startPRPreview(row) },
-          { label:this.purchaseRequestPOs(row).length ? 'Buat PO Lagi' : 'Buat PO', icon:'i-file', show:['approved','processing'].includes(row.status) && this.prHasRemaining(row), run:() => this.openPOCreate(row) },
-          { label:'Semua item sudah dialokasikan', icon:'i-check', disabled:true, show:['approved','processing'].includes(row.status) && !this.prHasRemaining(row) },
-          { label:'Edit Draft', icon:'i-pencil', show:row.status === 'draft', run:() => this.startPREdit(row) },
-          { label:this.prSubmitLabel(row), icon:'i-send', show:row.status === 'draft', run:() => this.submitPR(row) },
-          { label:'Setujui', icon:'i-check', show:this.canApprovePR && row.status === 'submitted' && row.requesterId !== this.currentUserId, run:() => this.approvePR(row) },
-          { label:'Tolak', icon:'i-x', danger:true, show:this.canApprovePR && row.status === 'submitted' && row.requesterId !== this.currentUserId, run:() => this.openRejectPR(row) },
-          { label:'Batalkan', icon:'i-trash', danger:true, show:['draft','submitted'].includes(row.status) && (row.requesterId === this.currentUserId || ['Admin','Manager'].includes(this.role)), run:() => this.cancelPR(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewPR(row) },
+          { label:'Preview A4', icon:'printer', run:() => this.startPRPreview(row) },
+          { label:this.purchaseRequestPOs(row).length ? 'Buat PO Lagi' : 'Buat PO', icon:'file', show:['approved','processing'].includes(row.status) && this.prHasRemaining(row), run:() => this.openPOCreate(row) },
+          { label:'Semua item sudah dialokasikan', icon:'check', disabled:true, show:['approved','processing'].includes(row.status) && !this.prHasRemaining(row) },
+          { label:'Edit Draft', icon:'pencil', show:row.status === 'draft', run:() => this.startPREdit(row) },
+          { label:this.prSubmitLabel(row), icon:'send', show:row.status === 'draft', run:() => this.submitPR(row) },
+          { label:'Setujui', icon:'check', show:this.canApprovePR && row.status === 'submitted' && row.requesterId !== this.currentUserId, run:() => this.approvePR(row) },
+          { label:'Tolak', icon:'x', danger:true, show:this.canApprovePR && row.status === 'submitted' && row.requesterId !== this.currentUserId, run:() => this.openRejectPR(row) },
+          { label:'Batalkan', icon:'trash-2', danger:true, show:['draft','submitted'].includes(row.status) && (row.requesterId === this.currentUserId || ['Admin','Manager'].includes(this.role)), run:() => this.cancelPR(row) }
         ];
         case 'purchase-orders': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewPO(row) },
-          { label:'Preview A4', icon:'i-printer', run:() => this.startPOPreview(row) },
-          { label:'Edit Draft', icon:'i-pencil', show:row.status === 'draft', run:() => this.startPOEdit(row) },
-          { label:'Ubah Harga', icon:'i-pencil', show:this.canEditPoPrice && !['draft'].includes(row.status) && this.poPriceEditable(row) && this.poAdvancePaid(row) <= 0, run:() => this.openPoPriceEdit(row) },
-          { label:'Submit', icon:'i-send', show:row.status === 'draft', run:() => this.submitPO(row) },
-          { label:'Setujui', icon:'i-check', show:this.canApprovePO && row.status === 'pending_approval' && row.createdById !== this.currentUserId, run:() => this.approvePO(row) },
-          { label:'Tolak', icon:'i-x', danger:true, show:this.canApprovePO && row.status === 'pending_approval' && row.createdById !== this.currentUserId, run:() => this.openRejectPO(row) },
-          { label:'Tandai Terkirim', icon:'i-send', show:row.status === 'approved' && this.poLogisticsReady(row), run:() => this.sendPO(row) },
-          { label:this.poPaymentScheme(row) === 'full' ? 'Bayar Lunas di Awal' : 'Bayar DP', icon:'i-banknote-down', show:this.poCanPay(row), run:() => this.openPOPayment(row) },
-          { label:'Terima Barang', icon:'i-truck', show:['approved','sent','partially_received'].includes(row.status) && this.poLogisticsReady(row), run:() => this.openReceiptCreate(row) },
-          { label:'Batalkan', icon:'i-trash', danger:true, show:['draft','pending_approval','approved','sent'].includes(row.status), run:() => this.cancelPO(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewPO(row) },
+          { label:'Preview A4', icon:'printer', run:() => this.startPOPreview(row) },
+          { label:'Edit Draft', icon:'pencil', show:row.status === 'draft', run:() => this.startPOEdit(row) },
+          { label:'Ubah Harga', icon:'pencil', show:this.canEditPoPrice && !['draft'].includes(row.status) && this.poPriceEditable(row) && this.poAdvancePaid(row) <= 0, run:() => this.openPoPriceEdit(row) },
+          { label:'Submit', icon:'send', show:row.status === 'draft', run:() => this.submitPO(row) },
+          { label:'Setujui', icon:'check', show:this.canApprovePO && row.status === 'pending_approval' && row.createdById !== this.currentUserId, run:() => this.approvePO(row) },
+          { label:'Tolak', icon:'x', danger:true, show:this.canApprovePO && row.status === 'pending_approval' && row.createdById !== this.currentUserId, run:() => this.openRejectPO(row) },
+          { label:'Tandai Terkirim', icon:'send', show:row.status === 'approved' && this.poLogisticsReady(row), run:() => this.sendPO(row) },
+          { label:this.poPaymentScheme(row) === 'full' ? 'Bayar Lunas di Awal' : 'Bayar DP', icon:'banknote', show:this.poCanPay(row), run:() => this.openPOPayment(row) },
+          { label:'Terima Barang', icon:'truck', show:['approved','sent','partially_received'].includes(row.status) && this.poLogisticsReady(row), run:() => this.openReceiptCreate(row) },
+          { label:'Batalkan', icon:'trash-2', danger:true, show:['draft','pending_approval','approved','sent'].includes(row.status), run:() => this.cancelPO(row) }
         ];
-        case 'coa': return row.isSystem ? [{ label:'Akun terkunci', icon:'i-shield', disabled:true }] : [
-          { label:'Edit', icon:'i-pencil', run:() => this.openAccount(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.deleteAccount(row) }
+        case 'coa': return row.isSystem ? [{ label:'Akun terkunci', icon:'shield', disabled:true }] : [
+          { label:'Edit', icon:'pencil', run:() => this.openAccount(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteAccount(row) }
         ];
         case 'journals': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewJournal(row) },
-          { label:'Edit Draft', icon:'i-pencil', show:row.status === 'draft', run:() => this.startJournalEdit(row) },
-          { label:'Posting', icon:'i-check', show:row.status === 'draft', run:() => this.postJournal(row) },
-          { label:'Batalkan', icon:'i-x', danger:true, show:row.status === 'posted' && this.canVoidJournal && row.source === 'manual', run:() => this.voidJournal(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:row.status === 'draft', run:() => this.deleteJournal(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewJournal(row) },
+          { label:'Edit Draft', icon:'pencil', show:row.status === 'draft', run:() => this.startJournalEdit(row) },
+          { label:'Posting', icon:'check', show:row.status === 'draft', run:() => this.postJournal(row) },
+          { label:'Batalkan', icon:'x', danger:true, show:row.status === 'posted' && this.canVoidJournal && row.source === 'manual', run:() => this.voidJournal(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:row.status === 'draft', run:() => this.deleteJournal(row) }
         ];
         case 'receipts': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewReceipt(row) },
-          { label:'Riwayat', icon:'i-clock', run:() => this.viewReceiptHistory(row) },
-          { label:'Preview A4', icon:'i-printer', run:() => this.startReceiptPreview(row) },
-          { label:'Edit Draft', icon:'i-pencil', show:row.status === 'draft', run:() => this.startReceiptEdit(row) },
-          { label:'Posting', icon:'i-check', show:row.status === 'draft', run:() => this.postReceipt(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:row.status === 'draft', run:() => this.deleteReceipt(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewReceipt(row) },
+          { label:'Riwayat', icon:'clock', run:() => this.viewReceiptHistory(row) },
+          { label:'Preview A4', icon:'printer', run:() => this.startReceiptPreview(row) },
+          { label:'Edit Draft', icon:'pencil', show:row.status === 'draft', run:() => this.startReceiptEdit(row) },
+          { label:'Posting', icon:'check', show:row.status === 'draft', run:() => this.postReceipt(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:row.status === 'draft', run:() => this.deleteReceipt(row) }
         ];
         case 'purchase-returns': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewPurchaseReturn(row) },
-          { label:'Setujui & Posting', icon:'i-check', show:row.status === 'pending_approval' && this.canApproveReturn, run:() => this.approvePurchaseReturn(row) },
-          { label:'Tolak', icon:'i-x', danger:true, show:row.status === 'pending_approval' && this.canApproveReturn, run:() => this.openRejectPurchaseReturn(row) },
-          { label:'Terima Ganti Barang', icon:'i-box', show:row.status === 'posted' && row.replacementStatus === 'pending', run:() => this.receivePurchaseReturnReplacement(row) },
-          { label:'Batalkan', icon:'i-trash', danger:true, show:row.status === 'posted', run:() => this.voidPurchaseReturn(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewPurchaseReturn(row) },
+          { label:'Setujui & Posting', icon:'check', show:row.status === 'pending_approval' && this.canApproveReturn, run:() => this.approvePurchaseReturn(row) },
+          { label:'Tolak', icon:'x', danger:true, show:row.status === 'pending_approval' && this.canApproveReturn, run:() => this.openRejectPurchaseReturn(row) },
+          { label:'Terima Ganti Barang', icon:'box', show:row.status === 'posted' && row.replacementStatus === 'pending', run:() => this.receivePurchaseReturnReplacement(row) },
+          { label:'Batalkan', icon:'trash-2', danger:true, show:row.status === 'posted', run:() => this.voidPurchaseReturn(row) }
         ];
         case 'payables': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewPayable(row) },
-          { label:'Bayar Utang', icon:'i-banknote-down', show:Number(row.unpaid) > 0, run:() => this.openPayablePayment(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewPayable(row) },
+          { label:'Bayar Utang', icon:'banknote', show:Number(row.unpaid) > 0, run:() => this.openPayablePayment(row) }
         ];
         case 'finance': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openFinance(this.financeTab, row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-finance', row.id, 'Hapus transaksi?', 'Transaksi ' + row.code + ' akan dihapus dan jurnalnya di-void.') }
+          { label:'Edit', icon:'pencil', run:() => this.openFinance(this.financeTab, row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.askConfirm('delete-finance', row.id, 'Hapus transaksi?', 'Transaksi ' + row.code + ' akan dihapus dan jurnalnya di-void.') }
         ];
-        case 'receivables': return [{ label:'Lihat Invoice', icon:'i-printer', run:() => this.viewInvoice(row.orderId) }];
-        case 'collections': return [{ label:row.status === 'success' ? 'Lihat' : 'Konfirmasi', icon:'i-check', run:() => this.startCollection(row) }];
+        case 'receivables': return [{ label:'Lihat Invoice', icon:'printer', run:() => this.viewInvoice(row.orderId) }];
+        case 'collections': return [{ label:row.status === 'success' ? 'Lihat' : 'Konfirmasi', icon:'check', run:() => this.startCollection(row) }];
         case 'users': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openUser(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-user', row.id, 'Hapus pengguna?', 'Akun ' + row.name + ' akan dihapus.') }
+          { label:'Edit', icon:'pencil', run:() => this.openUser(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.askConfirm('delete-user', row.id, 'Hapus pengguna?', 'Akun ' + row.name + ' akan dihapus.') }
         ];
         case 'roles': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openRole(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.askConfirm('delete-role', row.id, 'Hapus role?', 'Role ' + row.name + ' akan dihapus.') }
+          { label:'Edit', icon:'pencil', run:() => this.openRole(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.askConfirm('delete-role', row.id, 'Hapus role?', 'Role ' + row.name + ' akan dihapus.') }
         ];
         case 'stock-history': return row.refType === 'production'
-          ? [{ label:'Lihat Produksi', icon:'i-eye', run:() => this.openProductionByRef(row.refId) }]
+          ? [{ label:'Lihat Produksi', icon:'eye', run:() => this.openProductionByRef(row.refId) }]
           : (row.refType === 'tool-spending'
-            ? [{ label:'Hapus Overhead', icon:'i-trash', danger:true, run:() => this.deleteToolSpendingById(row.refId) }]
-            : [{ label:'Hapus', icon:'i-trash', danger:true, run:() => this.deleteStockHistory(row) }]);
+            ? [{ label:'Hapus Overhead', icon:'trash-2', danger:true, run:() => this.deleteToolSpendingById(row.refId) }]
+            : [{ label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteStockHistory(row) }]);
         case 'tool-spendings': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openToolSpending(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, run:() => this.deleteToolSpending(row) }
+          { label:'Edit', icon:'pencil', run:() => this.openToolSpending(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteToolSpending(row) }
         ];
-        case 'opnames': return [{ label:'Hapus', icon:'i-trash', danger:true, run:() => this.deleteOpname(row) }];
+        case 'opnames': return [{ label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteOpname(row) }];
         case 'productions': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewProduction(row) },
-          { label:'Koreksi', icon:'i-pencil', show:this.canCorrectProduction, run:() => this.openProductionCorrection(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewProduction(row) },
+          { label:'Koreksi', icon:'pencil', show:this.canCorrectProduction, run:() => this.openProductionCorrection(row) }
         ];
         case 'employees': return [
-          { label:'Detail', icon:'i-eye', run:() => this.openEmployeeDetail(row) },
-          { label:'Edit', icon:'i-pencil', run:() => this.openEmployee(row) },
-          { label:row.status ? 'Nonaktifkan' : 'Aktifkan', icon:row.status ? 'i-x' : 'i-check', run:() => this.toggleEmployeeStatus(row) }
+          { label:'Detail', icon:'eye', run:() => this.openEmployeeDetail(row) },
+          { label:'Edit', icon:'pencil', run:() => this.openEmployee(row) },
+          { label:row.status ? 'Nonaktifkan' : 'Aktifkan', icon:row.status ? 'x' : 'check', run:() => this.toggleEmployeeStatus(row) }
         ];
         case 'payroll': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.openPayrollDetail(row) },
-          { label:'Edit', icon:'i-pencil', show:['draft','rejected'].includes(row.status), run:() => this.editPayroll(row) },
-          { label:'Ajukan Persetujuan', icon:'i-send', show:['draft','rejected'].includes(row.status), run:() => { this.openPayrollDetail(row); this.askPayrollSubmit(); } },
-          { label:'Setujui', icon:'i-check', show:this.canApprovePayroll && row.status === 'submitted' && row.createdBy !== this.currentUserId, run:() => { this.openPayrollDetail(row); this.askPayrollApprove(row); } },
-          { label:'Tolak', icon:'i-x', danger:true, show:this.canApprovePayroll && row.status === 'submitted' && row.createdBy !== this.currentUserId, run:() => this.openPayrollReject(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:['draft','rejected'].includes(row.status), run:() => this.askPayrollDelete(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.openPayrollDetail(row) },
+          { label:'Edit', icon:'pencil', show:['draft','rejected'].includes(row.status), run:() => this.editPayroll(row) },
+          { label:'Ajukan Persetujuan', icon:'send', show:['draft','rejected'].includes(row.status), run:() => { this.openPayrollDetail(row); this.askPayrollSubmit(); } },
+          { label:'Setujui', icon:'check', show:this.canApprovePayroll && row.status === 'submitted' && row.createdBy !== this.currentUserId, run:() => { this.openPayrollDetail(row); this.askPayrollApprove(row); } },
+          { label:'Tolak', icon:'x', danger:true, show:this.canApprovePayroll && row.status === 'submitted' && row.createdBy !== this.currentUserId, run:() => this.openPayrollReject(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:['draft','rejected'].includes(row.status), run:() => this.askPayrollDelete(row) }
         ];
         case 'daily-reports': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.openDailyReport(row) },
-          { label:'Edit Draft', icon:'i-pencil', show:this.canLockDailyReport && row.status === 'draft', run:() => this.editDailyReport(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:this.canLockDailyReport, run:() => this.deleteDailyReport(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.openDailyReport(row) },
+          { label:'Edit Draft', icon:'pencil', show:this.canLockDailyReport && row.status === 'draft', run:() => this.editDailyReport(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:this.canLockDailyReport, run:() => this.deleteDailyReport(row) }
         ];
         case 'daily-funds': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.openDailyFund(row) },
-          { label:'Edit Draft', icon:'i-pencil', show:this.canLockDailyFund && row.status === 'draft', run:() => this.editDailyFund(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:this.canLockDailyFund, run:() => this.deleteDailyFund(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.openDailyFund(row) },
+          { label:'Edit Draft', icon:'pencil', show:this.canLockDailyFund && row.status === 'draft', run:() => this.editDailyFund(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:this.canLockDailyFund, run:() => this.deleteDailyFund(row) }
         ];
         case 'hpp-bulanan': return [
-          { label:'Lihat Detail', icon:'i-eye', run:() => this.viewHppBulanan(row) },
-          { label:'Revisi', icon:'i-refresh', show:row.status === 'final', run:() => this.openHppBulananRevision(row) },
-          { label:'Terapkan ke Harga Modal', icon:'i-check', show:row.status === 'final', run:() => this.askHppBulananApply(row) },
-          { label:'Hapus Draft', icon:'i-trash', danger:true, show:row.status === 'draft', run:() => this.deleteHppBulanan(row) }
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewHppBulanan(row) },
+          { label:'Revisi', icon:'refresh-cw', show:row.status === 'final', run:() => this.openHppBulananRevision(row) },
+          { label:'Terapkan ke Harga Modal', icon:'check', show:row.status === 'final', run:() => this.askHppBulananApply(row) },
+          { label:'Hapus Draft', icon:'trash-2', danger:true, show:row.status === 'draft', run:() => this.deleteHppBulanan(row) }
         ];
         case 'bank-accounts': return [
-          { label:'Edit', icon:'i-pencil', run:() => this.openBankAccount(row) },
-          { label:row.status ? 'Nonaktifkan' : 'Aktifkan', icon:row.status ? 'i-x' : 'i-check', run:() => this.toggleBankAccount(row) },
-          { label:'Hapus', icon:'i-trash', danger:true, show:!this.accountUsed(row.id), run:() => this.deleteBankAccount(row) }
+          { label:'Edit', icon:'pencil', run:() => this.openBankAccount(row) },
+          { label:row.status ? 'Nonaktifkan' : 'Aktifkan', icon:row.status ? 'x' : 'check', run:() => this.toggleBankAccount(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, show:!this.accountUsed(row.id), run:() => this.deleteBankAccount(row) }
         ];
         default: return [];
       }
@@ -4050,20 +4066,20 @@ function app() {
       const deltaText = v => this.signed(v) + '% dari bulan lalu';
       const deltaClass = v => Number(v) >= 0 ? 'text-emerald-600' : 'text-red-600';
       const s = this.summary;
-      const incomeKpi = { label:'Pendapatan', value:money(s.income), icon:'i-trending-up', iconClass:'text-emerald-500', sub:deltaText(s.incomeDelta), subClass:deltaClass(s.incomeDelta) };
-      const netKpi = { label:'Laba Bersih', value:money(s.net), icon:'i-file', iconClass:'text-blue-500', sub:deltaText(s.netDelta), subClass:deltaClass(s.netDelta) };
-      const receivableKpi = { label:'Piutang', value:money(s.receivable), icon:'i-wallet', iconClass:'text-amber-500', sub:'belum tertagih', subClass:'text-amber-600' };
-      const payableKpi = { label:'Utang', value:money(this.payableUnpaidTotal), icon:'i-coins', iconClass:'text-red-500', sub:'sisa utang supplier', subClass:'text-red-500' };
-      const prKpi = { label:'PR Menunggu', value:count(this.prStats.submitted), icon:'i-clipboard', iconClass:'text-indigo-500', sub:'belum disetujui', subClass:'text-amber-600' };
-      const orderKpi = { label:'Order Bulan Ini', value:count(this.orderMonthStats.count), icon:'i-cart', iconClass:'text-blue-500', sub:'order tercatat', subClass:'text-slate-400' };
-      const deliveryKpi = { label:'Surat Jalan', value:count(this.info.delivery.pending), icon:'i-truck', iconClass:'text-purple-500', sub:'belum diproses', subClass:'text-amber-600' };
-      const lowStockKpi = { label:'Stock Menipis', value:count(this.stockDashboardStats.lowProducts), icon:'i-boxes', iconClass:'text-red-500', sub:'produk di bawah minimum', subClass:'text-red-500' };
-      const lowMaterialKpi = { label:'Bahan Menipis', value:count(this.stockDashboardStats.lowMaterials), icon:'i-box', iconClass:'text-amber-500', sub:'bahan baku di bawah minimum', subClass:'text-amber-600' };
-      const receiptKpi = { label:'Penerimaan Draft', value:count(this.receiptDashboardStats.draft), icon:'i-truck', iconClass:'text-teal-500', sub:'belum diposting', subClass:'text-slate-400' };
-      const salesRevenueKpi = { label:'Nilai Order Saya', value:money(this.salesDashboardStats.revenue), icon:'i-trending-up', iconClass:'text-emerald-500', sub:'bulan ini', subClass:'text-slate-400' };
-      const salesOrderKpi = { label:'Order Saya', value:count(this.salesDashboardStats.orders), icon:'i-cart', iconClass:'text-blue-500', sub:'bulan ini', subClass:'text-slate-400' };
-      const salesCustomerKpi = { label:'Pelanggan Saya', value:count(this.customers.filter(c => c.sales === this.currentUser).length), icon:'i-users', iconClass:'text-sky-500', sub:'pelanggan terdaftar', subClass:'text-slate-400' };
-      const visitsKpi = { label:'Kunjungan Hari Ini', value:count(this.myVisitsToday.length), icon:'i-calendar', iconClass:'text-blue-500', sub:'jadwal hari ini', subClass:'text-slate-400' };
+      const incomeKpi = { label:'Pendapatan', value:money(s.income), icon:'trending-up', iconClass:'text-emerald-500', sub:deltaText(s.incomeDelta), subClass:deltaClass(s.incomeDelta) };
+      const netKpi = { label:'Laba Bersih', value:money(s.net), icon:'file', iconClass:'text-blue-500', sub:deltaText(s.netDelta), subClass:deltaClass(s.netDelta) };
+      const receivableKpi = { label:'Piutang', value:money(s.receivable), icon:'wallet', iconClass:'text-amber-500', sub:'belum tertagih', subClass:'text-amber-600' };
+      const payableKpi = { label:'Utang', value:money(this.payableUnpaidTotal), icon:'coins', iconClass:'text-red-500', sub:'sisa utang supplier', subClass:'text-red-500' };
+      const prKpi = { label:'PR Menunggu', value:count(this.prStats.submitted), icon:'clipboard', iconClass:'text-indigo-500', sub:'belum disetujui', subClass:'text-amber-600' };
+      const orderKpi = { label:'Order Bulan Ini', value:count(this.orderMonthStats.count), icon:'shopping-cart', iconClass:'text-blue-500', sub:'order tercatat', subClass:'text-slate-400' };
+      const deliveryKpi = { label:'Surat Jalan', value:count(this.info.delivery.pending), icon:'truck', iconClass:'text-purple-500', sub:'belum diproses', subClass:'text-amber-600' };
+      const lowStockKpi = { label:'Stock Menipis', value:count(this.stockDashboardStats.lowProducts), icon:'boxes', iconClass:'text-red-500', sub:'produk di bawah minimum', subClass:'text-red-500' };
+      const lowMaterialKpi = { label:'Bahan Menipis', value:count(this.stockDashboardStats.lowMaterials), icon:'box', iconClass:'text-amber-500', sub:'bahan baku di bawah minimum', subClass:'text-amber-600' };
+      const receiptKpi = { label:'Penerimaan Draft', value:count(this.receiptDashboardStats.draft), icon:'truck', iconClass:'text-teal-500', sub:'belum diposting', subClass:'text-slate-400' };
+      const salesRevenueKpi = { label:'Nilai Order Saya', value:money(this.salesDashboardStats.revenue), icon:'trending-up', iconClass:'text-emerald-500', sub:'bulan ini', subClass:'text-slate-400' };
+      const salesOrderKpi = { label:'Order Saya', value:count(this.salesDashboardStats.orders), icon:'shopping-cart', iconClass:'text-blue-500', sub:'bulan ini', subClass:'text-slate-400' };
+      const salesCustomerKpi = { label:'Pelanggan Saya', value:count(this.customers.filter(c => c.sales === this.currentUser).length), icon:'users', iconClass:'text-sky-500', sub:'pelanggan terdaftar', subClass:'text-slate-400' };
+      const visitsKpi = { label:'Kunjungan Hari Ini', value:count(this.myVisitsToday.length), icon:'calendar', iconClass:'text-blue-500', sub:'jadwal hari ini', subClass:'text-slate-400' };
       const map = {
         Admin: [incomeKpi, netKpi, receivableKpi, payableKpi],
         Manager: [incomeKpi, netKpi, receivableKpi, prKpi],

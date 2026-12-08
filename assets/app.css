@@ -271,6 +271,7 @@ html.canvas-measuring *::after { transition: none !important; animation: none !i
 
 /* Inline SVG icons */
 .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.lucide { flex-shrink: 0; vertical-align: middle; }
 .icon-sm { width: 16px; height: 16px; }
 .icon-xs { width: 14px; height: 14px; }
 .icon-lg { width: 24px; height: 24px; }
