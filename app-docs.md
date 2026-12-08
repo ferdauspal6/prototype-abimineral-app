@@ -269,14 +269,11 @@ Aturan utama:
   - **Listrik Operasional** (`5-1610`),
   - **Semua Listrik** (gabungan keduanya).
   Nominal tiap pilihan ditampilkan dari total transaksi pada periode biaya dan nilainya read-only.
-- **Air** diisi manual per Krt. **Overhead** dapat manual per Krt atau diambil dari tab **Overhead** (Stock Barang) kategori `Operasional Produksi` pada periode biaya. **Penyusutan** diisi manual sebagai total per dokumen.
+- **Air** dihitung dari **Pemakaian Air/Krt** × **Harga Air/m³** yang diisi di form HPP. **Overhead** dapat manual per Krt atau diambil dari tab **Overhead** (Stock Barang) kategori `Operasional Produksi` pada periode biaya. **Penyusutan** diisi manual sebagai total per dokumen.
 - Biaya produksi per Krt = `(nilai bulanan ÷ hari kerja ÷ hasil produksi) × alokasi%`.
 - Penyusutan per Krt = `nilai penyusutan ÷ hasil produksi × alokasi%`.
-- **Pembulatan** dapat dipilih di Pengaturan:
-  - **Tidak dibulatkan** (default, presisi penuh),
-  - **Bulatkan tiap komponen**,
-  - **Bulatkan HPP akhir**.
-  - Nilai asli komponen yang dibulatkan tetap ditampilkan sebagai keterangan.
+- **Hari kerja/bulan** diambil otomatis dari Payroll Posted periode biaya; jika belum ada, memakai HK Standar HR.
+- **Pembulatan** selalu 2 angka desimal untuk bahan, biaya produksi, HPP/Krt, dan total HPP. Tidak ada pilihan mode pembulatan.
 - **Isi Data Dummy** selalu memakai tanggal realtime: data terbaru berada pada **hari ini**, lalu data historis diisi ke belakang dengan offset H-1, H-2, H-5, H-7, H-20, dan periode bulan sebelumnya.
 - **Isi Data Dummy** menambahkan pelanggan **Toko Bintang Jaya**, sales **Amri**, dan customer transfer **Nayla/Hanif**.
 - **Isi Data Dummy** menyiapkan stok bahan baku Abi Mineral 220ml (CUP) minimal untuk **2.000 Krt**: Cup 96.400, LID 96.350, Straw 96.400, Karton Box 2.300, dan Lakban 4.600. Qty pembelian dummy untuk Cup, LID, dan Straw menjadi 130.000 pcs.
@@ -293,10 +290,10 @@ Aturan utama:
 - Daftar HPP Harian memakai satu badge status: **Draft**, **Belum disetujui** (final lama yang belum diterapkan ke harga modal), dan **Selesai**. Kolom Versi dan Status terpisah dihapus; versi lama tidak ditampilkan di daftar.
 - Revisi membuat versi baru dan menandai versi lama **Digantikan**.
 - Draft boleh dihitung ulang dari data sumber; harga override dan penyusutan dipertahankan.
-- Finalisasi mengunci snapshot. Modal finalisasi menampilkan ringkasan detail dan **langsung menerapkan HPP ke harga modal** dengan pembulatan rupiah; tidak ada langkah Terapkan ke Harga Modal terpisah.
+- Finalisasi mengunci snapshot. Modal finalisasi menampilkan ringkasan detail dan **langsung menerapkan HPP ke harga modal** dengan nilai HPP 2 desimal; tidak ada langkah Terapkan ke Harga Modal terpisah.
 - Order baru menyimpan `costAtOrder` agar perubahan Harga Modal tidak mengubah COGS historis.
 - Self-test internal memverifikasi HPP Harian **13.852,76/Krt**.
-- Tab HPP: **Harian**, **Bulanan**, **Pengaturan**.
+- Tab HPP: **Harian** dan **Bulanan**. Pengaturan HPP tidak lagi terpisah; hari kerja diambil dari Payroll dan parameter air diisi di form HPP.
 - **HPP Bulanan per Produk**:
   - Pool = gaji + uang makan + BPJS + bonusan + reject + air + listrik + overhead.
   - Gaji/Uang Makan/BPJS memakai toggle **Payroll/Manual** dengan checklist departemen, default **Produksi**.

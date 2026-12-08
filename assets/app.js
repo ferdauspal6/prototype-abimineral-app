@@ -132,6 +132,10 @@ function shiftISO(iso, days) {
   d.setDate(d.getDate() + (Number(days) || 0));
   return isoLocal(d);
 }
+function round2(value) {
+  const number = Number(value) || 0;
+  return Math.round((number + Number.EPSILON) * 100) / 100;
+}
 function monthKeyOffset(months) {
   const d = new Date();
   d.setDate(1);
@@ -7688,7 +7692,7 @@ function app() {
     hppMonthlyForm: {},
     hppSourcePeriod: '',
     hppSettingsForm: { workingDays: 26, waterLitersPerKrt: 10.5, waterPricePerM3: 7000, roundingMode:'none' },
-    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, listrik:0 }, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'produksi', overheadSource:'manual' },
+    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, listrik:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'produksi', overheadSource:'manual' },
     hppFinalizeOpen: false,
     hppEditId: null,
     hppDetailId: null,
@@ -7744,7 +7748,7 @@ function app() {
       if (workingDays < 1 || workingDays > 31) { this.notify('Hari kerja harus antara 1 dan 31', 'error'); return; }
       if (waterLitersPerKrt < 0 || waterPricePerM3 < 0) { this.notify('Parameter air tidak boleh negatif', 'error'); return; }
       const old = {
-        workingDays:Number(this.hppSettings.workingDays) || 0,
+        workingDays:this.hppWorkingDays,
         waterLitersPerKrt:Number(this.hppSettings.waterLitersPerKrt) || 0,
         waterPricePerM3:Number(this.hppSettings.waterPricePerM3) || 0,
         roundingMode:this.hppSettings.roundingMode || 'none'
@@ -8017,6 +8021,37 @@ function app() {
       const price = Number(this.hppSettings.waterPricePerM3) || 0;
       return (liters / 1000) * price;
     },
+    hppWorkingDaysFor(period) {
+      const payroll = this.postedPayrollForPeriod(period);
+      const row = payroll && (payroll.rows || [])[0];
+      if (row && Number(row.hkStandar) > 0) return Number(row.hkStandar);
+      return Number(this.hrSettings.hkStandar) || Number(this.hppSettings.workingDays) || 26;
+    },
+    hppWorkingDaysSource(period) {
+      const payroll = this.postedPayrollForPeriod(period);
+      return payroll ? 'Payroll ' + monthLongLabel(payroll.period) : 'HK Standar HR';
+    },
+    get hppWorkingDays() {
+      const period = this.hppForm ? this.hppForm.costPeriod : this.hppDefaultCostPeriod(todayISO());
+      return this.hppWorkingDaysFor(period);
+    },
+    get hppWorkingDaysLabel() {
+      const period = this.hppForm ? this.hppForm.costPeriod : this.hppDefaultCostPeriod(todayISO());
+      return this.hppWorkingDaysSource(period);
+    },
+    get hppWaterLitersPerKrt() {
+      const form = this.hppForm;
+      if (form && form.waterLitersPerKrt !== undefined && form.waterLitersPerKrt !== null && form.waterLitersPerKrt !== '') return Number(form.waterLitersPerKrt) || 0;
+      return Number(this.hppSettings.waterLitersPerKrt) || 10.5;
+    },
+    get hppWaterPricePerM3() {
+      const form = this.hppForm;
+      if (form && form.waterPricePerM3 !== undefined && form.waterPricePerM3 !== null && form.waterPricePerM3 !== '') return Number(form.waterPricePerM3) || 0;
+      return Number(this.hppSettings.waterPricePerM3) || 0;
+    },
+    get hppAirPerDus() {
+      return round2((this.hppWaterLitersPerKrt / 1000) * this.hppWaterPricePerM3);
+    },
     hppLoadMonthlyCosts(period, options = {}) {
       const form = this.hppForm;
       if (!form || !period) return;
@@ -8125,7 +8160,7 @@ function app() {
     get hppOverheadValue() {
       if (!this.hppForm) return 0;
       if (this.hppForm.overheadSource !== 'alat') return Number(this.hppForm.overheadPerDus) || 0;
-      const days = Number(this.hppSettings.workingDays) || 0;
+      const days = this.hppWorkingDays;
       const output = this.hppOutputQty;
       return days > 0 && output > 0 ? this.hppOverheadToolTotal / days / output : 0;
     },
@@ -8163,6 +8198,8 @@ function app() {
         bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0,
         costPeriod:this.hppDefaultCostPeriod(todayISO()),
         monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, listrik:0 },
+        waterLitersPerKrt:Number(this.hppSettings.waterLitersPerKrt) || 10.5,
+        waterPricePerM3:Number(this.hppSettings.waterPricePerM3) || 7000,
         airPerDus:this.hppDefaultAirRate(), overheadPerDus:0,
         payrollSource:'manual', payrollPeriod:'', payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:'produksi', overheadSource:'manual'
       };
@@ -8234,6 +8271,8 @@ function app() {
         adjustmentPerUnit:Number(row.adjustmentPerUnit) || 0,
         costPeriod,
         monthlyCosts,
+        waterLitersPerKrt:Number(row.snapshot && row.snapshot.waterLitersPerKrt) || Number(row.snapshot && row.snapshot.settings && row.snapshot.settings.waterLitersPerKrt) || Number(this.hppSettings.waterLitersPerKrt) || 10.5,
+        waterPricePerM3:Number(row.snapshot && row.snapshot.waterPricePerM3) || Number(row.snapshot && row.snapshot.settings && row.snapshot.settings.waterPricePerM3) || Number(this.hppSettings.waterPricePerM3) || 7000,
         airPerDus:airCost ? Number(airCost.monthlyValue) || Number(airCost.perDus) || 0 : this.hppDefaultAirRate(),
         overheadPerDus:overheadCost ? Number(overheadCost.monthlyValue) || Number(overheadCost.perDus) || 0 : 0,
         payrollSource:row.payrollSource === 'manual' ? 'manual' : (gajiCost && gajiCost.sourceType === 'payroll' ? 'payroll' : 'manual'),
@@ -8469,19 +8508,18 @@ function app() {
         const override = this.hppForm.materialOverrides[materialId] || {};
         return {
           materialId, code:material.code || '-', name:material.name || '-', unit:material.unit || '',
-          qtyTotal, qtyPerDus, price, subtotalPerDus:qtyPerDus * price,
+          qtyTotal, qtyPerDus, price, subtotalPerDus:round2(qtyPerDus * price),
           priceOverridden:status === 'override', priceMissing:status === 'missing' || price <= 0,
           overrideReason:override.reason || '', status
         };
       }).sort((a, b) => String(a.code).localeCompare(String(b.code)));
     },
-    get hppMaterialTotal() { return this.hppMaterialRows.reduce((sum, row) => sum + row.subtotalPerDus, 0); },
+    get hppMaterialTotal() { return round2(this.hppMaterialRows.reduce((sum, row) => sum + row.subtotalPerDus, 0)); },
     get hppCostRows() {
       if (!this.hppForm) return [];
       const output = this.hppOutputQty;
-      const workingDays = Number(this.hppSettings.workingDays) || 0;
+      const workingDays = this.hppWorkingDays;
       const allocation = Number(this.hppForm.allocationPercent) || 0;
-      const rounding = this.hppRoundingMode;
       const rows = [];
       const monthlyKeys = this.hppMonthlyKeys();
       monthlyKeys.forEach(key => {
@@ -8490,7 +8528,7 @@ function app() {
           ? this.listrikExpenseTotal(this.hppForm.costPeriod, this.hppForm.listrikSource)
           : (Number(this.hppForm.monthlyCosts[key]) || 0);
         const rawPerDus = output > 0 && workingDays > 0 ? (value / workingDays / output) * (allocation / 100) : 0;
-        const perDus = rounding === 'component' ? Math.round(rawPerDus) : rawPerDus;
+        const perDus = round2(rawPerDus);
         let sourceType = 'manual';
         let note = '';
         if (['gaji','uang_makan','bpjs'].includes(key) && this.hppForm.payrollSource === 'payroll' && this.hppForm.payrollPeriod) {
@@ -8510,29 +8548,29 @@ function app() {
           type:sourceType === 'manual' ? 'manual' : 'aktual',
           perDus,
           rawPerDus,
-          note:Math.abs(perDus - rawPerDus) >= 0.005 ? 'Nilai asli ' + this.fmt2(rawPerDus) : note,
+          note,
           missing:false,
           formula:'(' + this.fmt(value) + ' ÷ ' + this.fmt(workingDays) + ') ÷ ' + this.fmt(output) + ' × ' + this.fmt(allocation) + '% = ' + this.fmt2(rawPerDus)
         });
       });
-      const air = Number(this.hppForm.airPerDus) || 0;
+      const air = this.hppAirPerDus;
       const airRaw = air * (allocation / 100);
-      const airPerDus = rounding === 'component' ? Math.round(airRaw) : airRaw;
+      const airPerDus = round2(airRaw);
       rows.push({
         component:'air', label:'Air', period:'', source:{ sourceType:'manual' }, sourceType:'manual',
         value:air, type:'manual', perDus:airPerDus, rawPerDus:airRaw,
-        note:Math.abs(airPerDus - airRaw) >= 0.005 ? 'Nilai asli ' + this.fmt2(airRaw) : '',
+        note:'',
         missing:false,
         formula:this.fmt2(air) + ' × ' + this.fmt(allocation) + '% = ' + this.fmt2(airRaw)
       });
       const overhead = this.hppOverheadValue;
       const overheadRaw = overhead * (allocation / 100);
-      const overheadPerDus = rounding === 'component' ? Math.round(overheadRaw) : overheadRaw;
+      const overheadPerDus = round2(overheadRaw);
       const overheadFromTool = this.hppForm.overheadSource === 'alat';
       rows.push({
         component:'overhead', label:'Overhead', period:'', source:{ sourceType:overheadFromTool ? 'alat' : 'manual' }, sourceType:overheadFromTool ? 'alat' : 'manual',
         value:overhead, type:overheadFromTool ? 'aktual' : 'manual', perDus:overheadPerDus, rawPerDus:overheadRaw,
-        note:overheadFromTool ? 'Pemakaian alat Operasional Produksi ' + monthLongLabel(this.hppForm.costPeriod) : (Math.abs(overheadPerDus - overheadRaw) >= 0.005 ? 'Nilai asli ' + this.fmt2(overheadRaw) : ''),
+        note:overheadFromTool ? 'Pemakaian alat Operasional Produksi ' + monthLongLabel(this.hppForm.costPeriod) : '',
         missing:false,
         formula:overheadFromTool
           ? '(' + this.fmt(this.hppOverheadToolTotal) + ' ÷ ' + this.fmt(workingDays) + ') ÷ ' + this.fmt(output) + ' × ' + this.fmt(allocation) + '% = ' + this.fmt2(overheadRaw)
@@ -8540,24 +8578,21 @@ function app() {
       });
       const depreciation = Number(this.hppForm.depreciationTotal) || 0;
       const depreciationRaw = output > 0 ? (depreciation / output) * (allocation / 100) : 0;
-      const depreciationPerDus = rounding === 'component' ? Math.round(depreciationRaw) : depreciationRaw;
+      const depreciationPerDus = round2(depreciationRaw);
       rows.push({
         component:'penyusutan', label:'Penyusutan', period:'', source:{ sourceType:'manual' }, sourceType:'manual',
         value:depreciation, type:'manual', perDus:depreciationPerDus, rawPerDus:depreciationRaw,
-        note:Math.abs(depreciationPerDus - depreciationRaw) >= 0.005 ? 'Nilai asli ' + this.fmt2(depreciationRaw) : '',
+        note:'',
         missing:false,
         formula:'(' + this.fmt(depreciation) + ' ÷ ' + this.fmt(output) + ') × ' + this.fmt(allocation) + '% = ' + this.fmt2(depreciationRaw)
       });
       return rows;
     },
-    get hppAdjustmentPerUnit() { return Number(this.hppForm && this.hppForm.adjustmentPerUnit) || 0; },
-    get hppCostTotal() { return this.hppCostRows.reduce((sum, row) => sum + row.perDus, 0) + this.hppAdjustmentPerUnit; },
-    get hppPerDus() {
-      const raw = this.hppMaterialTotal + this.hppCostTotal;
-      return this.hppRoundingMode === 'final' ? Math.round(raw) : raw;
-    },
-    get hppTotal() { return this.hppPerDus * this.hppOutputQty; },
-    get hppFinalCost() { return Math.round(this.hppPerDus); },
+    get hppAdjustmentPerUnit() { return round2(Number(this.hppForm && this.hppForm.adjustmentPerUnit) || 0); },
+    get hppCostTotal() { return round2(this.hppCostRows.reduce((sum, row) => sum + row.perDus, 0) + this.hppAdjustmentPerUnit); },
+    get hppPerDus() { return round2(this.hppMaterialTotal + this.hppCostTotal); },
+    get hppTotal() { return round2(this.hppPerDus * this.hppOutputQty); },
+    get hppFinalCost() { return this.hppPerDus; },
     get hppProductCost() { return Number(this.product(this.hppForm ? this.hppForm.productId : '').cost) || 0; },
     get hppCostDifference() { return this.hppPerDus - this.hppProductCost; },
     get hppCostDifferencePct() { return this.hppProductCost ? (this.hppCostDifference / this.hppProductCost) * 100 : 0; },
@@ -8599,7 +8634,7 @@ function app() {
         productId:form.productId,
         version:(this.hppHarian || []).filter(row => row.date === form.date && row.productId === form.productId).reduce((max, row) => Math.max(max, Number(row.version) || 0), 0) + 1,
         status,
-        workingDays:Number(this.hppSettings.workingDays) || 0,
+        workingDays:this.hppWorkingDays,
         allocationPercent:Number(form.allocationPercent) || 0,
         outputQty:this.hppOutputQty,
         bonusQty:Number(form.bonusQty) || 0,
@@ -8612,6 +8647,8 @@ function app() {
         totalHpp:this.hppTotal,
         depreciationTotal:Number(form.depreciationTotal) || 0,
         adjustmentPerUnit:Number(form.adjustmentPerUnit) || 0,
+        waterLitersPerKrt:this.hppWaterLitersPerKrt,
+        waterPricePerM3:this.hppWaterPricePerM3,
         payrollSource:form.payrollSource || 'manual',
         payrollPeriod:form.payrollPeriod || '',
         payrollGroups:[...(form.payrollGroups || [])],
@@ -8625,7 +8662,7 @@ function app() {
         })),
         costs:costs.map(row => ({
           component:row.component, sourcePeriod:row.period, sourceType:row.sourceType || 'manual',
-          type:row.type || '', monthlyValue:row.value, divisor:Number(this.hppSettings.workingDays) || 0,
+          type:row.type || '', monthlyValue:row.value, divisor:this.hppWorkingDays,
           perDus:row.perDus, rawPerDus:row.rawPerDus, note:row.note || '', formula:row.formula
         })),
         productionIds:this.hppProductionIds,
@@ -8640,6 +8677,8 @@ function app() {
           bonusNote:form.bonusNote || '',
           costPeriod:form.costPeriod,
           monthlyCosts:{ ...form.monthlyCosts },
+          waterLitersPerKrt:this.hppWaterLitersPerKrt,
+          waterPricePerM3:this.hppWaterPricePerM3,
           airPerDus:Number(form.airPerDus) || 0,
           overheadPerDus:Number(form.overheadPerDus) || 0,
           payrollPeriod:form.payrollPeriod,
@@ -9371,7 +9410,7 @@ function app() {
       return total > 0 ? this.hppBulananEffectivePool / total : 0;
     },
     get hppBulananTariffPerDus() {
-      return this.hppBulananForm && this.hppBulananForm.roundTariff ? Math.round(this.hppBulananTariffRaw) : this.hppBulananTariffRaw;
+      return round2(this.hppBulananTariffRaw);
     },
     get hppBulananBaseTariff() {
       const total = this.hppBulananTotalDus;
@@ -9384,9 +9423,9 @@ function app() {
         ...material,
         subtotal:(Number(material.pcsPerDus) || 0) * (Number(material.price) || 0)
       }));
-      const bahanPerDus = materials.reduce((sum, material) => sum + material.subtotal, 0);
+      const bahanPerDus = round2(materials.reduce((sum, material) => sum + material.subtotal, 0));
       const pcsPerDus = Number(product.pcsPerDus) || Math.max(0, ...materials.map(material => Number(material.pcsPerDus) || 0));
-      const hppPerDus = bahanPerDus + tariff + this.hppBulananAdjustmentPerDus;
+      const hppPerDus = round2(bahanPerDus + tariff + this.hppBulananAdjustmentPerDus);
       const qtyDus = Number(product.qtyDus) || 0;
       return {
         ...product,
@@ -9395,15 +9434,15 @@ function app() {
         pcsPerDus,
         hppDasarPerDus:bahanPerDus + baseTariff,
         hppPerDus,
-        hppPerPcs:pcsPerDus > 0 ? hppPerDus / pcsPerDus : 0,
-        totalCost:hppPerDus * qtyDus
+        hppPerPcs:round2(pcsPerDus > 0 ? hppPerDus / pcsPerDus : 0),
+        totalCost:round2(hppPerDus * qtyDus)
       };
     },
     get hppBulananProductsComputed() {
       return (this.hppBulananForm ? this.hppBulananForm.products : []).map(product => this.hppBulananProductComputed(product));
     },
     get hppBulananCogsTotal() {
-      return this.hppBulananProductsComputed.reduce((sum, product) => sum + product.totalCost, 0);
+      return round2(this.hppBulananProductsComputed.reduce((sum, product) => sum + product.totalCost, 0));
     },
     hppBulananValidationError() {
       const form = this.hppBulananForm;
@@ -9652,14 +9691,13 @@ function app() {
           'Periode: ' + monthLongLabel(doc.period),
           'Status: ' + this.hppBulananStatusLabel(doc.status),
           'Bonus: ' + (doc.includeBonus ? 'Masuk perhitungan' : 'Tidak masuk'),
-          'Pembulatan tarif: ' + (doc.roundTariff ? 'Ya' : 'Tidak'),
           '',
           'RINGKASAN',
           'Pool: ' + this.rp(doc.poolTotal),
           'Total Krt: ' + this.fmt(doc.totalDus),
           'Tarif / Krt: ' + this.rp2(doc.tariffPerDus),
           'Penyesuaian / Krt: ' + this.rp2(doc.adjustmentPerDus),
-          'COGS Bulan: ' + this.rp(doc.cogsTotal),
+          'COGS Bulan: ' + this.rp2(doc.cogsTotal),
           '',
           'PENGELUARAN PRODUKSI'
         ];
@@ -9669,9 +9707,9 @@ function app() {
         lines.push('HPP PER PRODUK');
         (doc.products || []).forEach(row => {
           lines.push(this.productName(row.productId));
-          lines.push('  Krt: ' + this.fmt(row.qtyDus) + ' | Bahan/Krt: ' + this.rp2(row.bahanPerDus) + ' | HPP/Krt: ' + this.rp2(row.hppPerDus) + ' | HPP/Pcs: ' + this.rp2(row.hppPerPcs) + ' | Biaya: ' + this.rp(row.totalCost));
+          lines.push('  Krt: ' + this.fmt(row.qtyDus) + ' | Bahan/Krt: ' + this.rp2(row.bahanPerDus) + ' | HPP/Krt: ' + this.rp2(row.hppPerDus) + ' | HPP/Pcs: ' + this.rp2(row.hppPerPcs) + ' | Biaya: ' + this.rp2(row.totalCost));
         });
-        lines.push('Total COGS: ' + this.rp(doc.cogsTotal));
+        lines.push('Total COGS: ' + this.rp2(doc.cogsTotal));
         const bonusRows = (doc.bonusanRows || []).filter(row => Number(row.qtyPromo) > 0 || Number(row.qtySample) > 0);
         if (bonusRows.length) {
           lines.push('');
@@ -9696,7 +9734,7 @@ function app() {
         'Biaya produksi / Krt: ' + this.rp2(doc.productionCostPerDus),
         'Penyesuaian: ' + this.rp2(doc.adjustmentPerUnit),
         'HPP / Krt: ' + this.rp2(doc.hppPerDus),
-        'Total HPP: ' + this.rp(doc.totalHpp),
+        'Total HPP: ' + this.rp2(doc.totalHpp),
         '',
         'BAHAN BAKU'
       ];
@@ -9723,7 +9761,6 @@ function app() {
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Periode</span><span class="dr-meta-value">' + escape(monthLongLabel(doc.period)) + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Status</span><span class="dr-meta-value">' + escape(this.hppBulananStatusLabel(doc.status)) + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Bonus</span><span class="dr-meta-value">' + (doc.includeBonus ? 'Masuk perhitungan' : 'Tidak masuk') + '</span></div>';
-        html += '<div class="dr-meta-row"><span class="dr-meta-label">Pembulatan</span><span class="dr-meta-value">' + (doc.roundTariff ? 'Ya' : 'Tidak') + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Dibuat oleh</span><span class="dr-meta-value">' + escape(doc.createdBy || '-') + '</span></div>';
         html += '</div>';
         html += table('Ringkasan',
@@ -9732,15 +9769,15 @@ function app() {
           '<tr><td>Total Krt</td><td class="num">' + escape(this.fmt(doc.totalDus)) + '</td></tr>' +
           '<tr><td>Tarif / Krt</td><td class="num">' + escape(this.rp2(doc.tariffPerDus)) + '</td></tr>' +
           '<tr><td>Penyesuaian / Krt</td><td class="num">' + escape(this.rp2(doc.adjustmentPerDus)) + '</td></tr>' +
-          '<tr class="dr-total-row"><td class="dr-strong">COGS Bulan</td><td class="num dr-strong">' + escape(this.rp(doc.cogsTotal)) + '</td></tr>');
+          '<tr class="dr-total-row"><td class="dr-strong">COGS Bulan</td><td class="num dr-strong">' + escape(this.rp2(doc.cogsTotal)) + '</td></tr>');
         html += table('Pengeluaran Produksi',
           '<th>Komponen</th><th class="num">Nilai</th>',
           [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].map(([key,label]) => '<tr><td>' + label + '</td><td class="num">' + escape(this.rp((doc.pool || {})[key])) + '</td></tr>').join('') +
           '<tr class="dr-total-row"><td class="dr-strong">Total Pool</td><td class="num dr-strong">' + escape(this.rp(doc.poolTotal)) + '</td></tr>');
         html += table('HPP per Produk',
           '<th>Produk</th><th class="num">Krt</th><th class="num">Bahan / Krt</th><th class="num">HPP / Krt</th><th class="num">HPP / Pcs</th><th class="num">Biaya Produksi</th>',
-          (doc.products || []).map(row => '<tr><td class="dr-product">' + escape(this.productName(row.productId)) + '</td><td class="num">' + escape(this.fmt(row.qtyDus)) + '</td><td class="num">' + escape(this.rp2(row.bahanPerDus)) + '</td><td class="num">' + escape(this.rp2(row.hppPerDus)) + '</td><td class="num">' + escape(this.rp2(row.hppPerPcs)) + '</td><td class="num">' + escape(this.rp(row.totalCost)) + '</td></tr>').join('') +
-          '<tr class="dr-total-row"><td colspan="5" class="dr-strong" style="text-align:right">Total COGS</td><td class="num dr-strong">' + escape(this.rp(doc.cogsTotal)) + '</td></tr>');
+          (doc.products || []).map(row => '<tr><td class="dr-product">' + escape(this.productName(row.productId)) + '</td><td class="num">' + escape(this.fmt(row.qtyDus)) + '</td><td class="num">' + escape(this.rp2(row.bahanPerDus)) + '</td><td class="num">' + escape(this.rp2(row.hppPerDus)) + '</td><td class="num">' + escape(this.rp2(row.hppPerPcs)) + '</td><td class="num">' + escape(this.rp2(row.totalCost)) + '</td></tr>').join('') +
+          '<tr class="dr-total-row"><td colspan="5" class="dr-strong" style="text-align:right">Total COGS</td><td class="num dr-strong">' + escape(this.rp2(doc.cogsTotal)) + '</td></tr>');
         const bonusRows = (doc.bonusanRows || []).filter(row => Number(row.qtyPromo) > 0 || Number(row.qtySample) > 0);
         if (bonusRows.length) {
           html += table('Rincian Bonus & Free Sample',
@@ -9762,7 +9799,7 @@ function app() {
           '<tr><td>Biaya Produksi / Krt</td><td class="num">' + escape(this.rp2(doc.productionCostPerDus)) + '</td></tr>' +
           '<tr><td>Penyesuaian</td><td class="num">' + escape(this.rp2(doc.adjustmentPerUnit)) + '</td></tr>' +
           '<tr><td class="dr-strong">HPP / Krt</td><td class="num dr-strong">' + escape(this.rp2(doc.hppPerDus)) + '</td></tr>' +
-          '<tr class="dr-total-row"><td class="dr-strong">Total HPP</td><td class="num dr-strong">' + escape(this.rp(doc.totalHpp)) + '</td></tr>');
+          '<tr class="dr-total-row"><td class="dr-strong">Total HPP</td><td class="num dr-strong">' + escape(this.rp2(doc.totalHpp)) + '</td></tr>');
         html += table('Bahan Baku',
           '<th>Bahan</th><th class="num">Qty / Krt</th><th class="num">Harga</th><th class="num">Subtotal</th>',
           (doc.materials || []).map(row => '<tr><td class="dr-product">' + escape(this.materialName(row.materialId)) + '</td><td class="num">' + escape(this.fmt2(row.qtyPerDus)) + '</td><td class="num">' + escape(this.rp2(row.price)) + '</td><td class="num">' + escape(this.rp2((Number(row.qtyPerDus) || 0) * (Number(row.price) || 0))) + '</td></tr>').join(''));
@@ -9871,7 +9908,6 @@ function app() {
     calculateHppBulanan(input) {
       const pool = input.pool || {};
       const includeBonus = input.includeBonus !== false;
-      const roundTariff = input.roundTariff !== false;
       const basePool = ['gaji','uang_makan','bpjs','air','listrik','overhead'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0);
       const bonusTotal = input.bonusTotal != null ? Number(input.bonusTotal) || 0 : Number(pool.bonusan) || 0;
       const rejectTotal = input.rejectTotal != null ? Number(input.rejectTotal) || 0 : Number(pool.reject) || 0;
@@ -9888,17 +9924,17 @@ function app() {
       const totalDus = input.totalDus != null ? Number(input.totalDus) || 0 : products.reduce((sum, product) => sum + (Number(product.qtyDus) || 0), 0);
       const effectivePool = basePool + (includeBonus ? bonusTotal : 0) + rejectTotal;
       const tariffRaw = totalDus > 0 ? effectivePool / totalDus : 0;
-      const tariffPerDus = roundTariff ? Math.round(tariffRaw) : tariffRaw;
-      const baseTariff = totalDus > 0 ? basePool / totalDus : 0;
+      const tariffPerDus = round2(tariffRaw);
+      const baseTariff = round2(totalDus > 0 ? basePool / totalDus : 0);
       const computedProducts = products.map(product => {
-        const hppPerDus = product.bahanPerDus + tariffPerDus + adjustmentPerDus;
+        const hppPerDus = round2(product.bahanPerDus + tariffPerDus + adjustmentPerDus);
         const qtyDus = Number(product.qtyDus) || 0;
         return {
           ...product,
           hppDasarPerDus:product.bahanPerDus + baseTariff,
           hppPerDus,
-          hppPerPcs:product.pcsPerDus > 0 ? hppPerDus / product.pcsPerDus : 0,
-          totalCost:hppPerDus * qtyDus
+          hppPerPcs:round2(product.pcsPerDus > 0 ? hppPerDus / product.pcsPerDus : 0),
+          totalCost:round2(hppPerDus * qtyDus)
         };
       });
       return {
@@ -9912,7 +9948,7 @@ function app() {
         tariffPerDus,
         baseTariff,
         products:computedProducts,
-        cogsTotal:computedProducts.reduce((sum, product) => sum + product.totalCost, 0)
+        cogsTotal:round2(computedProducts.reduce((sum, product) => sum + product.totalCost, 0))
       };
     },
     runHppBulananSelfTest() {
@@ -9961,25 +9997,22 @@ function app() {
       const output = Number(input.outputQty) || 0;
       const workingDays = Number(input.workingDays) || 0;
       const allocation = Number(input.allocationPercent) || 0;
-      const rounding = input.roundingMode || 'none';
       const material = (input.materials || []).reduce((sum, row) => sum + (Number(row.qtyPerDus) || 0) * (Number(row.price) || 0), 0);
       let monthly = 0;
       (input.monthlyCosts || []).forEach(row => {
         let per = 0;
         if (output > 0 && workingDays > 0) {
-          per = ((Number(row.value) || 0) / workingDays / output) * (allocation / 100);
-          if (rounding === 'component') per = Math.round(per);
+          per = round2(((Number(row.value) || 0) / workingDays / output) * (allocation / 100));
         }
         monthly += per;
       });
       const waterRaw = ((Number(input.waterLitersPerKrt) || 0) / 1000) * (Number(input.waterPricePerM3) || 0);
-      const water = rounding === 'component' ? Math.round(waterRaw) : waterRaw;
+      const water = round2(waterRaw);
       const depreciationRaw = output > 0 ? ((Number(input.depreciationTotal) || 0) / output) * (allocation / 100) : 0;
-      const depreciation = rounding === 'component' ? Math.round(depreciationRaw) : depreciationRaw;
-      const production = monthly + water + depreciation;
-      let hpp = material + production;
-      if (rounding === 'final') hpp = Math.round(hpp);
-      return { material, monthly, water, depreciation, production, hpp };
+      const depreciation = round2(depreciationRaw);
+      const production = round2(monthly + water + depreciation);
+      const hpp = round2(material + production);
+      return { material:round2(material), monthly, water, depreciation, production, hpp };
     },
     runHppSelfTest() {
       const result = this.calculateHpp({
@@ -16431,6 +16464,8 @@ function app() {
           bpjs:payrollSummary.bpjs || 3382080,
           listrik:Number(monthly.pool && monthly.pool.listrik) || 14567560
         },
+        waterLitersPerKrt:Number(this.hppSettings.waterLitersPerKrt) || 10.5,
+        waterPricePerM3:Number(this.hppSettings.waterPricePerM3) || 7000,
         airPerDus:this.hppDefaultAirRate(), overheadPerDus:0,
         payrollSource:payrollSummary.headcount ? 'payroll' : 'manual', payrollPeriod:payrollSummary.headcount ? period : '',
         payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:'produksi', overheadSource:'manual'
