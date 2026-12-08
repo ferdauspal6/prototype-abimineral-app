@@ -9650,7 +9650,6 @@ function app() {
           'Jl. Dharma Praja, Kersik Putih',
           'Kode: ' + (doc.code || '-'),
           'Periode: ' + monthLongLabel(doc.period),
-          'Versi: v' + (doc.version || 1),
           'Status: ' + this.hppBulananStatusLabel(doc.status),
           'Bonus: ' + (doc.includeBonus ? 'Masuk perhitungan' : 'Tidak masuk'),
           'Pembulatan tarif: ' + (doc.roundTariff ? 'Ya' : 'Tidak'),
@@ -9688,7 +9687,6 @@ function app() {
         'Kode: ' + (doc.code || '-'),
         'Tanggal: ' + this.dailyReportDateLabel(doc.date),
         'Produk: ' + this.productName(doc.productId),
-        'Versi: v' + (doc.version || 1),
         'Status: ' + this.hppStatusLabel(doc.status),
         'Periode biaya: ' + monthLongLabel(doc.costPeriod),
         '',
@@ -9723,7 +9721,6 @@ function app() {
       if (type === 'bulanan') {
         html += '<div class="dr-meta-grid">';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Periode</span><span class="dr-meta-value">' + escape(monthLongLabel(doc.period)) + '</span></div>';
-        html += '<div class="dr-meta-row"><span class="dr-meta-label">Versi</span><span class="dr-meta-value">v' + escape(doc.version || 1) + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Status</span><span class="dr-meta-value">' + escape(this.hppBulananStatusLabel(doc.status)) + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Bonus</span><span class="dr-meta-value">' + (doc.includeBonus ? 'Masuk perhitungan' : 'Tidak masuk') + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Pembulatan</span><span class="dr-meta-value">' + (doc.roundTariff ? 'Ya' : 'Tidak') + '</span></div>';
@@ -9754,7 +9751,6 @@ function app() {
         html += '<div class="dr-meta-grid">';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Tanggal</span><span class="dr-meta-value">' + escape(this.dailyReportDateLabel(doc.date)) + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Produk</span><span class="dr-meta-value">' + escape(this.productName(doc.productId)) + '</span></div>';
-        html += '<div class="dr-meta-row"><span class="dr-meta-label">Versi</span><span class="dr-meta-value">v' + escape(doc.version || 1) + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Status</span><span class="dr-meta-value">' + escape(this.hppStatusLabel(doc.status)) + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Periode Biaya</span><span class="dr-meta-value">' + escape(monthLongLabel(doc.costPeriod)) + '</span></div>';
         html += '<div class="dr-meta-row"><span class="dr-meta-label">Dibuat oleh</span><span class="dr-meta-value">' + escape(doc.createdBy || '-') + '</span></div>';
