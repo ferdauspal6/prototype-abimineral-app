@@ -3544,6 +3544,8 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="badge" :class="hppStatusBadge(selectedHpp.status)" x-text="hppStatusLabel(selectedHpp.status)"></span>
+            <button class="btn btn-outline btn-sm" @click="copyHppText(selectedHpp, 'harian')"><svg class="icon icon-sm"><use href="#i-copy"></use></svg> Salin Teks</button>
+            <button class="btn btn-primary btn-sm" @click="openHppPrint('harian')"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Print</button>
             <button x-show="selectedHpp.status === 'draft'" class="btn btn-outline btn-sm" @click="editHpp(selectedHpp)">Edit Draft</button>
             <button x-show="selectedHpp.status === 'final'" class="btn btn-outline btn-sm" @click="openHppRevision(selectedHpp)">Revisi</button>
           </div>
@@ -3800,6 +3802,8 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="badge" :class="hppBulananStatusBadge(selectedHppBulanan.status)" x-text="hppBulananStatusLabel(selectedHppBulanan.status)"></span>
+            <button class="btn btn-outline btn-sm" @click="copyHppText(selectedHppBulanan, 'bulanan')"><svg class="icon icon-sm"><use href="#i-copy"></use></svg> Salin Teks</button>
+            <button class="btn btn-primary btn-sm" @click="openHppPrint('bulanan')"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Print</button>
             <button x-show="selectedHppBulanan.status === 'draft'" class="btn btn-outline btn-sm" @click="editHppBulanan(selectedHppBulanan)">Edit Draft</button>
             <button x-show="selectedHppBulanan.status === 'final'" class="btn btn-outline btn-sm" @click="openHppBulananRevision(selectedHppBulanan)">Revisi</button>
             <button x-show="selectedHppBulanan.status === 'final'" class="btn btn-primary btn-sm" @click="askHppBulananApply(selectedHppBulanan)">Terapkan ke Harga Modal</button>
@@ -3874,6 +3878,33 @@
           </tbody></table></div>
           <div class="px-4 py-3 text-[11px] text-slate-500">Sample tetap dihitung sebagai bonus. Nilai promo dan sample sama-sama masuk nilai Bonusan.</div>
         </div>
+      </section>
+
+      <!-- HPP PRINT PREVIEW -->
+      <section x-show="page === 'hpp-print'">
+        <template x-if="hppPrintDoc && hppPrintDoc.id">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 no-print">
+              <div class="flex items-center gap-2">
+                <button class="icon-btn" @click="closeHppPrint()"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+                <div>
+                  <div class="section-title" x-text="hppPrintType === 'bulanan' ? 'Print HPP Bulanan' : 'Print HPP Harian'"></div>
+                  <div class="text-[11px] text-slate-400" x-text="hppPrintType === 'bulanan' ? (monthLongLabel(hppPrintDoc.period) + ' • ' + (hppPrintDoc.code || '')) : (dateShort(hppPrintDoc.date) + ' • ' + productName(hppPrintDoc.productId))"></div>
+                </div>
+                <span class="badge" :class="hppPrintType === 'bulanan' ? hppBulananStatusBadge(hppPrintDoc.status) : hppStatusBadge(hppPrintDoc.status)" x-text="hppPrintType === 'bulanan' ? hppBulananStatusLabel(hppPrintDoc.status) : hppStatusLabel(hppPrintDoc.status)"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button class="btn btn-outline btn-sm" @click="copyHppText(hppPrintDoc, hppPrintType)"><svg class="icon icon-sm"><use href="#i-copy"></use></svg> Salin Teks</button>
+                <button class="btn btn-primary btn-sm" @click="printDailyReport()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Print</button>
+              </div>
+            </div>
+            <div class="daily-report-canvas">
+              <div class="print-area daily-report-sheet">
+                <div x-html="hppPrintHtmlFor(hppPrintDoc, hppPrintType)"></div>
+              </div>
+            </div>
+          </div>
+        </template>
       </section>
 
       <!-- HPP BULANAN BONUS QTY MODAL -->
@@ -4648,7 +4679,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <button x-show="reportTab !== 'fund'" class="btn btn-outline" @click="downloadReportCSV()"><svg class="icon icon-sm"><use href="#i-download"></use></svg> Export CSV</button>
               <button x-show="reportTab !== 'fund'" class="btn btn-primary" @click="printReport()"><svg class="icon icon-sm"><use href="#i-printer"></use></svg> Cetak</button>
-              <button x-show="reportTab === 'fund' && canLockDailyFund" class="btn btn-primary" @click="startDailyFundCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Dana Harian</button>
+              <button x-show="reportTab === 'fund' && canLockDailyFund" class="btn btn-primary" @click="startDailyFundCreate()"><svg class="icon icon-sm"><use href="#i-plus"></use></svg> Buat Laporan</button>
             </div>
           </div>
           <div x-show="reportTab !== 'fund'" class="mt-3 flex flex-wrap items-end gap-3">
@@ -4689,7 +4720,7 @@
                     <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'daily-funds', row)" title="Aksi"><svg class="icon icon-sm"><use href="#i-more"></use></svg></button></td>
                   </tr>
                 </template>
-                <tr x-show="dailyFundRows.length === 0"><td colspan="7"><div class="empty"><svg class="icon icon-lg text-slate-300"><use href="#i-folder-search"></use></svg><div class="font-semibold mt-2">Belum ada laporan dana</div><div class="text-xs text-slate-400">Klik Buat Dana Harian untuk memulai.</div></div></td></tr>
+                <tr x-show="dailyFundRows.length === 0"><td colspan="7"><div class="empty"><svg class="icon icon-lg text-slate-300"><use href="#i-folder-search"></use></svg><div class="font-semibold mt-2">Belum ada laporan dana</div><div class="text-xs text-slate-400">Klik Buat Laporan untuk memulai.</div></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -4871,6 +4902,17 @@
                 <tr class="bg-slate-100 font-bold"><td>Total</td><td class="num" x-text="rp(dailyFundForm.totals.collectionCash)"></td><td class="num" x-text="rp(dailyFundForm.totals.collectionTransfer)"></td><td class="num" x-text="rp(dailyFundForm.totals.collectionTotal)"></td></tr>
               </tbody></table></div>
             </div>
+            <div class="card p-4 mb-4">
+              <div class="section-title mb-3">Rincian Transfer</div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Sales</th><th>Customer</th><th>Order</th><th>Rekening Tujuan</th><th class="num">Nominal</th></tr></thead><tbody>
+                <template x-for="row in dailyFundForm.sales" :key="row.name">
+                  <template x-for="item in (row.transfers || [])" :key="row.name + '-' + item.customerId + '-' + (item.bankAccountId || '')">
+                    <tr><td class="font-semibold" x-text="row.name"></td><td x-text="item.customer"></td><td x-text="(item.orders || []).join(', ') || '-'"></td><td x-text="dailyFundTransferAccountLabel(item)"></td><td class="num" x-text="rp(item.amount)"></td></tr>
+                  </template>
+                </template>
+                <tr x-show="!dailyFundForm.sales.some(row => (row.transfers || []).length)"><td colspan="5"><div class="empty py-6"><div class="text-xs text-slate-400">Belum ada penjualan transfer.</div></div></td></tr>
+              </tbody></table></div>
+            </div>
             <div class="card p-4">
               <div class="section-title mb-3">Kas</div>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -4879,7 +4921,7 @@
                 <div><label class="label">Jumlah Dana di Admin</label><div class="input bg-slate-50 text-right font-semibold" x-text="rp(dailyFundForm.remainingAdmin)"></div></div>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 text-xs">
-                <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400">Dana Kas Sebelumnya</div><div class="font-semibold mt-1" x-text="rp(dailyFundForm.previousCash)"></div></div>
+                <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400" x-text="'Dana Kas Sebelumnya (' + dailyFundDateSlash(dailyFundForm.previousDate) + ')'"></div><div class="font-semibold mt-1" x-text="rp(dailyFundForm.previousCash)"></div></div>
                 <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400">Dana Kas Keseluruhan</div><div class="font-semibold mt-1" x-text="rp(dailyFundForm.closingCash)"></div></div>
                 <div class="rounded-lg border border-slate-200 p-3"><div class="text-slate-400">Saldo Kas Kecil setelah alokasi</div><div class="font-semibold mt-1" x-text="rp(dailyFundForm.pettyAfter)"></div></div>
               </div>

@@ -68,6 +68,7 @@ const PAGE_PERMISSION = {
   'payroll': 'Payroll',
   'hpp-bulanan-create': 'Laporan Keuangan',
   'hpp-bulanan-detail': 'Laporan Keuangan',
+  'hpp-print': 'Laporan Keuangan',
   journals: 'Jurnal Umum',
   'journal-create': 'Jurnal Umum',
   ledger: 'Laporan Keuangan',
@@ -1818,7 +1819,7 @@ function app() {
           { page: 'finance-expense', label: 'Pengeluaran Lainnya', icon: 'i-banknote-down', match: ['finance-expense'] },
           { page: 'coa', label: 'Chart of Accounts', icon: 'i-clipboard', match: ['coa'] },
           { page: 'opening-balance', label: 'Saldo Awal', icon: 'i-coins', match: ['opening-balance'] },
-          { page: 'hpp', label: 'HPP', icon: 'i-calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail'] },
+          { page: 'hpp', label: 'HPP', icon: 'i-calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail','hpp-print'] },
           { page: 'journals', label: 'Jurnal Umum', icon: 'i-file', match: ['journals','journal-create'] },
           { page: 'ledger', label: 'Buku Besar', icon: 'i-chart', match: ['ledger'] },
           { page: 'reports', label: 'Laporan', icon: 'i-receipt', match: ['reports'] },
@@ -1905,6 +1906,7 @@ function app() {
         'hpp-detail': { title: 'Detail HPP', crumb: 'Keuangan / HPP / Detail' },
         'hpp-bulanan-create': { title: 'Buat HPP Bulanan', crumb: 'Keuangan / HPP / Bulanan / Buat' },
         'hpp-bulanan-detail': { title: 'Detail HPP Bulanan', crumb: 'Keuangan / HPP / Bulanan / Detail' },
+        'hpp-print': { title: 'Print HPP', crumb: 'Keuangan / HPP / Print' },
         journals: { title: 'Jurnal Umum', crumb: 'Keuangan / Jurnal Umum' },
         'journal-create': { title: 'Buat Jurnal', crumb: 'Keuangan / Jurnal Umum / Buat' },
         ledger: { title: 'Buku Besar', crumb: 'Keuangan / Buku Besar' },
@@ -1966,6 +1968,7 @@ function app() {
       if (page === 'daily-report-preview') return !!(this.dailyReportPreviewDoc && this.dailyReportPreviewDoc.date);
       if (page === 'daily-fund-detail') return (this.dailyFunds || []).length > 0;
       if (page === 'daily-fund-preview') return !!this.dailyFundPreviewTarget;
+      if (page === 'hpp-print') return !!(this.hppPrintDoc && this.hppPrintDoc.id);
       return true;
     },
     applyStockPageView(page) {
@@ -7689,6 +7692,7 @@ function app() {
     hppFinalizeOpen: false,
     hppEditId: null,
     hppDetailId: null,
+    hppPrintType: 'harian',
     hppRevisionOpen: false,
     hppRevisionId: null,
     hppRevisionReason: '',
@@ -9614,6 +9618,170 @@ function app() {
     },
     get selectedHppBulanan() {
       return (this.hppBulanan || []).find(row => row.id === this.hppBulananDetailId) || {};
+    },
+    openHppPrint(type = 'harian') {
+      this.hppPrintType = type === 'bulanan' ? 'bulanan' : 'harian';
+      this.go('hpp-print');
+    },
+    closeHppPrint() {
+      if (this.hppPrintType === 'bulanan') { this.hppTab = 'bulanan'; this.go('hpp-bulanan-detail'); }
+      else { this.hppTab = 'harian'; this.go('hpp-detail'); }
+    },
+    get hppPrintDoc() {
+      return this.hppPrintType === 'bulanan' ? this.selectedHppBulanan : this.selectedHpp;
+    },
+    hppProductionDocsFor(doc) {
+      return (doc.productionIds || []).map(id => (this.productions || []).find(row => row.id === id)).filter(Boolean);
+    },
+    copyHppText(doc, type = 'harian') {
+      const text = this.hppPrintTextFor(doc, type);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => this.notify('Teks HPP disalin')).catch(() => this.notify('Gagal menyalin teks', 'error'));
+      } else {
+        this.notify('Clipboard tidak tersedia', 'error');
+      }
+    },
+    hppPrintTextFor(doc, type = 'harian') {
+      if (!doc || !doc.id) return '';
+      if (type === 'bulanan') {
+        const lines = [
+          'HPP BULANAN',
+          'CV TOU MASAGENA MINERAL',
+          'Jl. Dharma Praja, Kersik Putih',
+          'Kode: ' + (doc.code || '-'),
+          'Periode: ' + monthLongLabel(doc.period),
+          'Versi: v' + (doc.version || 1),
+          'Status: ' + this.hppBulananStatusLabel(doc.status),
+          'Bonus: ' + (doc.includeBonus ? 'Masuk perhitungan' : 'Tidak masuk'),
+          'Pembulatan tarif: ' + (doc.roundTariff ? 'Ya' : 'Tidak'),
+          '',
+          'RINGKASAN',
+          'Pool: ' + this.rp(doc.poolTotal),
+          'Total Krt: ' + this.fmt(doc.totalDus),
+          'Tarif / Krt: ' + this.rp2(doc.tariffPerDus),
+          'Penyesuaian / Krt: ' + this.rp2(doc.adjustmentPerDus),
+          'COGS Bulan: ' + this.rp(doc.cogsTotal),
+          '',
+          'PENGELUARAN PRODUKSI'
+        ];
+        [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].forEach(([key,label]) => lines.push(label + ': ' + this.rp((doc.pool || {})[key])));
+        lines.push('Total Pool: ' + this.rp(doc.poolTotal));
+        lines.push('');
+        lines.push('HPP PER PRODUK');
+        (doc.products || []).forEach(row => {
+          lines.push(this.productName(row.productId));
+          lines.push('  Krt: ' + this.fmt(row.qtyDus) + ' | Bahan/Krt: ' + this.rp2(row.bahanPerDus) + ' | HPP/Krt: ' + this.rp2(row.hppPerDus) + ' | HPP/Pcs: ' + this.rp2(row.hppPerPcs) + ' | Biaya: ' + this.rp(row.totalCost));
+        });
+        lines.push('Total COGS: ' + this.rp(doc.cogsTotal));
+        const bonusRows = (doc.bonusanRows || []).filter(row => Number(row.qtyPromo) > 0 || Number(row.qtySample) > 0);
+        if (bonusRows.length) {
+          lines.push('');
+          lines.push('RINCIAN BONUS & FREE SAMPLE');
+          bonusRows.forEach(row => lines.push(this.productName(row.productId) + ': Promo ' + this.fmt(row.qtyPromo) + ' Krt (' + this.rp((Number(row.qtyPromo) || 0) * (Number(row.valuePerDus) || 0)) + '), Sample ' + this.fmt(row.qtySample) + ' Krt (' + this.rp((Number(row.qtySample) || 0) * (Number(row.valuePerDus) || 0)) + ')'));
+        }
+        return lines.join('\n');
+      }
+      const lines = [
+        'HPP HARIAN',
+        'CV TOU MASAGENA MINERAL',
+        'Jl. Dharma Praja, Kersik Putih',
+        'Kode: ' + (doc.code || '-'),
+        'Tanggal: ' + this.dailyReportDateLabel(doc.date),
+        'Produk: ' + this.productName(doc.productId),
+        'Versi: v' + (doc.version || 1),
+        'Status: ' + this.hppStatusLabel(doc.status),
+        'Periode biaya: ' + monthLongLabel(doc.costPeriod),
+        '',
+        'RINGKASAN HPP',
+        'Hasil produksi: ' + this.fmt(doc.outputQty) + ' Krt',
+        'Bahan / Krt: ' + this.rp2(doc.materialPerDus),
+        'Biaya produksi / Krt: ' + this.rp2(doc.productionCostPerDus),
+        'Penyesuaian: ' + this.rp2(doc.adjustmentPerUnit),
+        'HPP / Krt: ' + this.rp2(doc.hppPerDus),
+        'Total HPP: ' + this.rp(doc.totalHpp),
+        '',
+        'BAHAN BAKU'
+      ];
+      (doc.materials || []).forEach(row => lines.push(this.materialName(row.materialId) + ': ' + this.fmt2(row.qtyPerDus) + ' / Krt x ' + this.rp2(row.price) + ' = ' + this.rp2(row.qtyPerDus * row.price)));
+      lines.push('');
+      lines.push('BIAYA PRODUKSI');
+      (doc.costs || []).forEach(row => lines.push(this.hppComponentLabel(row.component) + ': ' + this.rp2(row.perDus) + ' / Krt • ' + this.hppCostSourceLabel(row) + (row.note ? ' • ' + row.note : '')));
+      const docs = this.hppProductionDocsFor(doc);
+      if (docs.length) {
+        lines.push('');
+        lines.push('DOKUMEN PRODUKSI');
+        docs.forEach(row => lines.push(row.code + ' • ' + this.dateShort(row.date) + ' • ' + this.fmt(row.qty) + ' Krt'));
+      }
+      return lines.join('\n');
+    },
+    hppPrintHtmlFor(doc, type = 'harian') {
+      if (!doc || !doc.id) return '';
+      const escape = value => this.dailyReportEscape(value);
+      const table = (title, head, rows) => '<div class="dr-table-block"><div class="dr-table-title">' + escape(title) + '</div><table class="dr-table"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      let html = '<div class="dr-sheet">';
+      html += '<div class="dr-head"><div><div class="dr-company">CV TOU MASAGENA MINERAL</div><div class="dr-address">Jl. Dharma Praja, Kersik Putih</div></div><div class="dr-head-right"><div class="dr-title">' + (type === 'bulanan' ? 'HPP BULANAN' : 'HPP HARIAN') + '</div><div class="dr-code">' + escape(doc.code || '-') + '</div></div></div>';
+      if (type === 'bulanan') {
+        html += '<div class="dr-meta-grid">';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Periode</span><span class="dr-meta-value">' + escape(monthLongLabel(doc.period)) + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Versi</span><span class="dr-meta-value">v' + escape(doc.version || 1) + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Status</span><span class="dr-meta-value">' + escape(this.hppBulananStatusLabel(doc.status)) + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Bonus</span><span class="dr-meta-value">' + (doc.includeBonus ? 'Masuk perhitungan' : 'Tidak masuk') + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Pembulatan</span><span class="dr-meta-value">' + (doc.roundTariff ? 'Ya' : 'Tidak') + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Dibuat oleh</span><span class="dr-meta-value">' + escape(doc.createdBy || '-') + '</span></div>';
+        html += '</div>';
+        html += table('Ringkasan',
+          '<th>Keterangan</th><th class="num">Nilai</th>',
+          '<tr><td>Pool Biaya</td><td class="num">' + escape(this.rp(doc.poolTotal)) + '</td></tr>' +
+          '<tr><td>Total Krt</td><td class="num">' + escape(this.fmt(doc.totalDus)) + '</td></tr>' +
+          '<tr><td>Tarif / Krt</td><td class="num">' + escape(this.rp2(doc.tariffPerDus)) + '</td></tr>' +
+          '<tr><td>Penyesuaian / Krt</td><td class="num">' + escape(this.rp2(doc.adjustmentPerDus)) + '</td></tr>' +
+          '<tr class="dr-total-row"><td class="dr-strong">COGS Bulan</td><td class="num dr-strong">' + escape(this.rp(doc.cogsTotal)) + '</td></tr>');
+        html += table('Pengeluaran Produksi',
+          '<th>Komponen</th><th class="num">Nilai</th>',
+          [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].map(([key,label]) => '<tr><td>' + label + '</td><td class="num">' + escape(this.rp((doc.pool || {})[key])) + '</td></tr>').join('') +
+          '<tr class="dr-total-row"><td class="dr-strong">Total Pool</td><td class="num dr-strong">' + escape(this.rp(doc.poolTotal)) + '</td></tr>');
+        html += table('HPP per Produk',
+          '<th>Produk</th><th class="num">Krt</th><th class="num">Bahan / Krt</th><th class="num">HPP / Krt</th><th class="num">HPP / Pcs</th><th class="num">Biaya Produksi</th>',
+          (doc.products || []).map(row => '<tr><td class="dr-product">' + escape(this.productName(row.productId)) + '</td><td class="num">' + escape(this.fmt(row.qtyDus)) + '</td><td class="num">' + escape(this.rp2(row.bahanPerDus)) + '</td><td class="num">' + escape(this.rp2(row.hppPerDus)) + '</td><td class="num">' + escape(this.rp2(row.hppPerPcs)) + '</td><td class="num">' + escape(this.rp(row.totalCost)) + '</td></tr>').join('') +
+          '<tr class="dr-total-row"><td colspan="5" class="dr-strong" style="text-align:right">Total COGS</td><td class="num dr-strong">' + escape(this.rp(doc.cogsTotal)) + '</td></tr>');
+        const bonusRows = (doc.bonusanRows || []).filter(row => Number(row.qtyPromo) > 0 || Number(row.qtySample) > 0);
+        if (bonusRows.length) {
+          html += table('Rincian Bonus & Free Sample',
+            '<th>Produk</th><th class="num">Bonus Promo</th><th class="num">Nilai Promo</th><th class="num">Free Sample</th><th class="num">Nilai Sample</th><th class="num">Total</th>',
+            bonusRows.map(row => '<tr><td class="dr-product">' + escape(this.productName(row.productId)) + '</td><td class="num">' + escape(this.fmt(row.qtyPromo)) + '</td><td class="num">' + escape(this.rp((Number(row.qtyPromo) || 0) * (Number(row.valuePerDus) || 0))) + '</td><td class="num">' + escape(this.fmt(row.qtySample)) + '</td><td class="num">' + escape(this.rp((Number(row.qtySample) || 0) * (Number(row.valuePerDus) || 0))) + '</td><td class="num">' + escape(this.rp((Number(row.qtyDus) || 0) * (Number(row.valuePerDus) || 0))) + '</td></tr>').join(''));
+        }
+      } else {
+        html += '<div class="dr-meta-grid">';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Tanggal</span><span class="dr-meta-value">' + escape(this.dailyReportDateLabel(doc.date)) + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Produk</span><span class="dr-meta-value">' + escape(this.productName(doc.productId)) + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Versi</span><span class="dr-meta-value">v' + escape(doc.version || 1) + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Status</span><span class="dr-meta-value">' + escape(this.hppStatusLabel(doc.status)) + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Periode Biaya</span><span class="dr-meta-value">' + escape(monthLongLabel(doc.costPeriod)) + '</span></div>';
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Dibuat oleh</span><span class="dr-meta-value">' + escape(doc.createdBy || '-') + '</span></div>';
+        html += '</div>';
+        html += table('Ringkasan HPP',
+          '<th>Keterangan</th><th class="num">Nilai</th>',
+          '<tr><td>Hasil Produksi</td><td class="num">' + escape(this.fmt(doc.outputQty)) + ' Krt</td></tr>' +
+          '<tr><td>Bahan / Krt</td><td class="num">' + escape(this.rp2(doc.materialPerDus)) + '</td></tr>' +
+          '<tr><td>Biaya Produksi / Krt</td><td class="num">' + escape(this.rp2(doc.productionCostPerDus)) + '</td></tr>' +
+          '<tr><td>Penyesuaian</td><td class="num">' + escape(this.rp2(doc.adjustmentPerUnit)) + '</td></tr>' +
+          '<tr><td class="dr-strong">HPP / Krt</td><td class="num dr-strong">' + escape(this.rp2(doc.hppPerDus)) + '</td></tr>' +
+          '<tr class="dr-total-row"><td class="dr-strong">Total HPP</td><td class="num dr-strong">' + escape(this.rp(doc.totalHpp)) + '</td></tr>');
+        html += table('Bahan Baku',
+          '<th>Bahan</th><th class="num">Qty / Krt</th><th class="num">Harga</th><th class="num">Subtotal</th>',
+          (doc.materials || []).map(row => '<tr><td class="dr-product">' + escape(this.materialName(row.materialId)) + '</td><td class="num">' + escape(this.fmt2(row.qtyPerDus)) + '</td><td class="num">' + escape(this.rp2(row.price)) + '</td><td class="num">' + escape(this.rp2((Number(row.qtyPerDus) || 0) * (Number(row.price) || 0))) + '</td></tr>').join(''));
+        html += table('Biaya Produksi',
+          '<th>Komponen</th><th>Sumber</th><th class="num">Per Krt</th><th>Catatan</th>',
+          (doc.costs || []).map(row => '<tr><td class="dr-product">' + escape(this.hppComponentLabel(row.component)) + '</td><td>' + escape(this.hppCostSourceLabel(row)) + '</td><td class="num">' + escape(this.rp2(row.perDus)) + '</td><td>' + escape(row.note || '-') + '</td></tr>').join(''));
+        const docs = this.hppProductionDocsFor(doc);
+        if (docs.length) {
+          html += table('Dokumen Produksi',
+            '<th>Kode</th><th>Tanggal</th><th class="num">Hasil (Krt)</th>',
+            docs.map(row => '<tr><td class="dr-product">' + escape(row.code) + '</td><td>' + escape(this.dateShort(row.date)) + '</td><td class="num">' + escape(this.fmt(row.qty)) + '</td></tr>').join(''));
+        }
+      }
+      html += '</div>';
+      return html;
     },
     hppBulananVersionRows(row) {
       if (!row) return [];
@@ -11940,6 +12108,7 @@ function app() {
         allocation:Number(row.allocation) || 0,
         remainingAdmin:Number(row.remainingAdmin) || 0,
         previousCash:Number(row.previousCash) || 0,
+        previousDate:row.previousDate || (row.date ? shiftISO(row.date, -1) : ''),
         closingCash:Number(row.closingCash) || 0,
         pettyBefore:Number(row.pettyBefore) || 0,
         pettyAfter:Number(row.pettyAfter) || 0,
@@ -11951,6 +12120,7 @@ function app() {
       const iso = date || todayISO();
       return docCode('DNH', iso, nextDocSeq(this.dailyFunds || [], 'DNH', iso));
     },
+    dailyFundDateSlash(date) { return date ? String(date).replace(/-/g, '/') : '-'; },
     dailyFundDateTaken(date, excludeId = '') {
       return (this.dailyFunds || []).some(row => row.date === date && row.id !== excludeId);
     },
@@ -11974,6 +12144,28 @@ function app() {
       if (!order || !order.id) return 'Kantor';
       const person = this.orderSalesPerson(order);
       return person === 'Sales Kantor' ? 'Kantor' : (person || 'Kantor');
+    },
+    dailyFundTransferAccount(order) {
+      let accountId = order && order.transferAccountId ? order.transferAccountId : '';
+      if (!accountId && order && order.id) {
+        const payment = (this.payments || [])
+          .filter(row => row.orderId === order.id && Number(row.transfer) > 0 && row.bankAccountId)
+          .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];
+        accountId = payment ? payment.bankAccountId : '';
+      }
+      const account = this.accountById(accountId);
+      return {
+        bankAccountId:account.id || '',
+        bankName:account.bankName || account.name || '',
+        accountName:account.name || account.bankName || '',
+        accountNumber:account.accountNumber || ''
+      };
+    },
+    dailyFundTransferAccountLabel(item) {
+      const bank = item && (item.bankName || item.accountName) ? (item.bankName || item.accountName) : '';
+      const number = item && item.accountNumber ? item.accountNumber : '';
+      if (!bank) return '-';
+      return number ? bank + ' — ' + number : bank;
     },
     dailyFundSalesNames() {
       const names = [];
@@ -12003,12 +12195,13 @@ function app() {
       });
       return debit - credit;
     },
-    dailyFundPreviousCash(date, excludeId = '') {
+    dailyFundPreviousInfo(date, excludeId = '') {
       const prior = (this.dailyFunds || [])
         .filter(row => row.status === 'posted' && String(row.date || '') < String(date) && row.id !== excludeId)
         .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-      if (prior) return Number(prior.closingCash) || 0;
-      return this.dailyFundAccountBalance('1-1100', shiftISO(date || todayISO(), -1));
+      if (prior) return { cash:Number(prior.closingCash) || 0, date:prior.date };
+      const previousDate = shiftISO(date || todayISO(), -1);
+      return { cash:this.dailyFundAccountBalance('1-1100', previousDate), date:previousDate };
     },
     dailyFundSalesRows(date) {
       const target = String(date || todayISO());
@@ -12030,9 +12223,10 @@ function app() {
         else if (method === 'Transfer') {
           row.transfer += amount;
           const customer = this.customerName(order.customerId);
-          let detail = row.transfers.find(item => item.customerId === order.customerId);
+          const account = this.dailyFundTransferAccount(order);
+          let detail = row.transfers.find(item => item.customerId === order.customerId && item.bankAccountId === account.bankAccountId);
           if (!detail) {
-            detail = { customerId:order.customerId, customer, orders:[], amount:0 };
+            detail = { customerId:order.customerId, customer, orders:[], amount:0, ...account };
             row.transfers.push(detail);
           }
           detail.amount += amount;
@@ -12088,7 +12282,9 @@ function app() {
       }), { cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 });
       const totalCashAdmin = totals.cash + totals.collectionCash;
       const alloc = Math.max(0, Number(allocation) || 0);
-      const previousCash = this.dailyFundPreviousCash(date, excludeId);
+      const previous = this.dailyFundPreviousInfo(date, excludeId);
+      const previousCash = previous.cash;
+      const previousDate = previous.date;
       const pettyBefore = this.dailyFundAccountBalance('1-1110', shiftISO(date || todayISO(), -1));
       return {
         sales,
@@ -12097,6 +12293,7 @@ function app() {
         allocation:alloc,
         remainingAdmin:totalCashAdmin - alloc,
         previousCash,
+        previousDate,
         closingCash:previousCash + totalCashAdmin - alloc,
         pettyBefore,
         pettyAfter:pettyBefore + alloc
@@ -12106,7 +12303,7 @@ function app() {
       if (!this.canLockDailyFund) { this.notify('Role Anda tidak berhak membuat laporan dana', 'error'); return; }
       const candidate = this.dailyFundDate || todayISO();
       const date = this.dailyFundDateTaken(candidate) ? '' : candidate;
-      const computed = date ? this.dailyFundCompute(date, 0) : { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, allocation:0, remainingAdmin:0, previousCash:0, closingCash:0, pettyBefore:0, pettyAfter:0 };
+      const computed = date ? this.dailyFundCompute(date, 0) : { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, allocation:0, remainingAdmin:0, previousCash:0, previousDate:'', closingCash:0, pettyBefore:0, pettyAfter:0 };
       this.dailyFundEditId = null;
       this.dailyFundForm = { id:'', code:'', date, note:'', status:'draft', allocation:0, ...computed };
       this.go('daily-fund-create');
@@ -12133,7 +12330,7 @@ function app() {
       const form = this.dailyFundForm;
       if (!form) return;
       if (!form.date) {
-        Object.assign(form, { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, remainingAdmin:0, previousCash:0, closingCash:0, pettyBefore:0, pettyAfter:0 });
+        Object.assign(form, { sales:[], totals:{ cash:0, credit:0, transfer:0, collectionCash:0, collectionTransfer:0, collectionTotal:0 }, totalCashAdmin:0, remainingAdmin:0, previousCash:0, previousDate:'', closingCash:0, pettyBefore:0, pettyAfter:0 });
         return;
       }
       if (this.dailyFundDateTaken(form.date, this.dailyFundEditId)) {
@@ -12189,6 +12386,7 @@ function app() {
       row.allocation = Number(form.allocation) || 0;
       row.remainingAdmin = computed.remainingAdmin;
       row.previousCash = computed.previousCash;
+      row.previousDate = computed.previousDate;
       row.closingCash = computed.closingCash;
       row.pettyBefore = computed.pettyBefore;
       row.pettyAfter = computed.pettyAfter;
@@ -12302,13 +12500,20 @@ function app() {
       lines.push('Setoran tagihan kredit');
       sales.forEach(row => lines.push(row.name + ' = ' + this.rp(row.collectionTotal)));
       lines.push('');
+      const transferDetails = [];
+      sales.forEach(row => (row.transfers || []).forEach(item => transferDetails.push({ sales:row.name, ...item })));
+      if (transferDetails.length) {
+        lines.push('Rincian transfer');
+        transferDetails.forEach(item => lines.push(item.sales + ' • ' + item.customer + ' • ' + this.dailyFundTransferAccountLabel(item) + ' = ' + this.rp(item.amount)));
+        lines.push('');
+      }
       lines.push('Total dana cash di Admin');
       lines.push(this.rp(doc.totalCashAdmin));
       lines.push('');
       lines.push('Jumlah dana di admin');
       lines.push(this.rp(doc.remainingAdmin) + ' (KAS ' + this.rp(doc.allocation) + ')');
       lines.push('');
-      lines.push('Dana kas sebelumnya');
+      lines.push('Dana kas sebelumnya (' + String(doc.previousDate || shiftISO(doc.date || todayISO(), -1)).replace(/-/g, '/') + ')');
       lines.push(this.rp(doc.previousCash));
       lines.push('');
       lines.push('Dana kas keseluruhan');
@@ -12342,15 +12547,15 @@ function app() {
       sales.forEach(row => (row.transfers || []).forEach(item => transfers.push({ sales:row.name, ...item })));
       if (transfers.length) {
         html += table('Rincian Transfer',
-          '<th>Sales</th><th>Customer</th><th>Order</th><th class="num">Nominal</th>',
-          transfers.map(item => '<tr><td>' + escape(item.sales) + '</td><td class="dr-product">' + escape(item.customer) + '</td><td>' + escape((item.orders || []).join(', ') || '-') + '</td><td class="num">' + money(item.amount) + '</td></tr>').join(''));
+          '<th>Sales</th><th>Customer</th><th>Order</th><th>Rekening Tujuan</th><th class="num">Nominal</th>',
+          transfers.map(item => '<tr><td>' + escape(item.sales) + '</td><td class="dr-product">' + escape(item.customer) + '</td><td>' + escape((item.orders || []).join(', ') || '-') + '</td><td>' + escape(this.dailyFundTransferAccountLabel(item)) + '</td><td class="num">' + money(item.amount) + '</td></tr>').join(''));
       }
       html += table('Ringkasan Kas',
         '<th>Keterangan</th><th class="num">Nominal</th>',
         '<tr><td>Total dana cash di Admin</td><td class="num dr-strong">' + money(doc.totalCashAdmin) + '</td></tr>' +
         '<tr><td>Disisihkan ke Kas Kecil</td><td class="num">' + money(doc.allocation) + '</td></tr>' +
         '<tr><td class="dr-strong">Jumlah dana di Admin</td><td class="num dr-strong">' + money(doc.remainingAdmin) + '</td></tr>' +
-        '<tr><td>Dana kas sebelumnya</td><td class="num">' + money(doc.previousCash) + '</td></tr>' +
+        '<tr><td>Dana kas sebelumnya (' + escape(String(doc.previousDate || shiftISO(doc.date || todayISO(), -1)).replace(/-/g, '/')) + ')</td><td class="num">' + money(doc.previousCash) + '</td></tr>' +
         '<tr class="dr-total-row"><td class="dr-strong">Dana Kas Keseluruhan</td><td class="num dr-strong">' + money(doc.closingCash) + '</td></tr>' +
         '<tr><td>Saldo Kas Kecil setelah alokasi</td><td class="num">' + money(doc.pettyAfter) + '</td></tr>');
       html += '</div>';
@@ -16999,6 +17204,7 @@ function app() {
       const todayCashOrder = makeOrder('c1', [['p1', 6]], 'success', 'paid', now, { orderBy:'Fahri', paymentMethod:'Tunai' });
       const todayTransferOrder = makeOrder('cNayla', [['p2', 3]], 'success', 'paid', now, { orderBy:'Amri', paymentMethod:'Transfer' });
       const todayCreditOrder = makeOrder('c3', [['p3', 2]], 'success', 'unpaid', now, { orderBy:'Fahri', paymentMethod:'Kredit' });
+      this.orders.filter(order => order.paymentMethod === 'Transfer' && !order.transferAccountId).forEach(order => { order.transferAccountId = this.defaultBankAccountId; });
       const todayCollectionJournalId = post(now, 'Penagihan piutang ' + recFundAmri.orderCode, 'collection-payment', recFundAmri.id, [
         { accountId:accId('1-1100'), debit:400000, credit:0, memo:'Kas penagihan' },
         { accountId:accId('1-1300'), debit:0, credit:400000, memo:'Pelunasan piutang' }
