@@ -71,9 +71,7 @@
         <option value="accounting">Akuntansi</option>
       </select>
       <button class="flow-btn" id="flowCoaToggle" aria-pressed="false"></button>
-      <a href="../" class="flow-btn">Semua Flow</a>
-      <a href="../penjualan/" class="flow-btn">Penjualan</a>
-      <a href="../pembelian/" class="flow-btn">Pembelian</a>
+      <div id="flowNav"></div>
       <button class="flow-btn" id="flowReset" title="Kembalikan posisi kartu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-reset"></use></svg>
         <span class="hidden-mobile">Reset</span>
@@ -125,6 +123,8 @@
 <div class="flow-modal no-print" id="flowModal" role="dialog" aria-modal="true"></div>
 <div class="flow-print" id="flowPrint"></div>
 
+<script src="../../assets/flow-registry.js"></script>
+<script src="../../assets/flow-nav.js"></script>
 <script src="../../assets/flow-data.js"></script>
 <script src="../../assets/flow.js"></script>
 </body>
