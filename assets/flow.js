@@ -4,6 +4,17 @@
   const DATA = window.FLOW_DATA;
   if (!DATA) return;
 
+  const DEFAULT_VIEWS = [
+    { id:'all', label:'Semua Alur' },
+    { id:'order', label:'Order', lanes:['master','order','invoice'] },
+    { id:'delivery', label:'Pengiriman', lanes:['order','invoice','delivery'] },
+    { id:'ar', label:'Piutang', lanes:['delivery','ar'] },
+    { id:'return', label:'Return', lanes:['invoice','returns'] },
+    { id:'accounting', label:'Akuntansi', lanes:['accounting'] }
+  ];
+  DATA.views = Array.isArray(DATA.views) && DATA.views.length ? DATA.views : DEFAULT_VIEWS;
+  DATA.meta = DATA.meta || {};
+
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -38,14 +49,18 @@
   const nodeById = Object.fromEntries(DATA.nodes.map(node => [node.id, node]));
   const initialPositions = Object.fromEntries(DATA.nodes.map(node => [node.id, { x: node.x, y: node.y }]));
 
-  const laneColors = {
-    master: '#64748b',
-    order: '#2563eb',
-    invoice: '#4f46e5',
-    delivery: '#0891b2',
-    ar: '#d97706',
-    returns: '#e11d48',
-    accounting: '#7c3aed'
+  const toneColors = {
+    slate:'#64748b', blue:'#2563eb', indigo:'#4f46e5', cyan:'#0891b2',
+    amber:'#d97706', rose:'#e11d48', violet:'#7c3aed', green:'#059669'
+  };
+  const laneColors = Object.fromEntries((DATA.lanes || []).map(lane => [lane.id, toneColors[lane.tone] || '#64748b']));
+
+  const lucideIconMap = {
+    user:'user', box:'box', boxes:'boxes', percent:'percent', wallet:'wallet', calculator:'calculator',
+    calendar:'calendar', cart:'shopping-cart', file:'file', check:'check', receipt:'receipt', truck:'truck',
+    refresh:'refresh-cw', coins:'coins', banknote:'banknote', 'trending-up':'trending-up', alert:'triangle-alert', search:'search',
+    plus:'plus', minus:'minus', x:'x', eye:'eye', 'eye-off':'eye-off', fit:'scan', reset:'rotate-ccw',
+    print:'printer', 'chevron-right':'chevron-right', 'arrow-right':'arrow-right'
   };
 
   const edgeColors = {
@@ -56,7 +71,16 @@
   };
 
   function icon(name, cls = '') {
+    if (window.lucide) {
+      return `<i data-lucide="${lucideIconMap[name] || name}" class="flow-icon ${cls}" aria-hidden="true"></i>`;
+    }
     return `<svg class="flow-icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  }
+
+  function refreshFlowIcons() {
+    if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
+    if (!document.querySelector('i[data-lucide]')) return;
+    window.lucide.createIcons({ attrs:{ 'stroke-width':1.8, 'aria-hidden':'true' } });
   }
 
   function escapeHtml(value) {
@@ -67,15 +91,14 @@
       .replace(/"/g, '&quot;');
   }
 
+  function currentView() {
+    return DATA.views.find(view => view.id === state.view) || DATA.views[0] || { id:'all' };
+  }
+
   function nodeVisible(node) {
     if (node.lane === 'accounting') return state.coa;
-    if (state.view === 'all') return true;
-    if (state.view === 'order') return ['master', 'order', 'invoice'].includes(node.lane);
-    if (state.view === 'delivery') return ['order', 'invoice', 'delivery'].includes(node.lane);
-    if (state.view === 'ar') return ['delivery', 'ar'].includes(node.lane);
-    if (state.view === 'return') return ['invoice', 'returns'].includes(node.lane);
-    if (state.view === 'accounting') return state.coa;
-    return true;
+    if (Array.isArray(node.views) && node.views.length && !node.views.includes(state.view)) return false;
+    return laneVisible(node.lane);
   }
 
   function edgeVisible(edge) {
@@ -124,6 +147,7 @@
       el.addEventListener('pointerdown', onNodePointerDown);
     });
     applyVisibility();
+    refreshFlowIcons();
   }
 
   function markerDefs() {
@@ -218,13 +242,9 @@
 
   function laneVisible(laneId) {
     if (laneId === 'accounting') return state.coa;
-    if (state.view === 'all') return true;
-    if (state.view === 'order') return ['master', 'order', 'invoice'].includes(laneId);
-    if (state.view === 'delivery') return ['order', 'invoice', 'delivery'].includes(laneId);
-    if (state.view === 'ar') return ['delivery', 'ar'].includes(laneId);
-    if (state.view === 'return') return ['invoice', 'returns'].includes(laneId);
-    if (state.view === 'accounting') return laneId === 'accounting';
-    return true;
+    const view = currentView();
+    if (!view || view.id === 'all' || !Array.isArray(view.lanes) || !view.lanes.length) return true;
+    return view.lanes.includes(laneId);
   }
 
   function applyTransform() {
@@ -397,6 +417,7 @@
     $('#flowDrawerClose')?.addEventListener('click', closeDrawer);
     $$('[data-related]', drawer).forEach(btn => btn.addEventListener('click', () => focusNode(btn.dataset.related)));
     $('#flowSimulation')?.addEventListener('click', () => openSimulation(node.simulation));
+    refreshFlowIcons();
   }
 
   function closeDrawer() {
@@ -449,6 +470,7 @@
     modal.classList.add('open');
     $('#flowModalClose')?.addEventListener('click', closeModal);
     $('#flowModalDone')?.addEventListener('click', closeModal);
+    refreshFlowIcons();
   }
 
   function closeModal() {
@@ -466,6 +488,7 @@
     coaBtn.classList.toggle('active', state.coa);
     coaBtn.innerHTML = `${icon(state.coa ? 'eye' : 'eye-off')} <span>${state.coa ? 'Sembunyikan Jurnal' : 'Tampilkan Jurnal'}</span>`;
     applyVisibility();
+    refreshFlowIcons();
     if (state.coa) {
       const lane = DATA.lanes.find(item => item.id === 'accounting');
       const rect = viewport.getBoundingClientRect();
@@ -503,7 +526,7 @@
 
   function buildPrint() {
     const visibleNodes = DATA.nodes.filter(node => node.type !== 'account');
-    const lanes = DATA.lanes.filter(lane => lane.id !== 'accounting');
+    const lanes = DATA.lanes.filter(lane => lane.id !== 'accounting' && !lane.hidePrint);
     const laneSections = lanes.map(lane => {
       const cards = visibleNodes.filter(node => node.lane === lane.id).map(node => `
         <div class="print-card">
@@ -554,12 +577,21 @@
   }
 
   function init() {
+    document.title = (DATA.meta.title || 'Flow') + ' — ABI Mineral System';
+    const titleEl = $('.flow-title h1');
+    if (titleEl && DATA.meta.title) titleEl.textContent = DATA.meta.title;
+    const eyebrowEl = $('.flow-title .eyebrow');
+    if (eyebrowEl && DATA.meta.eyebrow) eyebrowEl.textContent = DATA.meta.eyebrow;
+    if (viewSelect && DATA.views.length) {
+      viewSelect.innerHTML = DATA.views.map(view => `<option value="${escapeHtml(view.id)}">${escapeHtml(view.label || view.id)}</option>`).join('');
+    }
     sizeShell();
     renderLanes();
     renderNodes();
     if (window.innerWidth < 700) {
-      state.view = 'order';
-      if (viewSelect) viewSelect.value = 'order';
+      const defaultView = DATA.meta.defaultView || (DATA.views[0] && DATA.views[0].id) || 'all';
+      state.view = defaultView;
+      if (viewSelect) viewSelect.value = defaultView;
     }
     setCoa(false);
     applyTransform();
@@ -579,7 +611,10 @@
     });
     viewSelect?.addEventListener('change', event => {
       state.view = event.target.value;
-      if (state.view === 'accounting') setCoa(true);
+      const view = currentView();
+      const wantsCoa = state.view === 'accounting' || (Array.isArray(view.lanes) && view.lanes.includes('accounting'));
+      if (wantsCoa && !state.coa) setCoa(true);
+      else if (!wantsCoa && state.coa) setCoa(false);
       applyVisibility();
       clearHighlight();
       fitView();
@@ -638,7 +673,7 @@
         if (sim) setTimeout(() => openSimulation(sim), 320);
       }, 460);
     }
-    setTimeout(() => { renderEdges(); }, 120);
+    setTimeout(() => { renderEdges(); refreshFlowIcons(); }, 120);
   }
 
   init();

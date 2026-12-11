@@ -6,6 +6,14 @@ window.FLOW_DATA = {
     subtitle: 'Order → invoice → pengiriman → pembayaran → piutang → return',
     version: '2026.11'
   },
+  views: [
+    { id: 'all', label: 'Semua Penjualan' },
+    { id: 'order', label: 'Order', lanes: ['master', 'order', 'invoice'] },
+    { id: 'delivery', label: 'Pengiriman', lanes: ['order', 'invoice', 'delivery'] },
+    { id: 'ar', label: 'Piutang', lanes: ['delivery', 'ar'] },
+    { id: 'return', label: 'Return', lanes: ['invoice', 'returns'] },
+    { id: 'accounting', label: 'Akuntansi', lanes: ['accounting'] }
+  ],
   lanes: [
     { id: 'master', title: 'Master & Aturan', hint: 'Sumber data dan aturan main', x: 40, width: 360, tone: 'slate' },
     { id: 'order', title: 'Order', hint: 'Sales membuat dan memvalidasi order', x: 440, width: 420, tone: 'blue' },

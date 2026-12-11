@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flow — ABI Mineral System</title>
+  <link rel="icon" href="../../assets/favicon.ico">
+  <script src="../../assets/vendor/tailwind.js"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['Instrument Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'] } } }
+    }
+  </script>
+  <link rel="stylesheet" href="../../assets/app.css">
+  <link rel="stylesheet" href="../../assets/flow.css">
+</head>
+<body class="flow-page">
+
+<header class="flow-header no-print">
+  <div class="flow-header-inner">
+    <a href="../../index.html" class="flow-brand" aria-label="Kembali ke aplikasi">
+      <img src="../../assets/logo.png" alt="ABI Mineral">
+    </a>
+    <div class="flow-title">
+      <div class="eyebrow">ABI Mineral System</div>
+      <h1>Flow</h1>
+    </div>
+    <div class="flow-toolbar">
+      <label class="flow-search">
+        <i data-lucide="search" aria-hidden="true"></i>
+        <input id="flowSearch" type="search" placeholder="Cari kartu, rumus, akun..." autocomplete="off">
+      </label>
+      <select class="flow-select" id="flowView" aria-label="Filter alur"></select>
+      <button class="flow-btn" id="flowCoaToggle" aria-pressed="false"></button>
+      <a href="../penjualan/" class="flow-btn active">Penjualan</a>
+      <a href="../pembelian/" class="flow-btn ">Pembelian</a>
+      <button class="flow-btn" id="flowReset" title="Kembalikan posisi kartu">
+        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+        <span class="hidden-mobile">Reset</span>
+      </button>
+      <button class="flow-btn" id="flowPrintBtn" title="Print ringkasan">
+        <i data-lucide="printer" aria-hidden="true"></i>
+        <span class="hidden-mobile">Print</span>
+      </button>
+      <a href="../../index.html" class="flow-btn primary">
+        <i data-lucide="chevron-right" aria-hidden="true"></i>
+        <span class="hidden-mobile">Aplikasi</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="flow-shell" id="flowShell">
+  <div class="flow-viewport" id="flowViewport">
+    <div class="flow-world" id="flowWorld">
+      <div id="flowLanes"></div>
+      <svg id="flowEdges" class="flow-svg" aria-hidden="true"></svg>
+      <div id="flowNodes"></div>
+    </div>
+  </div>
+
+  <div class="flow-hint no-print">Drag area kosong untuk geser · Scroll untuk zoom · Klik kartu untuk detail</div>
+
+  <div class="flow-legend no-print" aria-label="Legenda">
+    <b>Legenda</b>
+    <span class="legend-item"><span class="legend-line"></span>Alur data</span>
+    <span class="legend-item"><span class="legend-line reference"></span>Referensi</span>
+    <span class="legend-item"><span class="legend-line formula"></span>Rumus</span>
+    <span class="legend-item"><span class="legend-line journal"></span>Jurnal</span>
+    <span class="legend-item"><span class="legend-dot"></span>Entitas</span>
+    <span class="legend-item"><span class="legend-dot formula"></span>Formula</span>
+    <span class="legend-item"><span class="legend-dot account"></span>COA</span>
+  </div>
+
+  <div class="flow-zoom no-print">
+    <button class="flow-btn" id="flowZoomOut" aria-label="Zoom keluar"><i data-lucide="minus" aria-hidden="true"></i></button>
+    <span class="flow-zoom-label" id="flowZoomLabel">80%</span>
+    <button class="flow-btn" id="flowZoomIn" aria-label="Zoom masuk"><i data-lucide="plus" aria-hidden="true"></i></button>
+    <button class="flow-btn" id="flowFit" aria-label="Fit ke layar"><i data-lucide="scan" aria-hidden="true"></i></button>
+  </div>
+
+  <aside class="flow-drawer no-print" id="flowDrawer" aria-label="Detail kartu"></aside>
+</div>
+
+<div class="flow-modal no-print" id="flowModal" role="dialog" aria-modal="true"></div>
+<div class="flow-print" id="flowPrint"></div>
+
+<script src="../../assets/vendor/lucide.min.js"></script>
+<script src="../../assets/flow-return-penjualan.js"></script>
+<script src="../../assets/flow.js"></script>
+</body>
+</html>
