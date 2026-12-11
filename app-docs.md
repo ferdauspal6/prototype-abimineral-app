@@ -60,7 +60,7 @@ Pengguna utama:
 
 Prototype ini bukan sekadar mockup statis. Seluruh perubahan data disimpan di **localStorage** browser dengan kunci `abi-mineral-demo` dan skema berversi.
 
-- **Sesi login** disimpan, sehingga refresh tidak mengeluarkan pengguna. Login divalidasi terhadap daftar pengguna (akun demo: `admin`, `fahri`, `rina`, `sari`, `developer`, kata sandi `rahasia123`).
+- **Sesi login** disimpan, sehingga refresh tidak mengeluarkan pengguna. Login divalidasi terhadap daftar pengguna (akun demo: `admin`, `fahri`, `yanto`, `sari`, `developer`, kata sandi `rahasia123`).
 - **CRUD nyata** untuk pelanggan, promo, barang, gudang, order, surat jalan, piutang/penagihan, return, stock/opname, keuangan, pengguna, dan role.
 - **Alur saling terhubung**: order mengurangi stok, surat jalan mencatat pembayaran dan piutang, penagihan mengurangi sisa piutang, return menyesuaikan stok/nilai piutang.
 - **Dashboard live**: KPI, status operasional, low stock, produk populer, dan grafik dihitung dari data aktual.

@@ -361,7 +361,7 @@ function seedData() {
     { id:'u2', code:'U-0002', name:'Fahri', username:'fahri', email:'fahri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'] },
     { id:'u3', code:'U-0003', name:'Zainudin', username:'zainudin', email:'zainudin@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'] },
     { id:'u4', code:'U-0004', name:'Sari', username:'sari', email:'sari@abimineral.com', password:DEMO_PASSWORD, roles:['Supervisor'] },
-    { id:'u5', code:'U-0005', name:'Rina', username:'rina', email:'rina@abimineral.com', password:DEMO_PASSWORD, roles:['Manager'] },
+    { id:'u5', code:'U-0005', name:'Yanto', username:'yanto', email:'yanto@abimineral.com', password:DEMO_PASSWORD, roles:['Manager'] },
     { id:'u6', code:'U-0006', name:'Developer', username:'developer', email:'developer@abimineral.com', password:DEMO_PASSWORD, roles:['Developer'] }
   ];
 
@@ -1747,7 +1747,7 @@ function app() {
     get currentUser() {
       const user = this.currentUserRecord;
       if (user) return user.name;
-      const fallback = { Admin:'Admin', Sales:'Fahri', Manager:'Rina', Supervisor:'Sari', Developer:'Developer' };
+      const fallback = { Admin:'Admin', Sales:'Fahri', Manager:'Yanto', Supervisor:'Sari', Developer:'Developer' };
       return fallback[this.role] || this.role;
     },
     get availableRoles() {
@@ -5087,13 +5087,13 @@ function app() {
         additionalTotal:0,
         subtotal:5000000,
         total:5000000,
-        createdBy:'Rina',
+        createdBy:'Yanto',
         createdById:'u5',
-        approvedBy:'Rina',
+        approvedBy:'Yanto',
         approvedAt:todayISO(),
         history:[
-          { action:'submitted', by:'Rina', byRole:'Manager', at:todayISO(), note:'' },
-          { action:'approved', by:'Rina', byRole:'Manager', at:todayISO(), note:'Contoh canvas' }
+          { action:'submitted', by:'Yanto', byRole:'Manager', at:todayISO(), note:'' },
+          { action:'approved', by:'Yanto', byRole:'Manager', at:todayISO(), note:'Contoh canvas' }
         ],
         rejectReason:''
       };
@@ -16466,15 +16466,15 @@ function app() {
           version:1,
           status:'posted',
           rows:this.buildPayrollRows(previous, previous),
-          createdBy:'Rina',
+          createdBy:'Yanto',
           createdByRole:'Manager',
-          submittedBy:'Rina', submittedAt:previousEnd,
+          submittedBy:'Yanto', submittedAt:previousEnd,
           approvedBy:'Manager', approvedAt:previousEnd,
           postedBy:'Manager', postedAt:previousEnd,
           rejectedBy:'', rejectedAt:'', rejectReason:'',
           revisedFromId:'', reviseReason:'',
           history:[
-            { action:'draft', by:'Rina', byRole:'Manager', at:previousEnd, note:'Payroll bulan sebelumnya' },
+            { action:'draft', by:'Yanto', byRole:'Manager', at:previousEnd, note:'Payroll bulan sebelumnya' },
             { action:'approved', by:'Manager', byRole:'Manager', at:previousEnd, note:'Auto approve Manager' },
             { action:'posted', by:'Manager', byRole:'Manager', at:previousEnd, note:'' }
           ]
@@ -16536,17 +16536,17 @@ function app() {
         tariffPerDus:computed.tariffPerDus,
         products:computed.products,
         cogsTotal:computed.cogsTotal,
-        createdBy:'Rina',
+        createdBy:'Yanto',
         createdById:'u5',
         createdAt:periodEnd,
-        finalizedBy:'Rina',
+        finalizedBy:'Yanto',
         finalizedAt:periodEnd,
         reviseReason:'',
-        appliedBy:'Rina',
+        appliedBy:'Yanto',
         appliedAt:periodEnd,
         history:[
-          { action:'final', by:'Rina', byRole:'Manager', at:periodEnd, note:'Finalisasi HPP ' + period + ' dari data dummy' },
-          { action:'apply', by:'Rina', byRole:'Manager', at:periodEnd, note:'Harga modal produk diperbarui' }
+          { action:'final', by:'Yanto', byRole:'Manager', at:periodEnd, note:'Finalisasi HPP ' + period + ' dari data dummy' },
+          { action:'apply', by:'Yanto', byRole:'Manager', at:periodEnd, note:'Harga modal produk diperbarui' }
         ]
       };
       (this.hppBulanan = this.hppBulanan || []).unshift(doc);
@@ -16560,7 +16560,7 @@ function app() {
         createdAt:now,
         finalizedBy:'', finalizedAt:'',
         appliedBy:'', appliedAt:'',
-        history:[{ action:'draft', by:'Rina', byRole:'Manager', at:now, note:'Draft HPP bulan berjalan' }]
+        history:[{ action:'draft', by:'Yanto', byRole:'Manager', at:now, note:'Draft HPP bulan berjalan' }]
       };
       this.hppBulanan.unshift(draft);
       computed.products.forEach(product => {
@@ -16569,7 +16569,7 @@ function app() {
         const oldCost = Number(record.cost) || 0;
         record.cost = Math.round(product.hppPerDus);
         record.costHistory = record.costHistory || [];
-        record.costHistory.unshift({ at:periodEnd, by:'Rina', old:oldCost, new:record.cost, hppId:doc.id, hppCode:doc.code });
+        record.costHistory.unshift({ at:periodEnd, by:'Yanto', old:oldCost, new:record.cost, hppId:doc.id, hppCode:doc.code });
       });
       return doc;
     },
@@ -16598,12 +16598,12 @@ function app() {
         payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:'produksi', overheadSource:'manual'
       };
       const payload = this.hppPayload('final');
-      payload.createdBy = 'Rina';
+      payload.createdBy = 'Yanto';
       payload.createdById = 'u5';
       payload.createdAt = now;
-      payload.finalizedBy = 'Rina';
+      payload.finalizedBy = 'Yanto';
       payload.finalizedAt = now;
-      payload.appliedBy = 'Rina';
+      payload.appliedBy = 'Yanto';
       payload.appliedAt = now;
       payload.history = payload.history || [];
       this.hppHarian.unshift(payload);
@@ -16612,9 +16612,9 @@ function app() {
         const oldCost = Number(product.cost) || 0;
         product.cost = Math.round(payload.hppPerDus);
         product.costHistory = product.costHistory || [];
-        product.costHistory.unshift({ at:now, by:'Rina', old:oldCost, new:product.cost, hppId:payload.id, hppCode:payload.code });
+        product.costHistory.unshift({ at:now, by:'Yanto', old:oldCost, new:product.cost, hppId:payload.id, hppCode:payload.code });
       }
-      this.hppLog.unshift({ id:'hlog' + Date.now() + 'dummy', hppId:payload.id, action:'final', by:'Rina', byRole:'Manager', at:now, note:'Finalisasi HPP hari ini dan terapkan harga modal' });
+      this.hppLog.unshift({ id:'hlog' + Date.now() + 'dummy', hppId:payload.id, action:'final', by:'Yanto', byRole:'Manager', at:now, note:'Finalisasi HPP hari ini dan terapkan harga modal' });
       return payload;
     },
     seedDummyData() {
@@ -16911,14 +16911,14 @@ function app() {
         code:code('PR', pr1Date),
         date:pr1Date,
         requesterId:'u5',
-        requester:'Rina',
+        requester:'Yanto',
         purpose:'Restock bahan kemasan untuk produksi bulan ini',
         status:'completed',
         items:pr1Items.map(item => ({ ...item, orderedQty:item.qty })),
         history:[
-          { action:'submitted', ...actor('Rina','Manager'), at:pr1Date, note:'' },
+          { action:'submitted', ...actor('Yanto','Manager'), at:pr1Date, note:'' },
           { action:'approved', ...actor('Sari','Supervisor'), at:shiftISO(pr1Date,1), note:'' },
-          { action:'po-approved', ...actor('Rina','Manager'), at:po1Date, note:'PO/2026/11/0001' }
+          { action:'po-approved', ...actor('Yanto','Manager'), at:po1Date, note:'PO/2026/11/0001' }
         ],
         rejectReason:''
       };
@@ -16952,12 +16952,12 @@ function app() {
         additionalTotal:po1AdditionalTotal,
         subtotal:po1Total,
         total:po1GrandTotal,
-        createdBy:'Rina',
+        createdBy:'Yanto',
         createdById:'u5',
         history:[
-          { action:'submitted', ...actor('Rina','Manager'), at:po1Date, note:'' },
+          { action:'submitted', ...actor('Yanto','Manager'), at:po1Date, note:'' },
           { action:'approved', ...actor('Sari','Supervisor'), at:shiftISO(po1Date,1), note:'' },
-          { action:'received', ...actor('Rina','Manager'), at:gr1Date, note:'GR/2026/11/0001' }
+          { action:'received', ...actor('Yanto','Manager'), at:gr1Date, note:'GR/2026/11/0001' }
         ],
         rejectReason:''
       };
@@ -16978,10 +16978,10 @@ function app() {
         apTotal:po1GrandTotal,
         journalId:'',
         payableId:'',
-        createdBy:'Rina',
+        createdBy:'Yanto',
         createdById:'u5',
         postedAt:gr1Date,
-        history:[{ action:'draft', ...actor('Rina','Manager'), at:gr1Date, note:'' }, { action:'posted', ...actor('Rina','Manager'), at:gr1Date, note:'' }]
+        history:[{ action:'draft', ...actor('Yanto','Manager'), at:gr1Date, note:'' }, { action:'posted', ...actor('Yanto','Manager'), at:gr1Date, note:'' }]
       };
       this.receipts.unshift(gr1);
       po1Items.forEach(item => addMaterialStock(item.materialId, 'wh1', item.qty, item.qty * item.price, 'receipt', 'receipt', gr1.id, gr1.code, gr1Date, item.price));
@@ -17005,7 +17005,7 @@ function app() {
         unpaid:po1GrandTotal,
         status:'unpaid',
         payments:[],
-        history:[{ action:'created', ...actor('Rina','Manager'), at:gr1Date, note:gr1.code }]
+        history:[{ action:'created', ...actor('Yanto','Manager'), at:gr1Date, note:gr1.code }]
       };
       this.payables.unshift(ap1);
       gr1.payableId = ap1.id;
@@ -17028,11 +17028,11 @@ function app() {
           { accountId:accId('2-1100'), debit:apPayAmount, credit:0, memo:'Pelunasan utang' },
           { accountId:accId('1-1200'), debit:0, credit:apPayAmount, memo:'Kas keluar' }
         ]),
-        by:'Rina',
+        by:'Yanto',
         byRole:'Manager',
         createdAt:apPayDate
       });
-      ap1.history.push({ action:'payment', ...actor('Rina','Manager'), at:apPayDate, note:apPayCode });
+      ap1.history.push({ action:'payment', ...actor('Yanto','Manager'), at:apPayDate, note:apPayCode });
 
       const pr2Date = d(-14);
       const po2Date = d(-12);
@@ -17042,14 +17042,14 @@ function app() {
         code:code('PR', pr2Date),
         date:pr2Date,
         requesterId:'u5',
-        requester:'Rina',
+        requester:'Yanto',
         purpose:'Restock botol dan label produksi',
         status:'processing',
         items:[{ materialId:'mat1', qty:20000, note:'Botol PET', orderedQty:20000 }, { materialId:'mat3', qty:15000, note:'Label', orderedQty:15000 }],
         history:[
-          { action:'submitted', ...actor('Rina','Manager'), at:pr2Date, note:'' },
+          { action:'submitted', ...actor('Yanto','Manager'), at:pr2Date, note:'' },
           { action:'approved', ...actor('Sari','Supervisor'), at:shiftISO(pr2Date,1), note:'' },
-          { action:'po-approved', ...actor('Rina','Manager'), at:po2Date, note:'PO/2026/11/0002' }
+          { action:'po-approved', ...actor('Yanto','Manager'), at:po2Date, note:'PO/2026/11/0002' }
         ],
         rejectReason:''
       };
@@ -17070,12 +17070,12 @@ function app() {
         ],
         subtotal:19500000,
         total:19500000,
-        createdBy:'Rina',
+        createdBy:'Yanto',
         createdById:'u5',
         history:[
-          { action:'submitted', ...actor('Rina','Manager'), at:po2Date, note:'' },
+          { action:'submitted', ...actor('Yanto','Manager'), at:po2Date, note:'' },
           { action:'approved', ...actor('Sari','Supervisor'), at:shiftISO(po2Date,1), note:'' },
-          { action:'received', ...actor('Rina','Manager'), at:gr2Date, note:'GR/2026/11/0002' }
+          { action:'received', ...actor('Yanto','Manager'), at:gr2Date, note:'GR/2026/11/0002' }
         ],
         rejectReason:''
       };
@@ -17094,10 +17094,10 @@ function app() {
         total:11300000,
         journalId:'',
         payableId:'',
-        createdBy:'Rina',
+        createdBy:'Yanto',
         createdById:'u5',
         postedAt:gr2Date,
-        history:[{ action:'draft', ...actor('Rina','Manager'), at:gr2Date, note:'' }, { action:'posted', ...actor('Rina','Manager'), at:gr2Date, note:'' }]
+        history:[{ action:'draft', ...actor('Yanto','Manager'), at:gr2Date, note:'' }, { action:'posted', ...actor('Yanto','Manager'), at:gr2Date, note:'' }]
       };
       this.receipts.unshift(gr2);
       addMaterialStock('mat1', 'wh1', 12000, 10800000, 'receipt', 'receipt', gr2.id, gr2.code, gr2Date, 900);
@@ -17121,7 +17121,7 @@ function app() {
         unpaid:11300000,
         status:'unpaid',
         payments:[],
-        history:[{ action:'created', ...actor('Rina','Manager'), at:gr2Date, note:gr2.code }]
+        history:[{ action:'created', ...actor('Yanto','Manager'), at:gr2Date, note:gr2.code }]
       };
       this.payables.unshift(ap2);
       gr2.payableId = ap2.id;
@@ -17233,10 +17233,10 @@ function app() {
         replacementStatus:'none',
         journalId:'',
         apAdjustments:[],
-        createdBy:'Rina',
+        createdBy:'Yanto',
         createdById:'u5',
         postedAt:return1Date,
-        history:[{ action:'posted', ...actor('Rina','Manager'), at:return1Date, note:'' }]
+        history:[{ action:'posted', ...actor('Yanto','Manager'), at:return1Date, note:'' }]
       };
       const po1Mat2 = po1.items.find(item => item.materialId === 'mat2');
       if (po1Mat2) po1Mat2.returnedQty = 100;
@@ -17244,7 +17244,7 @@ function app() {
       ap1.total = Math.max(0, ap1.total - 13200);
       ap1.unpaid = Math.max(0, ap1.unpaid - 13200);
       ap1.status = ap1.unpaid <= 0 ? 'paid' : 'partial';
-      ap1.history.push({ action:'purchase-return-credit', ...actor('Rina','Manager'), at:return1Date, note:return1.code });
+      ap1.history.push({ action:'purchase-return-credit', ...actor('Yanto','Manager'), at:return1Date, note:return1.code });
       return1.apAdjustments.push({ payableId:ap1.id, payableCode:ap1.code, amount:13200 });
       return1.journalId = post(return1Date, 'Return pembelian ' + return1.code, 'purchase-return', return1.id, [
         { accountId:accId('2-1100'), debit:13200, credit:0, memo:'Potongan utang supplier' },
@@ -17269,10 +17269,10 @@ function app() {
         replacementStatus:'pending',
         journalId:'',
         apAdjustments:[],
-        createdBy:'Rina',
+        createdBy:'Yanto',
         createdById:'u5',
         postedAt:return2Date,
-        history:[{ action:'posted', ...actor('Rina','Manager'), at:return2Date, note:'' }]
+        history:[{ action:'posted', ...actor('Yanto','Manager'), at:return2Date, note:'' }]
       };
       const po1Mat5 = po1.items.find(item => item.materialId === 'mat5');
       if (po1Mat5) po1Mat5.returnedQty = 50;
@@ -17311,7 +17311,7 @@ function app() {
           materials:rows,
           totalCost,
           costPerUnit:qty > 0 ? totalCost / qty : 0,
-          createdBy:'Rina',
+          createdBy:'Yanto',
           createdById:'u5',
           createdByRole:'Manager',
           createdAt:date,
@@ -17319,10 +17319,10 @@ function app() {
         };
         product.stock = (Number(product.stock) || 0) + qty;
         rows.forEach(row => addMaterialStock(row.materialId, 'wh1', -row.qty, -(row.qty * row.price), 'production-usage', 'production', prod.id, prod.code, date, row.price));
-        this.stockHistory.unshift({ id:'sh' + Date.now() + 'r' + productionSeq, code:prod.code, date, warehouseId:'wh1', description:'Produksi (hasil) ' + prod.code, by:'Rina', byRole:'Manager', type:'production-result', refType:'production', refId:prod.id, refNumber:prod.code, items:[{ productId:product.id, qty }] });
-        this.stockHistory.unshift({ id:'sh' + Date.now() + 'u' + productionSeq, code:prod.code, date, warehouseId:'wh1', description:'Produksi (pemakaian) ' + prod.code, by:'Rina', byRole:'Manager', type:'production-usage', refType:'production', refId:prod.id, refNumber:prod.code, items:rows.map(row => ({ materialId:row.materialId, qty:-row.qty })) });
+        this.stockHistory.unshift({ id:'sh' + Date.now() + 'r' + productionSeq, code:prod.code, date, warehouseId:'wh1', description:'Produksi (hasil) ' + prod.code, by:'Yanto', byRole:'Manager', type:'production-result', refType:'production', refId:prod.id, refNumber:prod.code, items:[{ productId:product.id, qty }] });
+        this.stockHistory.unshift({ id:'sh' + Date.now() + 'u' + productionSeq, code:prod.code, date, warehouseId:'wh1', description:'Produksi (pemakaian) ' + prod.code, by:'Yanto', byRole:'Manager', type:'production-usage', refType:'production', refId:prod.id, refNumber:prod.code, items:rows.map(row => ({ materialId:row.materialId, qty:-row.qty })) });
         this.productions.unshift(prod);
-        this.productionLogs.unshift({ id:'plog' + Date.now() + Math.random().toString(16).slice(2), productionId:prod.id, at:date, user:'Rina', role:'Manager', action:'buat', detail:'Produksi ' + prod.code + ' dibuat: ' + this.fmt(qty) + ' ' + product.unit + '.', reason:'' });
+        this.productionLogs.unshift({ id:'plog' + Date.now() + Math.random().toString(16).slice(2), productionId:prod.id, at:date, user:'Yanto', role:'Manager', action:'buat', detail:'Produksi ' + prod.code + ' dibuat: ' + this.fmt(qty) + ' ' + product.unit + '.', reason:'' });
         return prod;
       };
       const prod1 = makeProduction(d(-7), 1250, {}, 'Batch produksi awal bulan', 'p1');
@@ -17406,9 +17406,9 @@ function app() {
         ]);
       }
       this.seedDummyHppHarian();
-      makeDelivery([order3], 'shipping', d(-3), 'Rina');
+      makeDelivery([order3], 'shipping', d(-3), 'Yanto');
       const dummyReturnDelivery = makeDelivery([order4, order5], 'success', d(-1), 'Sari');
-      makeDelivery([order2], 'pending', now, 'Rina');
+      makeDelivery([order2], 'pending', now, 'Yanto');
       const todayDelivery = makeDelivery([todayCashOrder, todayTransferOrder, todayCreditOrder], 'success', now, 'Sari');
       const rec1 = makeReceivable(order5, 300000, 100000, shiftISO(order5.date, 14));
       const rec2 = makeReceivable(order4, order4.total, 0, shiftISO(order4.date, 14));
@@ -17530,9 +17530,9 @@ function app() {
           { accountId:accId('5-1800'), debit:total, credit:0, memo:'Pemakaian alat ' + tool.name },
           { accountId:accId('1-1600'), debit:0, credit:total, memo:'Pemakaian alat ' + tool.name }
         ]);
-        this.toolSpendings.unshift({ id, code:refNumber, date:item.date, materialId:tool.id, warehouseId:'wh1', qty, price, total, category:'Operasional Produksi', note:item.note, by:'Rina', byRole:'Manager', createdAt:todayISO(), journalId });
+        this.toolSpendings.unshift({ id, code:refNumber, date:item.date, materialId:tool.id, warehouseId:'wh1', qty, price, total, category:'Operasional Produksi', note:item.note, by:'Yanto', byRole:'Manager', createdAt:todayISO(), journalId });
         this.stockMovements.unshift({ id:'mv' + Date.now() + index, date:item.date, materialId:tool.id, warehouseId:'wh1', type:'tool-usage', qty:-qty, value:-total, unitCost:price, refType:'tool-spending', refId:id, refNumber, createdAt:todayISO() });
-        this.stockHistory.unshift({ id:'sh' + Date.now() + 't' + index, code:refNumber, date:item.date, warehouseId:'wh1', description:'Pemakaian alat ' + tool.name + ' — ' + item.note, by:'Rina', byRole:'Manager', type:'tool-usage', refType:'tool-spending', refId:id, refNumber, items:[{ materialId:tool.id, qty:-qty }] });
+        this.stockHistory.unshift({ id:'sh' + Date.now() + 't' + index, code:refNumber, date:item.date, warehouseId:'wh1', description:'Pemakaian alat ' + tool.name + ' — ' + item.note, by:'Yanto', byRole:'Manager', type:'tool-usage', refType:'tool-spending', refId:id, refNumber, items:[{ materialId:tool.id, qty:-qty }] });
       });
 
       post(d(-2), 'Penyesuaian beban operasional', 'manual', '', [
