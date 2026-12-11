@@ -24,7 +24,7 @@ Dokumen ini adalah acuan UI/UX untuk modul yang sudah ada dan modul baru (Purcha
 
 | Area | Teknologi |
 |---|---|
-| Markup | HTML statis (`index.html`, `flow.html`) |
+| Markup | HTML statis (`index.html`, `flow/`) |
 | Interaksi | Alpine.js 3 |
 | Styling | Tailwind 3 + `assets/app.css` |
 | Data | `localStorage` (`abi-mineral-demo`), skema berversi |

@@ -61,7 +61,7 @@
     "filename": "abi-mineral-prototype.zip",
     "include": [
       "index.html",
-      "flow.html",
+      "flow/**",
       "assets/**"
     ],
     "exclude": [
@@ -115,7 +115,7 @@
     {
       "id": "flow",
       "name": "Alur Operasional",
-      "src": "flow.html",
+      "src": "flow/main/index.html",
       "group": "root",
       "preview": "canvas/previews/flow.jpg",
       "previewW": 1440,
@@ -708,7 +708,7 @@
           "Dr 1-1600 Peralatan",
           "Cr 2-1100 Utang Usaha"
         ],
-        "flowHref": "flow.html?focus=product-cost&sim=moving-average",
+        "flowHref": "flow/main/index.html?focus=product-cost&sim=moving-average",
         "flowLabel": "Buka di Flow"
       }
     },

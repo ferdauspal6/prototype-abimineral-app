@@ -421,7 +421,7 @@
         "Dr 1-1600 Peralatan",
         "Cr 2-1100 Utang Usaha"
       ],
-      "flowHref": "flow.html?focus=product-cost&sim=moving-average",
+      "flowHref": "flow/main/index.html?focus=product-cost&sim=moving-average",
       "flowLabel": "Buka di Flow"
     }
   },

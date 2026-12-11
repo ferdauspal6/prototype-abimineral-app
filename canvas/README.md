@@ -78,7 +78,7 @@ to the related flow page.
     "title": "Harga Beli & Moving Average",
     "summary": "Nilai bahan mengikuti rata-rata bergerak.",
     "formula": "(nilai lama + nilai beli) ÷ (qty lama + qty beli)",
-    "flowHref": "flow.html?focus=product-cost&sim=moving-average",
+    "flowHref": "flow/main/index.html?focus=product-cost&sim=moving-average",
     "flowLabel": "Buka di Flow"
   }
 }

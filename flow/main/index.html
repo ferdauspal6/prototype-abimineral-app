@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Flow Penjualan — ABI Mineral System</title>
-  <link rel="icon" href="assets/favicon.ico">
-  <script src="assets/vendor/tailwind.js"></script>
+  <link rel="icon" href="../../assets/favicon.ico">
+  <script src="../../assets/vendor/tailwind.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -13,8 +13,8 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="assets/app.css">
-  <link rel="stylesheet" href="assets/flow.css">
+  <link rel="stylesheet" href="../../assets/app.css">
+  <link rel="stylesheet" href="../../assets/flow.css">
 </head>
 <body class="flow-page">
 
@@ -50,8 +50,8 @@
 
 <header class="flow-header no-print">
   <div class="flow-header-inner">
-    <a href="index.html" class="flow-brand" aria-label="Kembali ke aplikasi">
-      <img src="assets/logo.png" alt="ABI Mineral">
+    <a href="../" class="flow-brand" aria-label="Pilih flow">
+      <img src="../../assets/logo.png" alt="ABI Mineral">
     </a>
     <div class="flow-title">
       <div class="eyebrow">ABI Mineral System</div>
@@ -71,8 +71,9 @@
         <option value="accounting">Akuntansi</option>
       </select>
       <button class="flow-btn" id="flowCoaToggle" aria-pressed="false"></button>
-      <a href="flow/penjualan/" class="flow-btn">Penjualan</a>
-      <a href="flow/pembelian/" class="flow-btn">Pembelian</a>
+      <a href="../" class="flow-btn">Semua Flow</a>
+      <a href="../penjualan/" class="flow-btn">Penjualan</a>
+      <a href="../pembelian/" class="flow-btn">Pembelian</a>
       <button class="flow-btn" id="flowReset" title="Kembalikan posisi kartu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-reset"></use></svg>
         <span class="hidden-mobile">Reset</span>
@@ -81,7 +82,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-print"></use></svg>
         <span class="hidden-mobile">Print</span>
       </button>
-      <a href="index.html" class="flow-btn primary">
+      <a href="../../index.html" class="flow-btn primary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-chevron-right"></use></svg>
         <span class="hidden-mobile">Aplikasi</span>
       </a>
@@ -124,7 +125,7 @@
 <div class="flow-modal no-print" id="flowModal" role="dialog" aria-modal="true"></div>
 <div class="flow-print" id="flowPrint"></div>
 
-<script src="assets/flow-data.js"></script>
-<script src="assets/flow.js"></script>
+<script src="../../assets/flow-data.js"></script>
+<script src="../../assets/flow.js"></script>
 </body>
 </html>
