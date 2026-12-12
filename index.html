@@ -911,7 +911,38 @@
             <button class="btn btn-primary" @click="go('order-customer')"><i data-lucide="plus" class="icon icon-sm"></i> Buat Order</button>
           </div>
         </div>
-        <div class="table-wrap">
+        <div class="lg:hidden space-y-2">
+          <template x-for="o in filteredOrders" :key="o.id">
+            <div class="card p-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-start gap-2">
+                  <input type="checkbox" class="checkbox mt-1" :checked="selectedOrderIds.includes(o.id)" @change="toggleOrder(o.id)">
+                  <div class="min-w-0">
+                    <button class="font-semibold text-blue-600 hover:underline" @click="viewInvoice(o.id)" x-text="o.code"></button>
+                    <div class="text-xs font-medium text-slate-700 mt-0.5 truncate" x-text="customerName(o.customerId)"></div>
+                    <div class="text-[11px] text-slate-400 truncate" x-text="customer(o.customerId).address"></div>
+                  </div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <div class="text-[11px] text-slate-400">Total</div>
+                  <div class="text-sm font-bold tabular-nums" x-text="rp(o.total)"></div>
+                </div>
+              </div>
+              <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                <div><span class="text-slate-400">Jadwal </span><span x-text="dateShort(o.schedule || o.date)"></span></div>
+                <div><span class="text-slate-400">Sales </span><span x-text="o.sales"></span></div>
+                <div class="flex items-center gap-1"><span class="text-slate-400">Bayar</span><span class="badge" :class="paymentMethodBadge(o.paymentMethod)" x-text="paymentMethodLabel(o.paymentMethod)"></span></div>
+                <div><span class="text-slate-400">Delivery </span><span x-text="o.delivery === 'full' ? 'Penuh' : 'Parsial'"></span></div>
+              </div>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <span class="badge" :class="statusBadge(o.status)" x-text="statusLabel(o.status)"></span>
+                <button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'orders', o)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button>
+              </div>
+            </div>
+          </template>
+          <div x-show="filteredOrders.length === 0" class="card p-6 text-center text-xs text-slate-400">Data tidak ditemukan. Coba ubah filter atau buat order baru.</div>
+        </div>
+        <div class="hidden lg:block table-wrap">
           <table class="data-table">
             <thead><tr>
               <th><input type="checkbox" class="checkbox" :checked="selectedOrderIds.length === filteredOrders.length && filteredOrders.length > 0" @change="toggleAllOrders()"></th>
@@ -1309,20 +1340,11 @@
       <section x-show="page === 'returns'">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="seg">
-            <button class="seg-btn" @click="go('orders')">Order <span class="badge badge-slate" x-text="orders.length"></span></button>
-            <button class="seg-btn" @click="go('deliveries')">Surat Jalan <span class="badge badge-blue" x-text="deliveries.length"></span></button>
+            <button x-show="role !== 'Sales'" class="seg-btn" @click="go('orders')">Order <span class="badge badge-slate" x-text="orders.length"></span></button>
+            <button x-show="role !== 'Sales'" class="seg-btn" @click="go('deliveries')">Surat Jalan <span class="badge badge-blue" x-text="deliveries.length"></span></button>
             <button class="seg-btn active">Return <span class="badge badge-amber" x-text="returns.length"></span></button>
           </div>
           <button x-show="canCreateSalesReturn" class="btn btn-primary" @click="openSalesReturnCreateEmpty()"><i data-lucide="plus" class="icon icon-sm"></i> Buat Return</button>
-        </div>
-        <div class="seg flex-wrap mb-3">
-          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'all' }" @click="returnTaskTab = 'all'">Semua</button>
-          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'approval' }" @click="returnTaskTab = 'approval'">Perlu Disetujui</button>
-          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'pickup' }" @click="returnTaskTab = 'pickup'">Perlu Dijemput</button>
-          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'receive' }" @click="returnTaskTab = 'receive'">Menunggu Diterima</button>
-          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'inspect' }" @click="returnTaskTab = 'inspect'">Perlu Inspeksi</button>
-          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'replacement' }" @click="returnTaskTab = 'replacement'">Menunggu Pengganti</button>
-          <button class="seg-btn" :class="{ 'active': returnTaskTab === 'done' }" @click="returnTaskTab = 'done'">Selesai</button>
         </div>
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <div class="input-icon w-56"><i data-lucide="search" class="icon icon-sm"></i><input class="input" placeholder="Cari return / pelanggan..." x-model="returnSearch"></div>
@@ -1381,7 +1403,7 @@
         </div>
 
         <div class="card p-4 mb-4">
-          <div class="section-title mb-3">1. Sumber</div>
+          <div class="section-title mb-3">Sumber</div>
           <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div class="md:col-span-2 relative" @click.outside="salesReturnOrderOpen = false">
               <label class="label">Order / Invoice <span class="req">*</span></label>
@@ -1410,18 +1432,18 @@
         </div>
 
         <div class="card p-4 mb-4">
-          <div class="section-title mb-3">2. Alasan & Pajak</div>
+          <div class="section-title mb-3">Alasan & Pajak</div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div><label class="label">Alasan <span class="req">*</span></label><select class="select" x-model="salesReturnForm.reason"><option value="wrong_item">Salah kirim</option><option value="damaged">Barang rusak</option><option value="packaging">Kemasan rusak</option><option value="expired">Expired</option><option value="wrong_delivery">Salah alamat</option><option value="other">Lainnya</option></select></div>
+            <div><label class="label">Alasan <span class="req">*</span></label><select class="select" x-model="salesReturnForm.reason"><option value="damaged">Barang Rusak</option><option value="expired">Expired</option><option value="other">Lainnya</option></select></div>
             <div><label class="label">Keterangan <span class="req">*</span></label><input class="input" x-model="salesReturnForm.reasonNote" placeholder="Contoh: 2 Krt bocor saat pengiriman"></div>
           </div>
           <label x-show="!salesReturnForm.sampleReturn" class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" x-model="salesReturnForm.taxable"> Kena PPN <span class="text-xs text-slate-400" x-text="'(' + salesReturnEffectiveTaxRate + '%)'"></span><span x-show="salesReturnOrder.id && !(Number(salesReturnOrder.taxRate) > 0)" class="text-[10px] text-amber-600">PPN manual</span></label>
         </div>
 
         <div class="card p-4 mb-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="section-title">3. Barang</div><span class="badge badge-slate" x-text="(salesReturnForm.items || []).length + ' barang'"></span></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="section-title">Barang</div><span class="badge badge-slate" x-text="(salesReturnForm.items || []).length + ' barang'"></span></div>
           <div class="lg:hidden space-y-2">
-            <template x-for="line in salesReturnForm.items" :key="line.productId">
+            <template x-for="(line, lineIndex) in salesReturnForm.items" :key="line.productId + '-' + lineIndex">
               <div class="rounded-xl border border-slate-200 p-3">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0"><div class="font-semibold text-sm" x-text="line.name"></div><div class="text-[11px] text-slate-400" x-text="product(line.productId).code"></div></div>
@@ -1430,19 +1452,19 @@
                 <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
                   <div><div class="text-slate-400">Dikirim</div><div class="font-medium" x-text="fmt(line.deliveredQty)"></div></div>
                   <div><div class="text-slate-400">Sudah Retur</div><div class="font-medium" x-text="fmt(line.alreadyReturned)"></div></div>
-                  <div><label class="label">Qty Return</label><input type="number" min="0" :max="line.maxQty" class="input input-sm text-right" x-model.number="line.qty"><div class="text-[10px] text-slate-400 mt-1" x-text="'Maks ' + fmt(line.maxQty)"></div></div>
+                  <div><label class="label">Qty Return</label><input type="number" min="0" :max="line.maxQty" :disabled="line.maxQty <= 0" class="input input-sm text-right" x-model.number="line.qty"><div class="text-[10px] mt-1" :class="line.maxQty <= 0 ? 'text-amber-600' : 'text-slate-400'" x-text="line.maxQty <= 0 ? 'Sudah diretur semua' : 'Maks ' + fmt(line.maxQty)"></div></div>
                   <div><div class="text-slate-400">Harga Invoice</div><div class="font-medium" x-text="rp(line.netUnitPrice)"></div></div>
                   <div><label class="label">Penyelesaian</label><select x-show="!salesReturnForm.sampleReturn" class="select input-sm" x-model="line.resolution"><option value="credit">Ganti Biaya</option><option value="replace">Ganti Barang</option></select><div x-show="salesReturnForm.sampleReturn" class="input bg-slate-50 flex items-center text-xs">Hanya Stok (sample)</div></div>
                   <div><label class="label">Kondisi</label><select class="select input-sm" x-model="line.condition"><option value="good">Bagus</option><option value="damaged">Rusak</option><option value="expired">Expired</option></select></div>
                 </div>
                 <div class="mt-3">
                   <label class="label">Foto Return</label>
-                  <input type="file" accept="image/*" multiple class="input input-sm" @change="handleReturnPhotos($event, salesReturnForm.items.indexOf(line))">
+                  <input type="file" accept="image/*" multiple class="input input-sm" @change="handleReturnPhotos($event, lineIndex)">
                   <div class="flex flex-wrap gap-1.5 mt-2" x-show="(line.photos || []).length">
                     <template x-for="(photo, pi) in (line.photos || [])" :key="pi">
                       <div class="relative">
                         <img :src="photo" class="h-14 w-14 rounded-lg object-cover border border-slate-200 cursor-pointer" @click="openReturnPhoto(photo)">
-                        <button type="button" class="absolute -right-1 -top-1 h-5 w-5 rounded-full bg-red-600 text-white text-[10px]" @click="removeReturnPhoto(salesReturnForm.items.indexOf(line), pi)">×</button>
+                        <button type="button" class="absolute -right-1 -top-1 h-5 w-5 rounded-full bg-red-600 text-white text-[10px]" @click="removeReturnPhoto(lineIndex, pi)">×</button>
                       </div>
                     </template>
                   </div>
@@ -1455,22 +1477,22 @@
             <table class="data-table">
               <thead><tr><th>Barang</th><th class="num">Dikirim</th><th class="num">Sudah Retur</th><th class="num">Qty Return</th><th class="num">Harga Invoice</th><th>Penyelesaian</th><th>Kondisi</th><th>Foto</th><th class="num">Subtotal</th></tr></thead>
               <tbody>
-                <template x-for="line in salesReturnForm.items" :key="line.productId">
+                <template x-for="(line, lineIndex) in salesReturnForm.items" :key="line.productId + '-' + lineIndex">
                   <tr>
                     <td><div class="font-semibold" x-text="line.name"></div><span class="sub" x-text="product(line.productId).code"></span></td>
                     <td class="num" x-text="fmt(line.deliveredQty)"></td>
                     <td class="num text-slate-500" x-text="fmt(line.alreadyReturned)"></td>
-                    <td class="num"><input type="number" min="0" :max="line.maxQty" class="input input-sm w-24 text-right" x-model.number="line.qty"><div class="text-[10px] text-slate-400 mt-1" x-text="'Maks ' + fmt(line.maxQty)"></div></td>
+                    <td class="num"><input type="number" min="0" :max="line.maxQty" :disabled="line.maxQty <= 0" class="input input-sm w-24 text-right" x-model.number="line.qty"><div class="text-[10px] mt-1" :class="line.maxQty <= 0 ? 'text-amber-600' : 'text-slate-400'" x-text="line.maxQty <= 0 ? 'Sudah diretur semua' : 'Maks ' + fmt(line.maxQty)"></div></td>
                     <td class="num" x-text="rp(line.netUnitPrice)"></td>
                     <td><select x-show="!salesReturnForm.sampleReturn" class="select input-sm" x-model="line.resolution"><option value="credit">Ganti Biaya</option><option value="replace">Ganti Barang</option></select><span x-show="salesReturnForm.sampleReturn" class="text-xs text-slate-500">Hanya Stok</span></td>
                     <td><select class="select input-sm" x-model="line.condition"><option value="good">Bagus</option><option value="damaged">Rusak</option><option value="expired">Expired</option></select></td>
                     <td>
-                      <input type="file" accept="image/*" multiple class="block w-40 text-[10px]" @change="handleReturnPhotos($event, salesReturnForm.items.indexOf(line))">
+                      <input type="file" accept="image/*" multiple class="block w-40 text-[10px]" @change="handleReturnPhotos($event, lineIndex)">
                       <div class="flex flex-wrap gap-1 mt-1.5" x-show="(line.photos || []).length">
                         <template x-for="(photo, pi) in (line.photos || [])" :key="pi">
                           <div class="relative">
                             <img :src="photo" class="h-10 w-10 rounded object-cover border border-slate-200 cursor-pointer" @click="openReturnPhoto(photo)">
-                            <button type="button" class="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-red-600 text-white text-[9px]" @click="removeReturnPhoto(salesReturnForm.items.indexOf(line), pi)">×</button>
+                            <button type="button" class="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-red-600 text-white text-[9px]" @click="removeReturnPhoto(lineIndex, pi)">×</button>
                           </div>
                         </template>
                       </div>
@@ -2015,12 +2037,12 @@
           </div>
           <div x-show="materialStockTab === 'active'" class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Kode</th><th>Nama Barang</th><th>Jenis</th><th>Gudang</th><th class="num">Qty</th><th class="num">Nilai</th><th class="num" title="Rata-rata bergerak global perusahaan">Rata-rata</th><th class="num">Min</th><th>Status</th></tr></thead>
+              <thead><tr><th>Kode</th><th>Nama Barang</th><th>Jenis</th><th>Gudang</th><th class="num">Qty</th><th class="num">Nilai Total</th><th class="num" title="Nilai satuan (moving average)">Nilai Satuan</th><th class="num">Min</th></tr></thead>
               <tbody>
                 <template x-for="row in filteredMaterialStocks" :key="row.materialId + '-' + row.warehouseId">
-                  <tr><td class="font-semibold" x-text="row.code"></td><td x-text="row.name"></td><td><span class="badge" :class="row.itemType === 'tool' ? 'badge-purple' : 'badge-cyan'" x-text="row.itemType === 'tool' ? 'Alat' : 'Bahan Baku'"></span></td><td x-text="row.warehouse"></td><td class="num font-semibold" :class="row.qty <= row.minStock ? 'text-red-600' : ''" x-text="fmt(row.qty)"></td><td class="num" x-text="rp(row.value)"></td><td class="num" x-text="rp(row.avgCost)"></td><td class="num text-slate-500" x-text="fmt(row.minStock)"></td><td><span class="badge" :class="row.status ? 'badge-green' : 'badge-stone'" x-text="row.status ? 'Aktif' : 'Nonaktif'"></span></td></tr>
+                  <tr><td class="font-semibold" x-text="row.code"></td><td x-text="row.name"></td><td><span class="badge" :class="row.itemType === 'tool' ? 'badge-purple' : 'badge-cyan'" x-text="row.itemType === 'tool' ? 'Alat' : 'Bahan Baku'"></span></td><td x-text="row.warehouse"></td><td class="num font-semibold" :class="row.qty <= row.minStock ? 'text-red-600' : ''" x-text="fmt(row.qty)"></td><td class="num" x-text="rp(row.value)"></td><td class="num" x-text="rp(row.avgCost)"></td><td class="num text-slate-500" x-text="fmt(row.minStock)"></td></tr>
                 </template>
-                <tr x-show="filteredMaterialStocks.length === 0"><td colspan="9"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada stok barang</div><div class="text-xs text-slate-400">Stok akan muncul setelah penerimaan barang diposting.</div></div></td></tr>
+                <tr x-show="filteredMaterialStocks.length === 0"><td colspan="8"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada stok barang</div><div class="text-xs text-slate-400">Stok akan muncul setelah penerimaan barang diposting.</div></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -2182,7 +2204,7 @@
           </table>
         </div>
 
-        <div x-show="toolSpendingModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="toolSpendingModalOpen = false">
+        <div x-show="toolSpendingModalOpen" x-transition.opacity class="modal-backdrop no-print">
           <div class="modal-panel modal-lg">
             <div class="modal-head"><div><div class="modal-title" x-text="toolSpendingEditId ? 'Edit Overhead' : 'Tambah Overhead'"></div><div class="modal-desc">Stok alat berkurang dan jurnal beban overhead dibuat otomatis.</div></div><button class="icon-btn" @click="toolSpendingModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
             <div class="modal-body space-y-4">
@@ -2242,19 +2264,18 @@
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>#</th><th>Kode</th><th>Nama Produk</th><th>Kategori</th><th>Satuan</th><th>Bahan Baku</th><th class="num">Harga Modal</th><template x-for="type in activePriceTypes" :key="type.id"><th class="num" x-text="type.name"></th></template><th>Status</th><th class="actions">Action</th></tr></thead>
+              <thead><tr><th>#</th><th>Kode</th><th>Nama Produk</th><th>Kategori</th><th>Satuan</th><th class="num">HPP</th><th>Status</th><th class="actions">Action</th></tr></thead>
               <tbody>
                 <template x-for="(p, i) in filteredProducts" :key="p.id">
                   <tr>
                     <td x-text="i + 1"></td><td x-text="p.code"></td><td class="font-semibold" x-text="p.name"></td>
                     <td><span class="badge badge-slate" x-text="categoryName(p.categoryId)"></span></td><td x-text="p.unit"></td>
-                    <td><button class="badge" :class="recipeCount(p.id) ? 'badge-blue' : 'badge-slate'" @click="openRecipePreview(p)" :title="recipeCount(p.id) ? 'Lihat resep bahan baku' : 'Belum ada resep'" x-text="recipeCount(p.id) ? recipeCount(p.id) + ' bahan' : 'Belum ada resep'"></button></td>
-                    <td class="num" x-text="rp(p.cost)"></td><template x-for="type in activePriceTypes" :key="type.id"><td class="num" x-text="rp(productPrice(p, type.id))"></td></template>
+                    <td class="num" x-text="rp(p.cost)"></td>
                     <td><span class="badge" :class="p.status ? 'badge-green' : 'badge-stone'" x-text="p.status ? 'Aktif' : 'Nonaktif'"></span></td>
                     <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'products', p)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td>
                   </tr>
                 </template>
-                <tr x-show="filteredProducts.length === 0"><td :colspan="9 + activePriceTypes.length"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Data Tidak Ditemukan</div></div></td></tr>
+                <tr x-show="filteredProducts.length === 0"><td colspan="7"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Data Tidak Ditemukan</div></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -2335,7 +2356,7 @@
             </div>
             <div><label class="label">Stok Awal</label><input type="number" class="input" x-model.number="productForm.stock"></div>
             <div><label class="label">Stok Minimum</label><input type="number" class="input" x-model.number="productForm.minStock"></div>
-            <div><label class="label">Harga Modal <span class="req">*</span></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="productForm.cost"><span class="addon">Rp</span></div></div>
+            <div><label class="label">HPP <span class="req">*</span></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="productForm.cost"><span class="addon">Rp</span></div></div>
           </div>
         </div>
 
@@ -2745,7 +2766,7 @@
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>#</th><th>No. PO</th><th>Tanggal</th><th>Supplier</th><th>Referensi PR</th><th class="num">Item</th><th class="num">Total</th><th>Down Payment</th><th>Status</th><th class="actions">Action</th></tr></thead>
+            <thead><tr><th>#</th><th>No. PO</th><th>Tanggal</th><th>Supplier</th><th>Referensi PR</th><th class="num">Item</th><th class="num">Total</th><th>Uang Muka</th><th>Status</th><th class="actions">Action</th></tr></thead>
             <tbody>
               <template x-for="(po, i) in filteredPurchaseOrders" :key="po.id">
                 <tr>
@@ -2754,7 +2775,12 @@
                   <td x-text="dateShort(po.date)"></td>
                   <td x-text="supplierName(po.supplierId)"></td>
                   <td x-text="po.prCode || 'Manual'"></td>
-                  <td class="num" x-text="(po.items || []).length"></td>
+                  <td class="num">
+                    <div class="ml-auto flex min-w-[104px] max-w-[132px] items-center justify-end gap-2">
+                      <span class="text-[11px] font-semibold tabular-nums" :class="poItemProgress(po).complete ? 'text-emerald-600' : 'text-slate-600'" x-text="poItemProgress(po).done + '/' + poItemProgress(po).total"></span>
+                      <span class="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200"><span class="block h-full rounded-full transition-all" :class="poItemProgress(po).complete ? 'bg-emerald-500' : 'bg-blue-500'" :style="'width:' + poItemProgress(po).pct + '%'"></span></span>
+                    </div>
+                  </td>
                   <td class="num font-semibold" x-text="rp(po.total)"></td>
                   <td class="num">
                     <div x-show="poPaymentScheme(po) !== 'credit'">
@@ -2795,7 +2821,7 @@
               <label class="label">Skema Pembayaran</label>
               <select class="select" x-model="poForm.paymentScheme">
                 <option value="credit">Tempo</option>
-                <option value="dp">DP</option>
+                <option value="dp">Uang Muka (DP)</option>
                 <option value="full">Lunas di Awal</option>
               </select>
             </div>
@@ -2817,9 +2843,9 @@
               <div class="mt-1 text-[10px] text-slate-400">Jatuh tempo sisa pembayaran setelah barang diterima.</div>
             </div>
             <div x-show="poForm.paymentScheme === 'dp'">
-              <label class="label">DP (Rp)</label>
-              <div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="poForm.dpAmount"><span class="addon">Rp</span></div>
-              <div class="mt-1 text-[10px] text-slate-400">Sisa setelah DP: <b x-text="rp(Math.max(0, poGrandTotal - (Number(poForm.dpAmount) || 0)))"></b></div>
+              <label class="label">Uang Muka (DP)</label>
+              <div class="input-group"><span class="addon prepend">Rp</span><input type="text" inputmode="numeric" class="input text-right" x-money="poForm.dpAmount"></div>
+              <div class="mt-1 text-[10px] text-slate-400">Sisa setelah uang muka: <b x-text="rp(Math.max(0, poGrandTotal - (Number(poForm.dpAmount) || 0)))"></b></div>
             </div>
             <div x-show="poForm.paymentScheme === 'full'" class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">
               <b>Lunas di Awal.</b> Total <b x-text="rp(poGrandTotal)"></b> dibayar penuh sebelum penerimaan. Setelah barang diterima, utang otomatis lunas lewat uang muka.
@@ -3801,7 +3827,7 @@
       </section>
 
       <!-- HPP BULANAN BONUS QTY MODAL -->
-      <div x-show="hppBulananBonusQtyOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="hppBulananBonusQtyOpen = false">
+      <div x-show="hppBulananBonusQtyOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-sm">
           <div class="modal-head"><div><div class="modal-title">Ubah Qty Bonus</div><div class="modal-desc" x-text="hppBulananForm && hppBulananForm.bonusanRows[hppBulananBonusQtyIndex] ? productName(hppBulananForm.bonusanRows[hppBulananBonusQtyIndex].productId) : ''"></div></div><button class="icon-btn" @click="hppBulananBonusQtyOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-3">
@@ -3813,7 +3839,7 @@
       </div>
 
       <!-- HPP BULANAN REVISION MODAL -->
-      <div x-show="hppBulananRevisionOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="hppBulananRevisionOpen = false">
+      <div x-show="hppBulananRevisionOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-sm">
           <div class="modal-head"><div><div class="modal-title">Revisi HPP Bulanan</div><div class="modal-desc">Versi lama tetap tersimpan dan ditandai Direvisi.</div></div><button class="icon-btn" @click="hppBulananRevisionOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body"><label class="label">Alasan Revisi <span class="req">*</span></label><textarea class="textarea" x-model="hppBulananRevisionReason" placeholder="Contoh: koreksi biaya listrik"></textarea></div>
@@ -3857,7 +3883,7 @@
       </section>
 
       <!-- EMPLOYEE MODAL -->
-      <div x-show="employeeModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="employeeModalOpen = false">
+      <div x-show="employeeModalOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-lg">
           <div class="modal-head"><div><div class="modal-title" x-text="employeeEditId ? 'Edit Pegawai' : 'Tambah Pegawai'"></div><div class="modal-desc">Data pegawai dan gaji pokok.</div></div><button class="icon-btn" @click="employeeModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-4">
@@ -3903,7 +3929,7 @@
       </div>
 
       <!-- EMPLOYEE DETAIL MODAL -->
-      <div x-show="employeeDetailOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="employeeDetailOpen = false">
+      <div x-show="employeeDetailOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-xl">
           <div class="modal-head">
             <div class="flex items-center gap-3">
@@ -4049,7 +4075,7 @@
       </section>
 
       <!-- ATTENDANCE RECAP CREATE MODAL -->
-      <div x-show="attendanceRecapModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="attendanceRecapModalOpen = false">
+      <div x-show="attendanceRecapModalOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-md">
           <div class="modal-head"><div><div class="modal-title">Buat Rekap Absensi</div><div class="modal-desc">Pilih periode rekap yang akan dibuat.</div></div><button class="icon-btn" @click="attendanceRecapModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-4">
@@ -4061,7 +4087,7 @@
       </div>
 
       <!-- ATTENDANCE NOTE MODAL -->
-      <div x-show="attendanceNoteOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="attendanceNoteOpen = false">
+      <div x-show="attendanceNoteOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-md">
           <div class="modal-head"><div><div class="modal-title" x-text="attendanceNoteEditKey ? 'Edit Perizinan' : 'Tambah Perizinan'"></div><div class="modal-desc">Izin, sakit, cuti, alfa, atau keterangan lainnya.</div></div><button class="icon-btn" @click="attendanceNoteOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-4">
@@ -4095,7 +4121,7 @@
       </div>
 
       <!-- OVERTIME MODAL -->
-      <div x-show="overtimeModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="overtimeModalOpen = false">
+      <div x-show="overtimeModalOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-md">
           <div class="modal-head"><div><div class="modal-title" x-text="overtimeEditKey ? 'Edit Lembur' : 'Tambah Lembur'"></div><div class="modal-desc">Nominal lembur mengikuti gaji pokok + uang makan per hari.</div></div><button class="icon-btn" @click="overtimeModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-4">
@@ -4114,7 +4140,7 @@
       </div>
 
       <!-- ATTENDANCE SETTINGS MODAL -->
-      <div x-show="attendanceSettingsOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="attendanceSettingsOpen = false">
+      <div x-show="attendanceSettingsOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-lg">
           <div class="modal-head"><div><div class="modal-title">Pengaturan Absensi</div><div class="modal-desc">Jam masuk, toleransi, libur, dan aturan potong HK.</div></div><button class="icon-btn" @click="attendanceSettingsOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-4" x-show="attendanceSettingsForm">
@@ -4128,7 +4154,7 @@
       </div>
 
       <!-- ATTENDANCE IMPORT MODAL -->
-      <div x-show="attendanceImportOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="attendanceImportOpen = false">
+      <div x-show="attendanceImportOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-2xl">
           <div class="modal-head"><div><div class="modal-title">Import Data Mesin</div><div class="modal-desc">Langkah <span x-text="attendanceImportStep"></span> dari 3</div></div><button class="icon-btn" @click="attendanceImportOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-4">
@@ -4274,7 +4300,7 @@
         </div>
 
         <!-- PAYROLL CREATE MODAL -->
-        <div x-show="payrollCreateOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="closePayrollCreate()">
+        <div x-show="payrollCreateOpen" x-transition.opacity class="modal-backdrop no-print">
           <div class="modal-panel modal-lg">
             <div class="modal-head"><div><div class="modal-title">Buat Payroll</div><div class="modal-desc">Tentukan periode payroll dan periode absensi sumber.</div></div><button class="icon-btn" @click="closePayrollCreate()"><i data-lucide="x" class="icon"></i></button></div>
             <div class="modal-body space-y-4">
@@ -4370,7 +4396,7 @@
       </section>
 
       <!-- PAYROLL SETTINGS MODAL -->
-      <div x-show="payrollSettingsOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="payrollSettingsOpen = false">
+      <div x-show="payrollSettingsOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-md">
           <div class="modal-head"><div><div class="modal-title">Pengaturan Payroll</div><div class="modal-desc">HK standar, uang makan, dan koneksi HPP.</div></div><button class="icon-btn" @click="payrollSettingsOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-4" x-show="payrollSettingsForm">
@@ -4383,7 +4409,7 @@
       </div>
 
       <!-- PAYROLL REVISION MODAL -->
-      <div x-show="payrollRevisionOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="payrollRevisionOpen = false">
+      <div x-show="payrollRevisionOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-sm">
           <div class="modal-head"><div><div class="modal-title">Revisi Payroll</div><div class="modal-desc">Versi lama tetap tersimpan.</div></div><button class="icon-btn" @click="payrollRevisionOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body"><label class="label">Alasan Revisi <span class="req">*</span></label><textarea class="textarea" x-model="payrollRevisionReason" placeholder="Contoh: koreksi potongan BPJS"></textarea></div>
@@ -4392,7 +4418,7 @@
       </div>
 
       <!-- PAYROLL SUBMIT MODAL -->
-      <div x-show="payrollSubmitOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="payrollSubmitOpen = false">
+      <div x-show="payrollSubmitOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-lg">
           <div class="modal-head"><div><div class="modal-title">Ajukan Payroll</div><div class="modal-desc">Periksa ringkasan sebelum payroll dikunci untuk persetujuan.</div></div><button class="icon-btn" @click="payrollSubmitOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body space-y-4">
@@ -4414,7 +4440,7 @@
       </div>
 
       <!-- PAYROLL REJECT MODAL -->
-      <div x-show="payrollRejectOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="payrollRejectOpen = false">
+      <div x-show="payrollRejectOpen" x-transition.opacity class="modal-backdrop no-print">
         <div class="modal-panel modal-md">
           <div class="modal-head"><div><div class="modal-title">Tolak Payroll</div><div class="modal-desc">Alasan penolakan akan tampil pada detail dan riwayat payroll.</div></div><button class="icon-btn" @click="payrollRejectOpen = false"><i data-lucide="x" class="icon"></i></button></div>
           <div class="modal-body">
@@ -5239,7 +5265,7 @@
           </div>
           <div class="mt-3"><label class="label">Catatan</label><input class="input" x-model="purchaseReturnForm.notes" placeholder="Catatan return / alasan pengembalian"></div>
           <div class="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">
-            <b>Ganti Barang</b> mengurangi stok dan membentuk Piutang Supplier. <b>Ganti Biaya</b> mengurangi stok dan Utang Usaha supplier. Jurnal dibuat otomatis saat posting.
+            <b>Ganti Barang</b> hanya menggerakkan stok dan nilai stok (tanpa Piutang Supplier). <b>Ganti Biaya</b> mengurangi stok dan memotong Utang Usaha supplier; sisa yang tidak tertutup menjadi Piutang Supplier. Jurnal dibuat otomatis saat posting.
           </div>
         </div>
 
@@ -5287,8 +5313,57 @@
           <div class="input-icon w-56"><i data-lucide="search" class="icon icon-sm"></i><input class="input" placeholder="Cari utang / supplier / PO..." x-model="payableSearch"></div>
           <select class="select w-44" x-model="payableStatus"><option value="">Semua Status</option><option value="unpaid">Belum dibayar</option><option value="partial">Dibayar sebagian</option><option value="paid">Lunas</option></select>
           <select class="select w-44" x-model="payableSupplier"><option value="">Semua Supplier</option><template x-for="s in suppliers" :key="s.id"><option :value="s.id" x-text="s.name"></option></template></select>
-          <input type="date" class="input w-40" x-model="payableDateFrom" title="Dari tanggal">
-          <input type="date" class="input w-40" x-model="payableDateTo" title="Sampai tanggal">
+          <div class="relative" @click.outside="closePayableRange()">
+            <button type="button" class="input flex w-60 items-center justify-between gap-2 text-left" @click="togglePayableRange()">
+              <span class="flex min-w-0 items-center gap-2"><i data-lucide="calendar" class="icon icon-sm text-slate-400"></i><span class="truncate" :class="payableDateFrom || payableDateTo ? 'text-slate-800' : 'text-slate-400'" x-text="payableRangeLabel"></span></span>
+              <i data-lucide="chevron-down" class="icon icon-xs text-slate-400"></i>
+            </button>
+            <div x-show="payableRangeOpen" x-cloak class="date-range-popover">
+              <div class="flex items-center justify-between mb-2">
+                <button type="button" class="icon-btn icon-btn-sm" @click="payableCalendarMonth = shiftPayableCalendarMonth(payableCalendarMonths[0], -1)" aria-label="Bulan sebelumnya"><i data-lucide="chevron-left" class="icon icon-sm"></i></button>
+                <div class="grid flex-1 grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="text-center text-[11px] font-semibold text-slate-800" x-text="payableCalendarLabel(payableCalendarMonths[0])"></div>
+                  <div class="hidden md:block text-center text-[11px] font-semibold text-slate-800" x-text="payableCalendarLabel(payableCalendarMonths[1])"></div>
+                </div>
+                <button type="button" class="icon-btn icon-btn-sm" @click="payableCalendarMonth = shiftPayableCalendarMonth(payableCalendarMonths[0], 1)" aria-label="Bulan berikutnya"><i data-lucide="chevron-right" class="icon icon-sm"></i></button>
+              </div>
+              <div class="mb-2 flex flex-wrap gap-1">
+                <button type="button" class="date-range-preset" @click="setPayableRangePreset('today')">Hari ini</button>
+                <button type="button" class="date-range-preset" @click="setPayableRangePreset('7')">7 hari</button>
+                <button type="button" class="date-range-preset" @click="setPayableRangePreset('30')">30 hari</button>
+                <button type="button" class="date-range-preset" @click="setPayableRangePreset('month')">Bulan ini</button>
+              </div>
+              <div class="flex items-start gap-4">
+                <div class="w-full md:w-[204px]">
+                  <div class="grid grid-cols-7 mb-0.5 text-center text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                    <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+                  </div>
+                  <div class="grid grid-cols-7 gap-y-0.5" @mouseleave="clearPayableRangeHover()">
+                    <template x-for="day in payableCalendarDays(payableCalendarMonths[0])" :key="day.date">
+                      <button type="button" class="date-range-cell" :class="payableCalendarCellClass(day)" @click="selectPayableRangeDay(day.date)" @mouseenter="previewPayableRangeDay(day.date)" x-text="day.day"></button>
+                    </template>
+                  </div>
+                </div>
+                <div class="hidden md:block md:w-[204px]">
+                  <div class="grid grid-cols-7 mb-0.5 text-center text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                    <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+                  </div>
+                  <div class="grid grid-cols-7 gap-y-0.5" @mouseleave="clearPayableRangeHover()">
+                    <template x-for="day in payableCalendarDays(payableCalendarMonths[1])" :key="day.date">
+                      <button type="button" class="date-range-cell" :class="payableCalendarCellClass(day)" @click="selectPayableRangeDay(day.date)" @mouseenter="previewPayableRangeDay(day.date)" x-text="day.day"></button>
+                    </template>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+                <div class="text-[10px] text-slate-500" x-text="payableRangeLabel"></div>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="text-[10px] text-slate-500 hover:underline" @click="clearPayableRange()">Hapus filter</button>
+                  <button type="button" class="btn btn-primary btn-xs" @click="closePayableRange()">Terapkan</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -5447,6 +5522,7 @@
       <section x-show="page === 'receivables'">
         <div class="seg w-fit flex-wrap mb-4">
           <button class="seg-btn" :class="{ 'active': receivableTab === 'active' }" @click="receivableTab = 'active'">Piutang Aktif</button>
+          <button class="seg-btn" :class="{ 'active': receivableTab === 'supplier' }" @click="receivableTab = 'supplier'">Supplier</button>
           <button class="seg-btn" :class="{ 'active': receivableTab === 'collections' }" @click="receivableTab = 'collections'">Penagihan</button>
           <button class="seg-btn" :class="{ 'active': receivableTab === 'paid' }" @click="receivableTab = 'paid'">Lunas</button>
           <button class="seg-btn" :class="{ 'active': receivableTab === 'payments' }" @click="receivableTab = 'payments'">Riwayat Pembayaran</button>
@@ -5461,8 +5537,7 @@
               <select class="select w-40" x-model="receivableCustomer"><option value="">Semua Pelanggan</option><template x-for="c in customers" :key="c.id"><option :value="c.id" x-text="c.name"></option></template></select>
               <select class="select w-32" x-model="receivableSales"><option value="">Semua Sales</option><option>Fahri</option><option>Zainudin</option></select>
             </div>
-            <div class="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
-              <button class="btn btn-primary" @click="startCollectionCreate()"><i data-lucide="plus" class="icon icon-sm"></i> Buat Penagihan</button>
+            <div class="flex w-full items-center justify-end gap-2 sm:w-auto">
               <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2">
                 <span class="whitespace-nowrap text-[11px] font-medium uppercase tracking-wide text-slate-400">Total Piutang</span>
                 <span class="min-w-[7rem] text-right text-base font-bold tabular-nums text-amber-600" x-text="rp(filteredReceivablesTotal)"></span>
@@ -5477,6 +5552,38 @@
                   <tr><td x-text="i + 1"></td><td class="font-semibold" x-text="r.orderCode"></td><td><div class="font-semibold" x-text="customerName(r.customerId)"></div><span class="sub" x-text="customer(r.customerId).address"></span></td><td x-text="dateShort(r.schedule)"></td><td x-text="dateShort(r.due)"></td><td class="num" x-text="rp(r.total)"></td><td class="num" x-text="rp(r.cash + r.transfer)"></td><td class="num font-semibold text-amber-600" x-text="rp(r.unpaid)"></td><td x-text="r.sales"></td><td><span class="badge" :class="customer(r.customerId).week === 'Genap' ? 'badge-blue' : 'badge-yellow'" x-text="customer(r.customerId).week"></span></td><td x-text="customer(r.customerId).day"></td><td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'receivables', r)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td></tr>
                 </template>
                 <tr x-show="filteredReceivables.length === 0"><td colspan="12"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada piutang aktif</div><div class="text-xs text-slate-400">Piutang terbentuk setelah surat jalan dikonfirmasi dengan pembayaran sebagian.</div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div x-show="receivableTab === 'supplier'">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div class="text-[11px] text-slate-500">Piutang supplier dari return pembelian Ganti Biaya yang tidak tertutup utang. Ganti Barang tidak muncul di sini.</div>
+            <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2">
+              <span class="whitespace-nowrap text-[11px] font-medium uppercase tracking-wide text-slate-400">Total Piutang Supplier</span>
+              <span class="min-w-[7rem] text-right text-base font-bold tabular-nums text-amber-600" x-text="rp(supplierReceivableTotal)"></span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Sumber</th><th>Supplier</th><th>Tipe</th><th>Tanggal</th><th class="num">Total</th><th class="num">Terbayar</th><th class="num">Sisa</th><th>Status</th><th class="actions">Action</th></tr></thead>
+              <tbody>
+                <template x-for="(row, i) in filteredSupplierReceivables" :key="row.id">
+                  <tr>
+                    <td x-text="i + 1"></td>
+                    <td class="font-semibold" x-text="row.sourceCode"></td>
+                    <td x-text="supplierName(row.supplierId)"></td>
+                    <td><span class="badge" :class="row.sourceType === 'replace' ? 'badge-blue' : 'badge-amber'" x-text="row.sourceType === 'replace' ? 'Ganti Barang' : 'Ganti Biaya'"></span></td>
+                    <td x-text="dateShort(row.date)"></td>
+                    <td class="num" x-text="rp(row.total)"></td>
+                    <td class="num text-emerald-600" x-text="rp(row.paid)"></td>
+                    <td class="num font-semibold text-amber-600" x-text="rp(row.unpaid)"></td>
+                    <td><span class="badge" :class="supplierReceivableStatusBadge(row.status)" x-text="supplierReceivableStatusLabel(row.status)"></span></td>
+                    <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'supplier-receivables', row)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td>
+                  </tr>
+                </template>
+                <tr x-show="filteredSupplierReceivables.length === 0"><td colspan="10"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada piutang supplier</div><div class="text-xs text-slate-400">Piutang supplier hanya muncul dari return pembelian Ganti Biaya yang melebihi sisa utang.</div></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -5731,7 +5838,7 @@
   <!-- MODALS -->
 
   <!-- HPP REVISION MODAL -->
-  <div x-show="hppRevisionOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="hppRevisionOpen = false">
+  <div x-show="hppRevisionOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title">Revisi HPP</div><div class="modal-desc">Versi lama akan ditandai Digantikan dan versi baru dibuat sebagai Draft.</div></div><button class="icon-btn" @click="hppRevisionOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body">
@@ -5743,7 +5850,7 @@
   </div>
 
   <!-- HPP FINALIZE MODAL -->
-  <div x-show="hppFinalizeOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="hppFinalizeOpen = false">
+  <div x-show="hppFinalizeOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title">Finalisasi HPP</div><div class="modal-desc">Periksa ringkasan sebelum dokumen dikunci dan diterapkan ke harga modal.</div></div><button class="icon-btn" @click="hppFinalizeOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4" x-show="hppForm">
@@ -5772,7 +5879,7 @@
   </div>
 
   <!-- HPP HISTORY MODAL -->
-  <div x-show="hppHistoryOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="hppHistoryOpen = false">
+  <div x-show="hppHistoryOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title">Riwayat Biaya</div><div class="modal-desc" x-text="hppHistoryTitle"></div></div><button class="icon-btn" @click="hppHistoryOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-2">
@@ -5789,7 +5896,7 @@
   </div>
 
   <!-- PRICE TYPE MODAL -->
-  <div x-show="priceTypeModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="priceTypeModalOpen = false">
+  <div x-show="priceTypeModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title" x-text="priceTypeEditId ? 'Edit Tipe Harga' : 'Tambah Tipe Harga'"></div><div class="modal-desc">Tipe harga dipakai produk dan pelanggan.</div></div><button class="icon-btn" @click="priceTypeModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -5806,7 +5913,7 @@
   </div>
 
   <!-- CUSTOMER MODAL -->
-  <div x-show="customerModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="customerModalOpen = false">
+  <div x-show="customerModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-xl">
       <div class="modal-head"><div><div class="modal-title" x-text="customerEditId ? 'Edit Pelanggan' : 'Tambah Pelanggan'"></div><div class="modal-desc">Lengkapi data di bawah ini lalu klik simpan.</div></div><button class="icon-btn" @click="customerModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -5840,7 +5947,7 @@
   </div>
 
   <!-- PROMO MODAL -->
-  <div x-show="promoModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="promoModalOpen = false">
+  <div x-show="promoModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-xl">
       <div class="modal-head"><div><div class="modal-title" x-text="promoEditId ? 'Edit Promo' : 'Buat Promo'"></div><div class="modal-desc">Atur diskon harga atau bonus produk.</div></div><button class="icon-btn" @click="promoModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -5865,30 +5972,59 @@
     </div>
   </div>
 
-  <!-- RECIPE PREVIEW MODAL -->
-  <div x-show="recipePreviewOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="recipePreviewOpen = false">
+  <!-- PRODUCT DETAIL MODAL -->
+  <div x-show="recipePreviewOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
-      <div class="modal-head"><div><div class="modal-title">Resep Bahan Baku</div><div class="modal-desc" x-text="(recipePreviewProduct.name || '-') + ' • 1 ' + (recipePreviewProduct.unit || 'satuan')"></div></div><button class="icon-btn" @click="recipePreviewOpen = false"><i data-lucide="x" class="icon"></i></button></div>
+      <div class="modal-head"><div><div class="modal-title">Detail Produk</div><div class="modal-desc" x-text="(recipePreviewProduct.name || '-') + ' • ' + (recipePreviewProduct.code || '-')"></div></div><button class="icon-btn" @click="recipePreviewOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
-        <div class="text-[11px] text-slate-500" title="Daftar bahan baku untuk membuat 1 satuan produk">Daftar bahan baku untuk membuat 1 <span x-text="recipePreviewProduct.unit || 'satuan'"></span>.</div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>#</th><th>Barang</th><th>Satuan</th><th class="num">Qty per 1 <span x-text="recipePreviewProduct.unit || 'satuan'"></span></th><th class="num">Harga Rata-rata</th><th class="num">Subtotal</th></tr></thead>
-            <tbody>
-              <template x-for="(row, index) in recipeRows(recipePreviewProductId)" :key="row.id">
-                <tr>
-                  <td x-text="index + 1"></td>
-                  <td><div class="font-semibold" x-text="recipeMaterial(row.materialId).name || '-'"></div><span class="sub" x-text="recipeMaterial(row.materialId).code || ''"></span></td>
-                  <td x-text="recipeMaterial(row.materialId).unit || '-'"></td>
-                  <td class="num" x-text="fmt(row.qtyPerUnit)"></td>
-                  <td class="num" x-text="rp(recipeMaterial(row.materialId).purchasePrice)"></td>
-                  <td class="num font-semibold" x-text="rp((Number(row.qtyPerUnit) || 0) * (Number(recipeMaterial(row.materialId).purchasePrice) || 0))"></td>
-                </tr>
-              </template>
-              <tr x-show="recipeRows(recipePreviewProductId).length === 0"><td colspan="6"><div class="empty"><div class="font-semibold">Belum ada resep</div><div class="text-xs text-slate-400">Buka Edit Produk untuk menambahkan bahan baku.</div></div></td></tr>
-              <tr class="bg-slate-50 font-bold"><td colspan="5" class="text-right">Estimasi biaya bahan per <span x-text="recipePreviewProduct.unit || 'satuan'"></span></td><td class="num" x-text="rp(recipeRows(recipePreviewProductId).reduce((sum, row) => sum + (Number(row.qtyPerUnit) || 0) * (Number(recipeMaterial(row.materialId).purchasePrice) || 0), 0))"></td></tr>
-            </tbody>
-          </table>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Kategori</div><div class="font-semibold mt-1" x-text="categoryName(recipePreviewProduct.categoryId) || '-'"></div></div>
+          <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Satuan</div><div class="font-semibold mt-1" x-text="recipePreviewProduct.unit || '-'"></div></div>
+          <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">HPP</div><div class="font-semibold mt-1" x-text="rp(recipePreviewProduct.cost)"></div></div>
+          <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Status</div><span class="badge mt-1" :class="recipePreviewProduct.status ? 'badge-green' : 'badge-stone'" x-text="recipePreviewProduct.status ? 'Aktif' : 'Nonaktif'"></span></div>
+        </div>
+        <div class="seg w-fit">
+          <button class="seg-btn" :class="{ 'active': recipePreviewTab === 'prices' }" @click="recipePreviewTab = 'prices'">Daftar Harga</button>
+          <button class="seg-btn" :class="{ 'active': recipePreviewTab === 'recipe' }" @click="recipePreviewTab = 'recipe'">Bahan Baku (Resep)</button>
+        </div>
+        <div x-show="recipePreviewTab === 'prices'">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Tipe Harga</th><th>Keterangan</th><th class="num">Harga Jual</th></tr></thead>
+              <tbody>
+                <template x-for="type in activePriceTypes" :key="type.id">
+                  <tr>
+                    <td class="font-semibold" x-text="type.name"></td>
+                    <td class="text-slate-500" x-text="type.description || '-'"></td>
+                    <td class="num font-semibold" x-text="rp(productPrice(recipePreviewProduct, type.id))"></td>
+                  </tr>
+                </template>
+                <tr x-show="activePriceTypes.length === 0"><td colspan="3"><div class="empty py-4 text-xs text-slate-400">Belum ada tipe harga.</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div x-show="recipePreviewTab === 'recipe'">
+          <div class="text-[11px] text-slate-500 mb-2" title="Daftar bahan baku untuk membuat 1 satuan produk">Daftar bahan baku untuk membuat 1 <span x-text="recipePreviewProduct.unit || 'satuan'"></span>.</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Barang</th><th>Satuan</th><th class="num">Qty per 1 <span x-text="recipePreviewProduct.unit || 'satuan'"></span></th><th class="num">Harga Rata-rata</th><th class="num">Subtotal</th></tr></thead>
+              <tbody>
+                <template x-for="(row, index) in recipeRows(recipePreviewProductId)" :key="row.id">
+                  <tr>
+                    <td x-text="index + 1"></td>
+                    <td><div class="font-semibold" x-text="recipeMaterial(row.materialId).name || '-'"></div><span class="sub" x-text="recipeMaterial(row.materialId).code || ''"></span></td>
+                    <td x-text="recipeMaterial(row.materialId).unit || '-'"></td>
+                    <td class="num" x-text="fmt(row.qtyPerUnit)"></td>
+                    <td class="num" x-text="rp(recipeMaterial(row.materialId).purchasePrice)"></td>
+                    <td class="num font-semibold" x-text="rp((Number(row.qtyPerUnit) || 0) * (Number(recipeMaterial(row.materialId).purchasePrice) || 0))"></td>
+                  </tr>
+                </template>
+                <tr x-show="recipeRows(recipePreviewProductId).length === 0"><td colspan="6"><div class="empty"><div class="font-semibold">Belum ada resep</div><div class="text-xs text-slate-400">Buka Edit Produk untuk menambahkan bahan baku.</div></div></td></tr>
+                <tr class="bg-slate-50 font-bold"><td colspan="5" class="text-right">Estimasi biaya bahan per <span x-text="recipePreviewProduct.unit || 'satuan'"></span></td><td class="num" x-text="rp(recipeRows(recipePreviewProductId).reduce((sum, row) => sum + (Number(row.qtyPerUnit) || 0) * (Number(recipeMaterial(row.materialId).purchasePrice) || 0), 0))"></td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="recipePreviewOpen = false">Tutup</button></div>
@@ -5896,7 +6032,7 @@
   </div>
 
   <!-- CATEGORY MODAL -->
-  <div x-show="categoryModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="categoryModalOpen = false">
+  <div x-show="categoryModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title" x-text="(categoryEditId ? 'Edit' : 'Tambah') + ' Kategori ' + (categoryType === 'product' ? 'Produk' : 'Barang')"></div><div class="modal-desc">Kategori dipakai untuk mengelompokkan master.</div></div><button class="icon-btn" @click="categoryModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -5909,7 +6045,7 @@
   </div>
 
   <!-- MATERIAL MODAL -->
-  <div x-show="materialModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="materialModalOpen = false">
+  <div x-show="materialModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title" x-text="materialEditId ? 'Edit Barang' : 'Tambah Barang'"></div><div class="modal-desc">Bahan baku, kemasan, atau alat untuk purchasing.</div></div><button class="icon-btn" @click="materialModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -5942,7 +6078,7 @@
   </div>
 
   <!-- SUPPLIER MODAL -->
-  <div x-show="supplierModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="supplierModalOpen = false">
+  <div x-show="supplierModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title" x-text="supplierEditId ? 'Edit Supplier' : 'Tambah Supplier'"></div><div class="modal-desc">Data pemasok bahan mentah.</div></div><button class="icon-btn" @click="supplierModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -5963,7 +6099,7 @@
   </div>
 
   <!-- WAREHOUSE MODAL -->
-  <div x-show="warehouseModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="warehouseModalOpen = false">
+  <div x-show="warehouseModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title" x-text="warehouseEditId ? 'Edit Gudang' : 'Tambah Gudang'"></div><div class="modal-desc">Lengkapi data gudang.</div></div><button class="icon-btn" @click="warehouseModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4"><div><label class="label">Nama Gudang <span class="req">*</span></label><input class="input" x-model="warehouseForm.name"></div><div><label class="label">Alamat Lengkap <span class="req">*</span></label><textarea class="textarea" x-model="warehouseForm.address"></textarea></div></div>
@@ -5972,7 +6108,7 @@
   </div>
 
   <!-- STOCK MODAL -->
-  <div x-show="stockModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="stockModalOpen = false">
+  <div x-show="stockModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Tambah Stock</div><div class="modal-desc">Catat barang masuk ke gudang.</div></div><button class="icon-btn" @click="stockModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -5986,7 +6122,7 @@
   </div>
 
   <!-- OPNAME MODAL -->
-  <div x-show="opnameModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="opnameModalOpen = false">
+  <div x-show="opnameModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Stock Opname</div><div class="modal-desc">Input (+) menambah stok, (-) mengurangi stok.</div></div><button class="icon-btn" @click="opnameModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6000,7 +6136,7 @@
   </div>
 
   <!-- MATERIAL OPNAME MODAL -->
-  <div x-show="materialOpnameModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="materialOpnameModalOpen = false">
+  <div x-show="materialOpnameModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Stock Opname Barang</div><div class="modal-desc">Input (+) menambah stok, (-) mengurangi stok barang.</div></div><button class="icon-btn" @click="materialOpnameModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6021,7 +6157,7 @@
   </div>
 
   <!-- FINANCE MODAL -->
-  <div x-show="financeModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="financeModalOpen = false">
+  <div x-show="financeModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title" x-text="(financeEditId ? 'Edit' : 'Buat') + ' Transaksi ' + (financeTab === 'income' ? 'Pendapatan' : 'Pengeluaran')"></div><div class="modal-desc">Lengkapi data transaksi.</div></div><button class="icon-btn" @click="financeModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6040,7 +6176,7 @@
   </div>
 
   <!-- USER MODAL -->
-  <div x-show="userModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="userModalOpen = false">
+  <div x-show="userModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title" x-text="userEditId ? 'Edit Pengguna' : 'Pengguna Baru'"></div><div class="modal-desc">Atur akun pengguna dan role akses.</div></div><button class="icon-btn" @click="userModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6054,7 +6190,7 @@
   </div>
 
   <!-- ROLE MODAL -->
-  <div x-show="roleModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="roleModalOpen = false">
+  <div x-show="roleModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title" x-text="roleEditId ? 'Edit Role' : 'Role Baru'"></div><div class="modal-desc">Atur nama role dan izin akses.</div></div><button class="icon-btn" @click="roleModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6066,7 +6202,7 @@
   </div>
 
   <!-- PAYMENT UPLOAD MODAL -->
-  <div x-show="paymentModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="paymentModalOpen = false">
+  <div x-show="paymentModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-sm">
       <div class="modal-head"><div><div class="modal-title">Tambahkan Pembayaran</div><div class="modal-desc">Unggah bukti pembayaran.</div></div><button class="icon-btn" @click="paymentModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4"><div><label class="label">Bukti Pembayaran</label><input type="file" class="input pt-2" accept="image/*" @change="paymentForm.proof = $event.target.files[0]?.name || ''"></div><div><label class="label">Keterangan</label><textarea class="textarea" x-model="paymentForm.description"></textarea></div></div>
@@ -6076,7 +6212,7 @@
 
   <!-- RETURN MODAL -->
   <!-- SALES RETURN INSPECTION MODAL -->
-  <div x-show="salesReturnInspectionOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="salesReturnInspectionOpen = false">
+  <div x-show="salesReturnInspectionOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-xl">
       <div class="modal-head"><div><div class="modal-title">Penerimaan & Inspeksi Return</div><div class="modal-desc">Masukkan qty diterima dari gudang, lalu bagi menjadi stok dan reject.</div></div><button class="icon-btn" @click="salesReturnInspectionOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6122,7 +6258,7 @@
   </div>
 
   <!-- SALES RETURN REPLACEMENT MODAL -->
-  <div x-show="salesReturnReplacementOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="salesReturnReplacementOpen = false">
+  <div x-show="salesReturnReplacementOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title">Surat Jalan Return — Pengembalian</div><div class="modal-desc">Qty pengganti mengikuti qty yang disetujui Manager.</div></div><button class="icon-btn" @click="salesReturnReplacementOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6143,7 +6279,7 @@
   </div>
 
   <!-- CUSTOMER CREDIT REFUND MODAL -->
-  <div x-show="salesReturnRefundOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="salesReturnRefundOpen = false">
+  <div x-show="salesReturnRefundOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Kembalikan Saldo Kredit</div><div class="modal-desc" x-text="customerName(salesReturnRefundForm.customerId)"></div></div><button class="icon-btn" @click="salesReturnRefundOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6160,7 +6296,7 @@
   </div>
 
   <!-- RETURN REJECT MODAL -->
-  <div x-show="returnRejectOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="returnRejectOpen = false">
+  <div x-show="returnRejectOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Tolak Return Barang</div><div class="modal-desc">Return tidak akan mengubah stok atau piutang.</div></div><button class="icon-btn" @click="returnRejectOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6171,7 +6307,7 @@
   </div>
 
   <!-- RETURN SHIPMENT EDIT MODAL -->
-  <div x-show="returnShipmentEditOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="returnShipmentEditOpen = false">
+  <div x-show="returnShipmentEditOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Edit Surat Jalan Return</div><div class="modal-desc">Atur tanggal, driver, armada, dan gudang.</div></div><button class="icon-btn" @click="returnShipmentEditOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6187,7 +6323,7 @@
   </div>
 
   <!-- RETURN PHOTO PREVIEW -->
-  <div x-show="returnPhotoPreview.open" x-transition.opacity class="modal-backdrop no-print" @click.self="closeReturnPhoto()">
+  <div x-show="returnPhotoPreview.open" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title">Foto Return</div></div><button class="icon-btn" @click="closeReturnPhoto()"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body flex items-center justify-center bg-slate-950 rounded-b-xl"><img :src="returnPhotoPreview.url" class="max-h-[75vh] max-w-full object-contain" alt="Foto return"></div>
@@ -6195,7 +6331,7 @@
   </div>
 
   <!-- ORDER DEBT ALERT MODAL -->
-  <div x-show="orderDebtOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="cancelOrderDebt()">
+  <div x-show="orderDebtOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Tagihan Belum Lunas</div><div class="modal-desc">Pelanggan ini masih punya tagihan yang belum lunas.</div></div><button class="icon-btn" @click="cancelOrderDebt()"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6211,7 +6347,7 @@
   </div>
 
   <!-- ORDER REJECT MODAL -->
-  <div x-show="orderRejectOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="orderRejectOpen = false">
+  <div x-show="orderRejectOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Tolak Order</div><div class="modal-desc">Alasan penolakan wajib diisi.</div></div><button class="icon-btn" @click="orderRejectOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body"><label class="label">Alasan Penolakan <span class="req">*</span></label><textarea class="textarea" x-model="orderRejectReason" placeholder="Contoh: harga atau qty perlu dikoreksi"></textarea></div>
@@ -6220,7 +6356,7 @@
   </div>
 
   <!-- CAMERA MODAL -->
-  <div x-show="cameraOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="cameraOpen = false">
+  <div x-show="cameraOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Ambil Foto Order</div><div class="modal-desc" x-text="cameraCustomer ? cameraCustomer.name : ''"></div></div><button class="icon-btn" @click="cameraOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body"><div class="rounded-2xl bg-slate-900 h-64 flex flex-col items-center justify-center text-white/70"><i data-lucide="image" class="icon" style="width:54px;height:54px"></i><span class="text-xs mt-3">Preview kamera (demo)</span></div></div>
@@ -6229,7 +6365,7 @@
   </div>
 
   <!-- ORDER PREVIEW MODAL -->
-  <div x-show="orderPreviewOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="closeOrderPreview()">
+  <div x-show="orderPreviewOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-xl">
       <div class="modal-head"><div><div class="modal-title">Preview Order</div><div class="modal-desc">Periksa kembali data sebelum submit.</div></div><button class="icon-btn" @click="closeOrderPreview()"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6271,7 +6407,7 @@
   </div>
 
   <!-- DELIVERY PREVIEW MODAL -->
-  <div x-show="deliveryPreviewOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="deliveryPreviewOpen = false">
+  <div x-show="deliveryPreviewOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-xl">
       <div class="modal-head"><div><div class="modal-title">Preview Surat Jalan</div><div class="modal-desc">Pastikan periode, armada, dan order sudah benar.</div></div><button class="icon-btn" @click="deliveryPreviewOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6289,7 +6425,7 @@
   </div>
 
   <!-- COLLECTION PREVIEW MODAL -->
-  <div x-show="collectionPreviewOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="collectionPreviewOpen = false">
+  <div x-show="collectionPreviewOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-xl">
       <div class="modal-head"><div><div class="modal-title">Preview Surat Jalan Penagihan</div><div class="modal-desc" x-text="'Sales ' + collectionSales + ' • ' + dateShort(collectionDate)"></div></div><button class="icon-btn" @click="collectionPreviewOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6301,7 +6437,7 @@
   </div>
 
   <!-- REPORT MODAL -->
-  <div x-show="reportOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="reportOpen = false">
+  <div x-show="reportOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title">Download Laporan Penjualan</div><div class="modal-desc">Sesuaikan filter untuk mendapatkan laporan yang sesuai.</div></div><button class="icon-btn" @click="reportOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6315,7 +6451,7 @@
   </div>
 
   <!-- PURCHASE REQUEST DETAIL MODAL -->
-  <div x-show="prDetailOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="prDetailOpen = false">
+  <div x-show="prDetailOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title" x-text="'Purchase Request ' + (selectedPR.code || '')"></div><div class="modal-desc" x-text="selectedPR.purpose || ''"></div></div><button class="icon-btn" @click="prDetailOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6383,7 +6519,7 @@
   </div>
 
   <!-- PURCHASE REQUEST REJECT MODAL -->
-  <div x-show="prRejectOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="prRejectOpen = false">
+  <div x-show="prRejectOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Tolak Purchase Request</div><div class="modal-desc">Alasan penolakan wajib diisi dan akan tercatat di riwayat.</div></div><button class="icon-btn" @click="prRejectOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4"><div><label class="label">Alasan Penolakan <span class="req">*</span></label><textarea class="textarea" x-model="prRejectReason" placeholder="Contoh: Qty melebihi kebutuhan bulan ini"></textarea></div></div>
@@ -6392,7 +6528,7 @@
   </div>
 
   <!-- PURCHASE ORDER DETAIL MODAL -->
-  <div x-show="poDetailOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="poDetailOpen = false">
+  <div x-show="poDetailOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title" x-text="'Purchase Order ' + (selectedPO.code || '')"></div><div class="modal-desc" x-text="supplierName(selectedPO.supplierId)"></div></div><button class="icon-btn" @click="poDetailOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6466,7 +6602,7 @@
   </div>
 
   <!-- PO ADVANCE PAYMENT MODAL -->
-  <div x-show="poPaymentOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="poPaymentOpen = false">
+  <div x-show="poPaymentOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title" x-text="poPaymentScheme(poPaymentPO) === 'full' ? 'Bayar Lunas di Awal' : 'Bayar DP'"></div><div class="modal-desc" x-text="'PO ' + (poPaymentPO.code || '') + ' • ' + supplierName(poPaymentPO.supplierId)"></div></div><button class="icon-btn" @click="poPaymentOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6490,7 +6626,7 @@
   </div>
 
   <!-- PO CANCEL / REFUND MODAL -->
-  <div x-show="poCancelOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="poCancelOpen = false">
+  <div x-show="poCancelOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Batalkan PO</div><div class="modal-desc" x-text="'PO ' + (poCancelPO.code || '') + ' • ' + supplierName(poCancelPO.supplierId)"></div></div><button class="icon-btn" @click="poCancelOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6518,7 +6654,7 @@
   </div>
 
   <!-- PO PR ITEM PICKER MODAL -->
-  <div x-show="poPrPickerOpen" x-cloak x-transition.opacity class="modal-backdrop no-print" @click.self="cancelPoPrPicker()">
+  <div x-show="poPrPickerOpen" x-cloak x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-2xl">
       <div class="modal-head">
         <div>
@@ -6572,7 +6708,7 @@
   </div>
 
   <!-- PO PRICE EDIT MODAL -->
-  <div x-show="poPriceModalOpen" x-cloak x-transition.opacity class="modal-backdrop no-print" @click.self="poPriceModalOpen = false">
+  <div x-show="poPriceModalOpen" x-cloak x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-xl">
       <div class="modal-head"><div><div class="modal-title">Ubah Harga PO</div><div class="modal-desc" x-text="(poPriceEditPO.code || '-') + ' • ' + supplierName(poPriceEditPO.supplierId)"></div></div><button class="icon-btn" @click="poPriceModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-3">
@@ -6603,7 +6739,7 @@
   </div>
 
   <!-- PURCHASE ORDER REJECT MODAL -->
-  <div x-show="poRejectOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="poRejectOpen = false">
+  <div x-show="poRejectOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Tolak Purchase Order</div><div class="modal-desc">Alasan penolakan wajib diisi dan akan tercatat di riwayat.</div></div><button class="icon-btn" @click="poRejectOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4"><div><label class="label">Alasan Penolakan <span class="req">*</span></label><textarea class="textarea" x-model="poRejectReason" placeholder="Contoh: Harga belum sesuai kesepakatan"></textarea></div></div>
@@ -6612,7 +6748,7 @@
   </div>
 
   <!-- RECEIPT HISTORY MODAL -->
-  <div x-show="receiptHistoryOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="receiptHistoryOpen = false">
+  <div x-show="receiptHistoryOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Riwayat Penerimaan</div><div class="modal-desc" x-text="(selectedReceiptHistory.code || '-') + ' • ' + (selectedReceiptHistory.poCode || '')"></div></div><button class="icon-btn" @click="receiptHistoryOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body">
@@ -6631,7 +6767,7 @@
   </div>
 
   <!-- PURCHASE RETURN REJECT MODAL -->
-  <div x-show="purchaseReturnRejectOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="purchaseReturnRejectOpen = false">
+  <div x-show="purchaseReturnRejectOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Tolak Return Pembelian</div><div class="modal-desc">Return tidak akan mengubah stok, jurnal, atau utang.</div></div><button class="icon-btn" @click="purchaseReturnRejectOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6642,7 +6778,7 @@
   </div>
 
   <!-- PURCHASE RETURN DETAIL MODAL -->
-  <div x-show="purchaseReturnDetailOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="purchaseReturnDetailOpen = false">
+  <div x-show="purchaseReturnDetailOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title" x-text="'Return Pembelian ' + (selectedPurchaseReturn.code || '')"></div><div class="modal-desc" x-text="(selectedPurchaseReturn.poCode || '') + ' — ' + supplierName(selectedPurchaseReturn.supplierId)"></div></div><button class="icon-btn" @click="purchaseReturnDetailOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6680,8 +6816,8 @@
           <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Ganti Barang</div><div class="font-semibold" x-text="rp(selectedPurchaseReturn.replaceTotal || 0)"></div></div>
           <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Ganti Biaya</div><div class="font-semibold" x-text="rp(selectedPurchaseReturn.creditTotal || 0)"></div></div>
         </div>
-        <div x-show="selectedPurchaseReturn.status === 'posted' && selectedPurchaseReturn.replacementStatus === 'pending'" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">Barang Ganti Barang masih menunggu penggantian dari supplier. Nilai return dicatat sebagai Piutang Supplier.</div>
-        <div x-show="selectedPurchaseReturn.status === 'posted' && selectedPurchaseReturn.replacementStatus === 'received'" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">Ganti barang sudah diterima pada <b x-text="dateShort(selectedPurchaseReturn.replacementAt)"></b>. Stok dan Piutang Supplier sudah disesuaikan.</div>
+        <div x-show="selectedPurchaseReturn.status === 'posted' && ['pending','partial'].includes(selectedPurchaseReturn.replacementStatus)" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">Barang Ganti Barang masih menunggu penggantian dari supplier. Nilai return dicatat sebagai Barang Ganti Supplier (clearing stok), bukan Piutang Supplier. Penerimaan dapat dilakukan bertahap.</div>
+        <div x-show="selectedPurchaseReturn.status === 'posted' && selectedPurchaseReturn.replacementStatus === 'received'" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">Ganti barang sudah diterima pada <b x-text="dateShort(selectedPurchaseReturn.replacementAt)"></b>. Stok dan nilai stok sudah disesuaikan; tidak ada Piutang Supplier.</div>
         <details class="history-details">
           <summary class="history-summary">
             <span>Riwayat</span>
@@ -6697,18 +6833,72 @@
       </div>
       <div class="modal-foot modal-foot-split">
         <div class="modal-actions modal-actions-left">
+          <button x-show="selectedPurchaseReturn.status === 'pending_approval' && canApproveReturn" class="btn btn-outline text-red-600" @click="openRejectPurchaseReturn(selectedPurchaseReturn); purchaseReturnDetailOpen = false">Tolak</button>
           <button x-show="selectedPurchaseReturn.status === 'posted'" class="btn btn-danger" @click="voidPurchaseReturn(selectedPurchaseReturn); purchaseReturnDetailOpen = false">Batalkan Return</button>
         </div>
         <div class="modal-actions modal-actions-right">
           <button class="btn btn-outline" @click="purchaseReturnDetailOpen = false">Tutup</button>
-          <button x-show="selectedPurchaseReturn.status === 'posted' && selectedPurchaseReturn.replacementStatus === 'pending'" class="btn btn-primary" @click="receivePurchaseReturnReplacement(selectedPurchaseReturn); purchaseReturnDetailOpen = false">Terima Ganti Barang</button>
+          <button x-show="selectedPurchaseReturn.status === 'pending_approval' && canApproveReturn" class="btn btn-primary" @click="approvePurchaseReturn(selectedPurchaseReturn); purchaseReturnDetailOpen = false"><i data-lucide="check" class="icon icon-sm"></i> Setujui & Posting</button>
+          <button x-show="selectedPurchaseReturn.status === 'posted' && ['pending','partial'].includes(selectedPurchaseReturn.replacementStatus)" class="btn btn-primary" @click="openPurchaseReturnReplacement(selectedPurchaseReturn)">Terima Ganti Barang</button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- PURCHASE RETURN REPLACEMENT MODAL -->
+  <div x-show="purchaseReturnReplacementOpen" x-transition.opacity class="modal-backdrop no-print">
+    <div class="modal-panel modal-xl">
+      <div class="modal-head"><div><div class="modal-title">Terima Ganti Barang</div><div class="modal-desc" x-text="(purchaseReturns.find(pr => pr.id === purchaseReturnReplacementId) || {}).code || ''"></div></div><button class="icon-btn" @click="purchaseReturnReplacementOpen = false"><i data-lucide="x" class="icon"></i></button></div>
+      <div class="modal-body space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div><label class="label">Tanggal Terima <span class="req">*</span></label><input type="date" class="input" x-model="purchaseReturnReplacementForm.date"></div>
+          <div class="md:col-span-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">Penerimaan bisa bertahap. Setiap qty yang diterima menambah stok dan nilai stok, lalu mengurangi nilai Barang Ganti Supplier (clearing). Tidak ada kas/bank dan tidak ada Piutang Supplier.</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Barang</th><th class="num">Qty Return</th><th class="num">Sudah Diterima</th><th class="num">Sisa</th><th class="num" style="width:150px">Qty Diterima Sekarang</th></tr></thead>
+            <tbody>
+              <template x-for="(row, index) in purchaseReturnReplacementForm.items" :key="row.materialId + '-' + index">
+                <tr>
+                  <td><div class="font-semibold" x-text="row.name"></div><span class="sub" x-text="fmt(row.returnQty) + ' ' + row.unit + ' • ' + rp(row.price)"></span></td>
+                  <td class="num" x-text="fmt(row.returnQty)"></td>
+                  <td class="num text-slate-500" x-text="fmt(row.received)"></td>
+                  <td class="num font-semibold text-amber-600" x-text="fmt(row.remaining)"></td>
+                  <td class="num"><input type="number" min="0" :max="row.remaining" :disabled="row.remaining <= 0" class="input input-sm w-28 text-right" x-model.number="row.qtyNow"><div x-show="row.remaining <= 0" class="text-[10px] text-emerald-600 mt-1">Sudah lengkap</div></td>
+                </tr>
+              </template>
+              <tr x-show="purchaseReturnReplacementForm.items.length === 0"><td colspan="5"><div class="empty py-4 text-xs text-slate-400">Tidak ada barang ganti.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-outline" @click="purchaseReturnReplacementOpen = false">Batal</button><button class="btn btn-primary" @click="savePurchaseReturnReplacement()">Simpan Penerimaan</button></div>
+    </div>
+  </div>
+
+  <!-- SUPPLIER RECEIVABLE PAYMENT MODAL -->
+  <div x-show="supplierReceivablePaymentOpen" x-transition.opacity class="modal-backdrop no-print">
+    <div class="modal-panel modal-md">
+      <div class="modal-head"><div><div class="modal-title">Terima Pembayaran Piutang Supplier</div><div class="modal-desc" x-text="(supplierReceivables.find(row => row.id === supplierReceivablePaymentId) || {}).sourceCode || ''"></div></div><button class="icon-btn" @click="supplierReceivablePaymentOpen = false"><i data-lucide="x" class="icon"></i></button></div>
+      <div class="modal-body space-y-4">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs grid grid-cols-2 gap-3">
+          <div><div class="text-slate-400">Supplier</div><div class="font-semibold mt-1" x-text="supplierName((supplierReceivables.find(row => row.id === supplierReceivablePaymentId) || {}).supplierId)"></div></div>
+          <div><div class="text-slate-400">Sisa Piutang</div><div class="font-bold text-amber-600 mt-1" x-text="rp((supplierReceivables.find(row => row.id === supplierReceivablePaymentId) || {}).unpaid)"></div></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="supplierReceivablePaymentForm.date"></div>
+          <div><label class="label">Nominal <span class="req">*</span></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="supplierReceivablePaymentForm.amount" placeholder="0"><span class="addon">Rp</span></div></div>
+        </div>
+        <div><label class="label">Kas/Bank <span class="req">*</span></label><select class="select" x-model="supplierReceivablePaymentForm.cashAccountId"><template x-for="account in cashAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
+        <div><label class="label">Keterangan</label><input class="input" x-model="supplierReceivablePaymentForm.note" placeholder="Catatan pembayaran"></div>
+        <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">Jurnal otomatis: <b>Dr Kas/Bank / Cr Piutang Supplier</b>.</div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-outline" @click="supplierReceivablePaymentOpen = false">Batal</button><button class="btn btn-primary" @click="saveSupplierReceivablePayment()">Simpan</button></div>
+    </div>
+  </div>
+
   <!-- PAYABLE PAYMENT MODAL -->
-  <div x-show="payablePaymentOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="payablePaymentOpen = false">
+  <div x-show="payablePaymentOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Pembayaran Utang</div><div class="modal-desc" x-text="(payables.find(p => p.id === payablePaymentId) || {}).code || ''"></div></div><button class="icon-btn" @click="payablePaymentOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6730,7 +6920,7 @@
   </div>
 
   <!-- PAYABLE DETAIL MODAL -->
-  <div x-show="payableDetailOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="payableDetailOpen = false">
+  <div x-show="payableDetailOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title" x-text="'Utang ' + (selectedPayable.code || '')"></div><div class="modal-desc" x-text="supplierName(selectedPayable.supplierId)"></div></div><button class="icon-btn" @click="payableDetailOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6743,32 +6933,32 @@
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
           <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Nilai Utang</div><div class="font-semibold" x-text="rp(selectedPayable.total)"></div></div>
-          <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">DP Diterapkan</div><div class="font-semibold text-blue-600" x-text="rp(selectedPayable.advanceApplied)"></div></div>
+          <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Uang Muka Diterapkan</div><div class="font-semibold text-blue-600" x-text="rp(selectedPayable.advanceApplied)"></div></div>
           <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Dibayar Kas/Bank</div><div class="font-semibold text-emerald-600" x-text="rp(selectedPayable.paid - (Number(selectedPayable.advanceApplied) || 0))"></div></div>
           <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Sisa</div><div class="font-semibold text-amber-600" x-text="rp(selectedPayable.unpaid)"></div></div>
         </div>
         <details class="history-details">
           <summary class="history-summary">
-            <span>Riwayat Pembayaran</span>
-            <span class="flex items-center gap-2"><span class="badge badge-slate" x-text="(selectedPayable.payments || []).length"></span><i data-lucide="chevron-down" class="icon icon-xs history-chevron"></i></span>
+            <span>Riwayat Transaksi</span>
+            <span class="flex items-center gap-2"><span class="badge badge-slate" x-text="payableTransactions(selectedPayable).length"></span><i data-lucide="chevron-down" class="icon icon-xs history-chevron"></i></span>
           </summary>
           <div class="history-body">
             <div class="table-wrap">
               <table class="data-table">
-                <thead><tr><th>#</th><th>No. Pembayaran</th><th>Tanggal</th><th class="num">Nominal</th><th>Kas/Bank</th><th>Jurnal</th><th>Input by</th></tr></thead>
+                <thead><tr><th>Tipe</th><th>Nomor</th><th>Tanggal</th><th class="num">Nominal</th><th>Kas/Bank</th><th>Jurnal</th><th>Input by</th></tr></thead>
                 <tbody>
-                  <template x-for="(payment, index) in (selectedPayable.payments || [])" :key="payment.id">
+                  <template x-for="(row, index) in payableTransactions(selectedPayable)" :key="row.type + row.code + index">
                     <tr>
-                      <td x-text="index + 1"></td>
-                      <td class="font-semibold" x-text="payment.code"></td>
-                      <td x-text="dateShort(payment.date)"></td>
-                      <td class="num font-semibold" x-text="rp(payment.amount)"></td>
-                      <td x-text="payment.cashAccountName || accountName(payment.cashAccountId)"></td>
-                      <td x-text="(journals.find(j => j.id === payment.journalId) || {}).code || '-'"></td>
-                      <td x-text="userRoleLabel(payment.by, payment.byRole)"></td>
+                      <td><span class="badge" :class="row.badge" x-text="row.type"></span></td>
+                      <td class="font-semibold" x-text="row.code"></td>
+                      <td x-text="dateShort(row.date)"></td>
+                      <td class="num font-semibold" :class="row.amount < 0 ? 'text-amber-600' : 'text-slate-800'" x-text="(row.amount < 0 ? '−' : '') + rp(Math.abs(row.amount))"></td>
+                      <td x-text="row.account"></td>
+                      <td x-text="(journals.find(j => j.id === row.journalId) || {}).code || '-'"></td>
+                      <td x-text="userRoleLabel(row.by, row.byRole)"></td>
                     </tr>
                   </template>
-                  <tr x-show="(selectedPayable.payments || []).length === 0"><td colspan="7"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada pembayaran</div></div></td></tr>
+                  <tr x-show="payableTransactions(selectedPayable).length === 0"><td colspan="7"><div class="empty py-4"><div class="font-semibold">Belum ada transaksi</div></div></td></tr>
                 </tbody>
               </table>
             </div>
@@ -6782,8 +6972,19 @@
     </div>
   </div>
 
+  <!-- CLIPBOARD FALLBACK MODAL -->
+  <div x-show="clipboardFallbackOpen" x-transition.opacity class="modal-backdrop no-print">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head"><div><div class="modal-title">Salin Teks Manual</div><div class="modal-desc">Browser memblokir penyalinan otomatis. Teks di bawah sudah dipilih — tekan Ctrl+C / Cmd+C.</div></div><button class="icon-btn" @click="closeClipboardFallback()"><i data-lucide="x" class="icon"></i></button></div>
+      <div class="modal-body">
+        <textarea class="textarea h-64 w-full font-mono text-[11px] leading-relaxed" data-clipboard-fallback x-ref="clipboardFallbackTextarea" x-model="clipboardFallbackText" readonly></textarea>
+      </div>
+      <div class="modal-foot"><button class="btn btn-outline" @click="closeClipboardFallback()">Tutup</button><button class="btn btn-primary" @click="selectClipboardFallbackText()">Pilih Semua</button></div>
+    </div>
+  </div>
+
   <!-- ACCOUNT MODAL -->
-  <div x-show="accountModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="accountModalOpen = false">
+  <div x-show="accountModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title" x-text="accountEditId ? 'Edit Akun' : 'Tambah Akun'"></div><div class="modal-desc">Akun untuk Chart of Accounts dan jurnal.</div></div><button class="icon-btn" @click="accountModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6799,7 +7000,7 @@
   </div>
 
   <!-- JOURNAL DETAIL MODAL -->
-  <div x-show="journalDetailOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="journalDetailOpen = false">
+  <div x-show="journalDetailOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title" x-text="'Jurnal ' + (selectedJournal.code || '')"></div><div class="modal-desc" x-text="selectedJournal.description || ''"></div></div><button class="icon-btn" @click="journalDetailOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6848,7 +7049,7 @@
   </div>
 
   <!-- JOURNAL VOID MODAL -->
-  <div x-show="journalVoidOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="journalVoidOpen = false">
+  <div x-show="journalVoidOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Batalkan Jurnal</div><div class="modal-desc">Jurnal Diposting tidak dapat dihapus. Pembatalan wajib memiliki alasan.</div></div><button class="icon-btn" @click="journalVoidOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4"><div><label class="label">Alasan Pembatalan <span class="req">*</span></label><textarea class="textarea" x-model="journalVoidReason" placeholder="Contoh: Salah input akun"></textarea></div></div>
@@ -6857,7 +7058,7 @@
   </div>
 
   <!-- RECEIPT DETAIL MODAL -->
-  <div x-show="receiptDetailOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="receiptDetailOpen = false">
+  <div x-show="receiptDetailOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title" x-text="'Penerimaan ' + (selectedReceipt.code || '')"></div><div class="modal-desc" x-text="selectedReceipt.poCode || ''"></div></div><button class="icon-btn" @click="receiptDetailOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6908,7 +7109,7 @@
   </div>
 
   <!-- PRODUCTION DETAIL MODAL -->
-  <div x-show="productionDetailOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="productionDetailOpen = false">
+  <div x-show="productionDetailOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title" x-text="'Produksi ' + (selectedProduction.code || '')"></div><div class="modal-desc" x-text="productName(selectedProduction.productId) + ' • ' + dateShort(selectedProduction.date)"></div></div><button class="icon-btn" @click="productionDetailOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6966,7 +7167,7 @@
   </div>
 
   <!-- BANK ACCOUNT MODAL -->
-  <div x-show="bankAccountModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="bankAccountModalOpen = false">
+  <div x-show="bankAccountModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title" x-text="bankAccountEditId ? 'Edit Rekening' : 'Tambah Rekening'"></div><div class="modal-desc">Rekening kas atau bank untuk transaksi keuangan.</div></div><button class="icon-btn" @click="bankAccountModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -6996,7 +7197,7 @@
   </div>
 
   <!-- BANK TRANSFER MODAL -->
-  <div x-show="bankTransferModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="bankTransferModalOpen = false">
+  <div x-show="bankTransferModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-md">
       <div class="modal-head"><div><div class="modal-title">Mutasi Antar Rekening</div><div class="modal-desc">Pindahkan dana dari satu rekening ke rekening lain.</div></div><button class="icon-btn" @click="bankTransferModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -7016,7 +7217,7 @@
   </div>
 
   <!-- EXPORT FORMAT MODAL -->
-  <div x-show="exportModalOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="exportModalOpen = false">
+  <div x-show="exportModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-sm">
       <div class="modal-head"><div><div class="modal-title" x-text="exportModalTitle"></div><div class="modal-desc">Pilih format file yang akan diunduh.</div></div><button class="icon-btn" @click="exportModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
@@ -7040,7 +7241,7 @@
   </div>
 
   <!-- CONFIRM MODAL -->
-  <div x-show="confirm.open" x-transition.opacity class="modal-backdrop no-print" @click.self="confirm.open = false">
+  <div x-show="confirm.open" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-sm">
       <div class="modal-head"><div><div class="modal-title" x-text="confirm.title"></div><div class="modal-desc" x-text="confirm.message"></div></div><button class="icon-btn" @click="confirm.open = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body"><div class="flex items-start gap-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800"><i data-lucide="triangle-alert" class="icon icon-sm mt-0.5"></i><span>Pastikan data sudah benar. Perubahan ini langsung tersimpan di browser dan berlaku untuk demo berikutnya.</span></div></div>

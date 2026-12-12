@@ -101,7 +101,7 @@ Token warna didefinisikan di `assets/app.css`:
 
 ### Mobile
 - Bottom nav mengikuti role, maksimal 5 item dan selalu diakhiri **Akun**:
-  - Sales: Beranda, Order, Pelanggan, Akun.
+  - Sales: Beranda, Order, Pelanggan, Return, Akun.
   - Admin: Beranda, Order, Stock, Piutang, Akun.
   - Manager: Beranda, Order, Pembelian, Stock, Akun.
   - Supervisor: Beranda, Order, Stock, Piutang, Akun.
@@ -238,6 +238,8 @@ Aturan footer modal:
 - Aksi destruktif (`Batalkan`, `Void`, `Hapus`) dipisahkan di kiri.
 - Untuk footer kompleks, gunakan `.modal-foot-split` dengan `.modal-actions-left` dan `.modal-actions-right`.
 - Contoh PO: `Batalkan PO` di kiri; `Preview A4`, `Tolak`, `Setujui` di kanan dengan `Setujui` paling akhir.
+- **Klik backdrop tidak menutup modal.** Modal hanya ditutup lewat tombol X, tombol Tutup/Batal, atau aksi yang memang memproses lalu menutup.
+- Tabel riwayat di dalam expand/collapse (`history-details`) tampil full-width tanpa padding card-in-card; header dan sel dibuat compact, dan jarak antar baris list dirapatkan.
 | Picker nilai master di halaman/tabel | Popover lokal atau floating picker |
 
 Contoh halaman transaksi: **Buat Surat Jalan**, **Buat Purchase Request**.
@@ -652,26 +654,30 @@ Neraca Saldo:
 - Pilih PO, lalu gudang asal otomatis mengikuti penerimaan PO.
 - Setiap baris wajib memiliki qty, kondisi (`Bagus` / `Rusak`), dan tindakan (`Ganti Barang` / `Ganti Biaya`).
 - Qty dibatasi oleh sisa qty yang belum diretur dan stok gudang asal.
-- `Ganti Barang` membentuk Piutang Supplier; `Ganti Biaya` mengurangi Utang Usaha.
+- `Ganti Barang` hanya menggerakkan stok dan nilai stok, memakai akun clearing **Barang Ganti Supplier (1-1550)**; tidak membentuk Piutang Supplier dan tidak tampil di menu Piutang. `Ganti Biaya` mengurangi Utang Usaha, dan sisanya menjadi Piutang Supplier tunai.
 - Posting mengurangi stok, menambah `returnedQty` PO, dan membuat jurnal otomatis.
-- Aksi **Terima Ganti Barang** menambah stok pengganti dan mengurangi Piutang Supplier; return yang penggantinya sudah diterima tidak dapat dibatalkan.
+- Aksi **Terima Ganti Barang** memakai modal penerimaan bertahap (qty return, sudah diterima, sisa, qty diterima sekarang). Penerimaan menambah stok dan nilai stok, lalu mengurangi saldo Barang Ganti Supplier (clearing); tidak ada kas/bank dan tidak ada Piutang Supplier. Return yang penggantinya sudah diterima tidak dapat dibatalkan.
+- Detail return menampilkan **Setujui & Posting** dan **Tolak** untuk Manager pada status menunggu persetujuan.
 - Pembatalan return mengembalikan stok, payable, dan mem-void jurnal.
 - Jangan mencampur return pembelian dengan return penjualan; keduanya modul dan permission berbeda.
 
 ### 12.7 Utang Supplier
 
 - Utang/AP dibuat otomatis dari penerimaan posted; jangan input ulang manual.
+- Filter rentang tanggal memakai satu trigger + popover dual-calendar: dua bulan berdampingan, minggu mulai Minggu, endpoint hitam, rentang abu-abu, preset, serta Hapus/Terapkan. Di mobile tampil satu bulan.
 - Daftar utang menampilkan total, dibayar, sisa, jatuh tempo, dan status.
 - Pembayaran utang memilih akun Kas/Bank dan nominal ≤ sisa utang.
 - Posting pembayaran menghasilkan jurnal `Dr Utang Usaha / Cr Kas/Bank`.
-- Riwayat pembayaran ditampilkan di detail utang.
+- **Riwayat Transaksi** di detail utang menampilkan pembayaran dan potongan return Ganti Biaya dalam satu tabel compact full-width.
 - Pembayaran tidak boleh melebihi sisa utang.
+- Tombol **Bayar Utang** dari detail menutup detail terlebih dahulu agar modal pembayaran tidak tertutup.
 
 ### 12.8 Produksi & Resep (BOM)
 
 - Resep produk dikelola di halaman penuh Master Produk (Tambah/Edit Produk), bukan modal, karena form dan resep cukup panjang.
-- Tabel produk menampilkan badge jumlah bahan; klik untuk pratinjau resep read-only.
-- Harga Modal tidak dihitung otomatis dari resep.
+- Tabel produk ringkas memakai kolom **HPP**; daftar harga dan resep tidak ditampilkan di tabel utama.
+- Action **Detail** membuka modal dengan tab **Daftar Harga** dan **Bahan Baku (Resep)**; action Resep terpisah dihapus.
+- HPP tidak dihitung otomatis dari resep.
 - Buat Produksi memakai dialog lebar, bukan halaman baru.
 - Standar = qty resep × hasil produksi; baris manual tidak ditimpa saat qty hasil berubah.
 - Selisih wajib alasan; bahan tambahan juga wajib alasan.
@@ -737,6 +743,8 @@ Aturan:
 - Status memakai teks, bukan warna saja.
 - Kontras teks minimal 4.5:1 untuk teks utama.
 - Fokus terlihat; Escape menutup modal.
+- Tombol **Salin Teks** wajib memakai fallback bertingkat: Clipboard API → `execCommand('copy')` → modal salin manual dengan textarea terseleksi. Jangan hanya menampilkan toast gagal.
+- Iframe Live di Design Canvas diberi `allow="clipboard-write"` agar Clipboard API tidak diblokir Permissions Policy.
 - Bahasa UI: Indonesia, singkat, kata kerja.
 - Gunakan “Anda” untuk sapaan, bukan “kamu”.
 - Istilah konsisten:

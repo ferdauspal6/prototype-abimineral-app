@@ -120,7 +120,7 @@ Purchase Order (L3):
 - Saat penerimaan, biaya tambahan dialokasikan proporsional ke AP; jurnal mencatat beban tambahan dan utang supplier.
 - **Skema pembayaran PO**:
   - **Tempo** — utang penuh terbentuk saat penerimaan.
-  - **DP** — DP dalam nominal rupiah dibayar sebelum penerimaan dan dicatat sebagai **Uang Muka Pembelian**.
+  - **Uang Muka (DP)** — nominal uang muka rupiah dibayar sebelum penerimaan dan dicatat sebagai **Uang Muka Pembelian**.
   - **Lunas di Awal** — 100% total PO dibayar sebelum penerimaan.
 - DP dan Lunas di Awal hanya dapat dibayar setelah PO disetujui dan sebelum ada penerimaan.
 - **Tandai Terkirim** dan **Terima Barang** hanya tersedia setelah PO disetujui. Untuk skema DP/Lunas di Awal, keduanya baru muncul setelah pembayaran awal lunas. Skema Tempo tidak menunggu pembayaran.
@@ -132,7 +132,7 @@ Purchase Order (L3):
   - `Cr Uang Muka Pembelian` sebesar DP yang diterapkan
 - Seluruh DP dipakai pada penerimaan pertama. Jika nilai DP melebihi nilai penerimaan pertama, sisanya otomatis dipakai pada penerimaan berikutnya.
 - Master Supplier menyimpan default **skema pembayaran, DP nominal, dan termin**. Nilai ini hanya prefill dan tetap bisa diubah di PO.
-- Daftar PO memiliki kolom **Down Payment** setelah Total: menampilkan status DP dan nominal target, atau `-` untuk PO Tempo.
+- Daftar PO memiliki kolom **Item** berupa badge dan progress bar `jenis barang terpenuhi/total jenis barang` (satu jenis dihitung terpenuhi bila `receivedQty >= qty`), serta kolom **Uang Muka** yang menampilkan status dan nominal target, atau `-` untuk PO Tempo.
 - Edit PO dan **Ubah Harga** dikunci setelah ada pembayaran awal.
 - PO dapat dibatalkan pada status `draft`, `pending_approval`, `approved`, dan `sent` selama belum ada penerimaan.
 - Jika PO sudah dibayar DP/lunas, popup pembatalan menawarkan **refund**:
@@ -150,7 +150,7 @@ Purchase Order (L3):
 Chart of Accounts:
 - Akun awal mencakup aset, kewajiban, ekuitas, pendapatan, dan beban.
 - Saldo normal debit/kredit, akun induk, penanda Kas/Bank.
-- Akun kontrol (Piutang Usaha, Persediaan, Utang Usaha, Piutang Supplier, **Uang Muka Pembelian**) bertanda **Sistem** dan terkunci dari jurnal manual.
+- Akun kontrol (Piutang Usaha, Persediaan, Utang Usaha, Piutang Supplier, **Barang Ganti Supplier**, **Uang Muka Pembelian**) bertanda **Sistem** dan terkunci dari jurnal manual.
 - Akun sistem tidak dapat diedit/dihapus.
 - Akun yang sudah dipakai jurnal tidak dapat dihapus.
 - Saldo akun dihitung dari jurnal berstatus `posted`; jurnal void tidak dihitung.
@@ -291,8 +291,8 @@ Aturan utama:
 - Daftar HPP Harian memakai satu badge status: **Draft**, **Belum disetujui** (final lama yang belum diterapkan ke harga modal), dan **Selesai**. Kolom Versi dan Status terpisah dihapus; versi lama tidak ditampilkan di daftar.
 - Revisi membuat versi baru dan menandai versi lama **Digantikan**.
 - Draft boleh dihitung ulang dari data sumber; harga override dan penyusutan dipertahankan.
-- Finalisasi mengunci snapshot. Modal finalisasi menampilkan ringkasan detail dan **langsung menerapkan HPP ke harga modal** dengan nilai HPP 2 desimal; tidak ada langkah Terapkan ke Harga Modal terpisah.
-- Order baru menyimpan `costAtOrder` agar perubahan Harga Modal tidak mengubah COGS historis.
+- Finalisasi mengunci snapshot. Modal finalisasi menampilkan ringkasan detail dan **langsung menerapkan HPP ke kolom HPP produk** dengan nilai 2 desimal; tidak ada langkah Terapkan ke Harga Modal terpisah.
+- Order baru menyimpan `costAtOrder` agar perubahan HPP tidak mengubah COGS historis.
 - Self-test internal memverifikasi HPP Harian **13.852,76/Krt**.
 - Tab HPP: **Harian** dan **Bulanan**. Pengaturan HPP tidak lagi terpisah; hari kerja diambil dari Payroll dan parameter air diisi di form HPP.
 - **HPP Bulanan per Produk**:
@@ -384,17 +384,22 @@ Permission: `Stock`.
 - Saat disetujui dan diposting:
   - stok material berkurang dan `stockMovements` mencatat qty negatif,
   - `returnedQty` PO bertambah,
-  - **Ganti Barang** → `Dr Piutang Supplier / Cr Persediaan`,
+  - **Ganti Barang** → `Dr Barang Ganti Supplier (1-1550) / Cr Persediaan` (akun clearing, bukan piutang),
   - **Ganti Biaya** → `Dr Utang Usaha / Cr Persediaan` (atau `Cr Peralatan` untuk alat) dan payable PO dikurangi,
   - jurnal otomatis dibuat dengan source `purchase-return`.
-- Aksi **Terima Ganti Barang** menambah stok pengganti dan mengurangi Piutang Supplier.
+- Aksi **Terima Ganti Barang** membuka modal penerimaan bertahap: qty return, sudah diterima, sisa, dan qty diterima sekarang. Setiap penerimaan menambah stok dan nilai stok (moving average dihitung ulang), lalu mengurangi saldo Barang Ganti Supplier (clearing). Tidak ada kas/bank dan tidak ada Piutang Supplier.
+- Status penggantian: `pending` → `partial` → `received`.
 - Return posted dapat dibatalkan selama penggantian belum diterima; pembatalan mengembalikan stok, `returnedQty`, payable, dan mem-void jurnal.
 - Permission `Return Pembelian` untuk Admin, Manager, Supervisor, Developer.
 
 ### 2.9 Utang Supplier
 
+- Return pembelian **Ganti Biaya** memotong utang yang masih terbuka. Jika utang sudah lunas atau nilai return melebihi sisa utang, sisanya menjadi **Piutang Supplier** bertipe `credit` dan dapat diterima pembayarannya bertahap.
+- **Ganti Barang tidak membuat record Piutang Supplier**; penyelesaiannya hanya lewat penerimaan barang bertahap dan saldo akun clearing `1-1550`.
+- Tab **Piutang → Supplier** hanya menampilkan piutang dari Ganti Biaya (sumber return, supplier, total, terbayar, sisa, status); pembayaran tunai membuat jurnal `Dr Kas/Bank / Cr Piutang Supplier`.
+
 - Menu **Keuangan → Utang** menampilkan payable yang terbentuk otomatis dari penerimaan barang posted.
-- Filter **Dari Tanggal** dan **Sampai Tanggal** memfilter berdasarkan tanggal utang.
+- Filter tanggal memakai satu field **rentang tanggal** dengan popover dual-calendar (dua bulan berdampingan, minggu dimulai Minggu). Preset Hari ini/7 hari/30 hari/Bulan ini, tombol Terapkan/Hapus filter, dan tutup saat klik luar/Escape. Pola ini diterapkan ke filter Utang terlebih dahulu.
 - Kolom: nilai utang, dibayar, sisa, jatuh tempo, status, PO/penerimaan.
 - Aksi **Bayar** membuka form pembayaran:
   - tanggal,
@@ -405,8 +410,9 @@ Permission: `Stock`.
   - `paid` bertambah dan `unpaid` berkurang,
   - status menjadi `partial` atau `paid`,
   - jurnal otomatis `Dr Utang Usaha / Cr Kas/Bank`,
-  - riwayat pembayaran tersimpan di detail utang.
-- Detail utang memisahkan **DP Diterapkan**, **Dibayar Kas/Bank**, dan **Sisa**.
+  - riwayat transaksi tersimpan di detail utang.
+- Detail utang memisahkan **Uang Muka Diterapkan**, **Dibayar Kas/Bank**, dan **Sisa**.
+- Detail utang memiliki **Riwayat Transaksi** (bukan Riwayat Pembayaran) berisi pembayaran utang dan potongan return pembelian, dengan kolom Tipe, Nomor, Tanggal, Nominal, Kas/Bank, Jurnal, dan Input by. Tabel full-width dan compact di dalam expand/collapse.
 - Tab **Uang Muka** menampilkan seluruh pembayaran DP/Lunas di Awal:
   - nomor pembayaran, tanggal, supplier, PO,
   - nominal, terpakai, sisa, kas/bank, status,
@@ -416,9 +422,12 @@ Permission: `Stock`.
 
 ### 2.10 Produksi & Resep (BOM)
 
+- Master Produk memakai kolom **HPP** (bukan Harga Modal). Daftar harga dan resep tidak lagi ditampilkan di tabel utama; keduanya ada di action **Detail** dengan tab **Daftar Harga** dan **Bahan Baku (Resep)**.
+- Stock Barang hanya menampilkan produk aktif, dengan kolom **Nilai Total** dan **Nilai Satuan** (moving average); kolom Status dihapus.
+
 - Master Produk memiliki resep bahan baku per 1 satuan produk.
 - Tambah/Edit Produk memakai halaman penuh karena form dan resep cukup panjang.
-- Resep disimpan di `recipes` dan tidak menimpa Harga Modal.
+- Resep disimpan di `recipes` dan tidak menimpa HPP.
 - Buat Produksi mengurangi stok bahan baku dan menambah stok produk jadi.
 - **Buat Produksi memakai halaman penuh**, bukan modal.
 - Standar bahan dihitung otomatis dari resep × hasil produksi.
@@ -586,7 +595,7 @@ Setiap label grup dapat diklik untuk **expand/collapse**. Chevron berputar saat 
   - Pengaturan / Profil
   - Logout
 - Di mobile: bottom navigation mengikuti role, maksimal 5 item:
-  - **Sales**: Beranda, Order, Pelanggan, Akun.
+  - **Sales**: Beranda, Order, Pelanggan, Return, Akun.
   - **Admin**: Beranda, Order, Stock, Piutang, Akun.
   - **Manager**: Beranda, Order, Pembelian, Stock, Akun.
   - **Supervisor**: Beranda, Order, Stock, Piutang, Akun.
@@ -616,9 +625,9 @@ Setiap label grup dapat diklik untuk **expand/collapse**. Chevron berputar saat 
 | Detail Surat Jalan | `/dashboard/order/delivery/detail/{delivery}` | `Order Admin` |
 | Invoice Delivery | `/dashboard/order/delivery/invoice/{delivery}` | `Order Admin` |
 | Produk Delivery | `/dashboard/order/delivery/product/{delivery}` | `Order Admin` |
-| Return | `/dashboard/order/retur` | `Order Admin` |
-| Buat Return Penjualan | `/dashboard/order/retur/create` | `Order Admin` |
-| Detail Return Penjualan | `/dashboard/order/retur/{return}` | `Order Admin` |
+| Return Penjualan | `/dashboard/order/retur` | `Order` |
+| Buat Return Penjualan | `/dashboard/order/retur/create` | `Order` |
+| Detail Return Penjualan | `/dashboard/order/retur/{return}` | `Order` |
 | Stock Produk | `/dashboard/inventory/stock-product` | `Stock` |
 | Stock Barang | `/dashboard/inventory/stock-material` | `Stock` |
 | Buat Produksi | `/dashboard/inventory/stock-product/production-create` | `Stock` |
@@ -777,32 +786,33 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 
 ### 7.4 Return Penjualan
 
-1. Return dibuat dari menu **Return**, **Order Detail**, **Invoice**, **Surat Jalan Detail**, atau action **Return** pada order yang sudah dikirim.
-2. **Sales** mengisi return dari invoice toko:
+1. Return memiliki menu tersendiri **Penjualan → Return** (terpisah dari Order) dan juga dapat dibuat dari **Order Detail**, **Invoice**, **Surat Jalan Detail**, atau action **Return** pada order yang sudah dikirim. Role **Sales** dapat membuka daftar dan membuat return.
+2. Alasan return hanya **Barang Rusak**, **Expired**, dan **Lainnya**; judul bagian tidak memakai penomoran.
+3. **Sales** mengisi return dari invoice toko:
    - qty return per barang,
    - foto per baris (bisa lebih dari satu gambar dari galeri),
    - alasan dan keterangan,
    - penyelesaian per baris: **Ganti Barang** atau **Ganti Biaya**.
-3. Qty return dibatasi `qty terkirim − qty sudah diretur`.
-4. **Manager** melakukan review:
+4. Qty return dibatasi `qty terkirim − qty sudah diretur`. Baris yang sudah diretur penuh tetap tampil dengan penanda **Sudah diretur semua** dan input qty nonaktif.
+5. **Manager** melakukan review:
    - melihat foto per produk,
    - mengubah qty per baris,
    - mengubah penyelesaian Ganti Barang ↔ Ganti Biaya,
    - menyetujui atau menolak.
-5. Setelah disetujui, sistem menerbitkan **Surat Jalan Return — Penjemputan** dengan format mirip surat jalan pengiriman.
-6. Barang dijemput. Gudang mengecek fisik secara manual, lalu **Admin** mengisi penerimaan:
+6. Setelah disetujui, sistem menerbitkan **Surat Jalan Return — Penjemputan** dengan format mirip surat jalan pengiriman.
+7. Barang dijemput. Gudang mengecek fisik secara manual, lalu **Admin** mengisi penerimaan:
    - qty disetujui,
    - qty diterima,
    - qty kembali ke stock,
    - qty reject,
    - alasan reject dan catatan selisih.
-7. Validasi: `kembali ke stock + reject = qty diterima`.
-8. Jika qty diterima berbeda dari qty disetujui, selisih dicatat sebagai diskrepansi.
-9. **Ganti Barang**:
+8. Validasi: `kembali ke stock + reject = qty diterima`.
+9. Jika qty diterima berbeda dari qty disetujui, selisih dicatat sebagai diskrepansi.
+10. **Ganti Barang**:
    - setelah inspeksi, Admin/Manager menerbitkan **Surat Jalan Return — Pengembalian**,
    - qty pengganti mengikuti qty yang disetujui Manager,
    - return selesai setelah surat jalan pengembalian dibuat.
-10. **Ganti Biaya**:
+11. **Ganti Biaya**:
     - barang tetap dijemput dan diinspeksi untuk menentukan stock/reject,
     - tidak ada surat jalan pengembalian,
     - settlement dilakukan setelah inspeksi,
@@ -825,7 +835,7 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
     - Ganti Barang: `waiting_replacement → done`
     - Ganti Biaya: `done`
     - Plus `rejected` / `cancelled`.
-15. Tab daftar return: Semua, Perlu Disetujui, Perlu Dijemput, Menunggu Diterima, Perlu Inspeksi, Menunggu Pengganti, Selesai.
+15. Daftar return memakai pencarian dan filter **Status**. Baris tab tugas (Semua/Perlu Disetujui/Perlu Dijemput/Menunggu Diterima/Perlu Inspeksi/Menunggu Pengganti/Selesai) dihapus agar tidak duplikatif.
 16. Return lama tetap dapat dibaca. Data lama dengan penyelesaian Potong Tagihan, Ganti Uang, atau Hanya Stok tidak diubah otomatis.
 17. Return order **Sample gratis**:
     - nilai return Rp 0;

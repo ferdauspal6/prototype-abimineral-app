@@ -649,6 +649,7 @@ function startLoading(){
 function ensureIframe(frame){
   if (frame.iframe) return frame.iframe;
   var iframe = document.createElement('iframe');
+  iframe.setAttribute('allow','clipboard-write');
   iframe.setAttribute('scrolling','no');
   iframe.setAttribute('title', frame.screen.name);
   iframe.dataset.src = frameUrl(frame.screen);
