@@ -678,6 +678,8 @@ Neraca Saldo:
 - Tabel produk ringkas memakai kolom **HPP**; daftar harga dan resep tidak ditampilkan di tabel utama.
 - Action **Detail** membuka modal dengan tab **Daftar Harga** dan **Bahan Baku (Resep)**; action Resep terpisah dihapus.
 - HPP tidak dihitung otomatis dari resep.
+- HPP Bulanan memakai satu dokumen per produk per periode; pool biaya bulanan dibagi berdasarkan porsi qty produksi produk terhadap total qty periode.
+- Komponen BPJS di HPP dipisah menjadi **BPJS Ketenagakerjaan** dan **BPJS Kesehatan**.
 - Buat Produksi memakai dialog lebar, bukan halaman baru.
 - Standar = qty resep × hasil produksi; baris manual tidak ditimpa saat qty hasil berubah.
 - Selisih wajib alasan; bahan tambahan juga wajib alasan.

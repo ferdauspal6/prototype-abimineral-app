@@ -172,6 +172,7 @@ Jurnal Umum:
 - **Pendapatan Lainnya** dan **Pengeluaran Lainnya** langsung memilih:
   - akun CoA (revenue/expense),
   - akun Kas/Bank.
+- Filter tanggal memakai satu field rentang dengan popover dual-calendar (dua bulan berdampingan, minggu mulai Minggu), preset Hari ini/7 hari/30 hari/Bulan ini, serta Hapus/Terapkan.
 - Setiap transaksi otomatis membuat jurnal posted:
   - Pendapatan: `Dr Kas/Bank / Cr Akun Pendapatan`
   - Pengeluaran: `Dr Akun Beban / Cr Kas/Bank`
@@ -252,7 +253,7 @@ Aturan utama:
 - Harga bahan memakai rata-rata bergerak per tanggal produksi dan **tidak dapat diedit** di form HPP Harian.
 - Biaya produksi diisi langsung pada form **HPP Harian** (tab Biaya Bulanan sudah dihapus).
 - Setiap form memiliki **Periode Biaya**; nilai komponen disimpan juga ke pool biaya bulanan periode tersebut agar HPP Bulanan per produk tetap berjalan.
-- Sumber **Gaji Produksi, Uang Makan Produksi, dan BPJS Produksi** dapat **Payroll** atau **Manual** per dokumen HPP.
+- Sumber **Gaji Produksi, Uang Makan Produksi, BPJS Ketenagakerjaan, dan BPJS Kesehatan** dapat **Payroll** atau **Manual** per dokumen HPP.
 - Mode **Payroll**:
   - dropdown hanya berisi **3 payroll Posted terakhir** dan user memilih satu periode,
   - Gaji, Uang Makan, dan BPJS terisi otomatis dan read-only,
@@ -296,7 +297,9 @@ Aturan utama:
 - Self-test internal memverifikasi HPP Harian **13.852,76/Krt**.
 - Tab HPP: **Harian** dan **Bulanan**. Pengaturan HPP tidak lagi terpisah; hari kerja diambil dari Payroll dan parameter air diisi di form HPP.
 - **HPP Bulanan per Produk**:
-  - Pool = gaji + uang makan + BPJS + bonusan + reject + air + listrik + overhead.
+  - Satu dokumen HPP Bulanan = satu periode + satu produk.
+  - Form memilih produk; pool biaya bulanan dipakai bersama dan dialokasikan berdasarkan porsi qty produksi produk terhadap total qty periode.
+  - Pool = gaji + uang makan + BPJS Ketenagakerjaan + BPJS Kesehatan + bonusan + reject + air + listrik + overhead.
   - Gaji/Uang Makan/BPJS memakai toggle **Payroll/Manual** dengan checklist departemen, default **Produksi**.
   - **Rincian Reject** otomatis dan read-only dari selisih bahan baku (pemakaian aktual di atas standar) pada periode produksi.
   - **Overhead** dapat manual atau diambil dari tab Overhead (Stock Barang) kategori `Operasional Produksi` pada bulan produksi.
@@ -745,6 +748,7 @@ Role tidak otomatis memiliki permission; permission diatur per role melalui hala
 15. Template invoice dan surat jalan **tanpa logo** agar aman dicetak di printer dot matrix.
 16. Bulk action Order memiliki **Cetak + Konfirmasi**: membuka preview invoice dengan tombol Konfirmasi dan validasi order mana yang bisa dikonfirmasi.
 17. Metode pembayaran **Sample gratis**:
+    - hanya tersedia untuk Admin, Manager, Supervisor, dan Sales dengan `salesType = kantor`; Sales lapangan tidak dapat membuat sample;
     - semua barang Rp 0 dan ditandai bonus/sample;
     - promo, diskon, kelipatan, dan saldo kredit tidak berlaku;
     - wajib mengisi **Keperluan sample**;
@@ -876,7 +880,7 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 
 ### 7.5a HR
 
-1. **Data Pegawai**: NIP, PIN mesin, nama, kelompok, posisi, **jenis kontrak** (Tetap/Kontrak/Harian), gaji pokok, uang makan per hari, status, dan rekening.
+1. **Data Pegawai**: NIP, PIN mesin, nama, kelompok, posisi, **jenis kontrak** (Tetap/Kontrak/Harian), gaji pokok, uang makan per hari, status, rekening, serta **No. BPJS Ketenagakerjaan** dan **No. BPJS Kesehatan** (opsional).
    - Aksi **Detail** membuka modal read-only berisi data pegawai, foto, kontrak, gaji, bank, dan rekening.
    - **Foto (opsional)** dapat diunggah dan otomatis diperkecil/dikompres agar penyimpanan tetap ringan.
    - Tombol **Export** membuka modal pilihan format CSV/Excel.
@@ -923,9 +927,9 @@ Tab **Produk / Barang** di dalam halaman dihapus.
    - Rumus: gaji/hari = gaji pokok ÷ HK standar; gaji sesuai HK = gaji/hari × HK; tunjangan makan = uang makan × hari makan.
    - **Pot. Perizinan** dihitung dari potongan manual perizinan dan mengurangi total diterima.
    - **Tunj. Lembur** memakai nominal dari menu Lembur. Data lama tanpa nominal tetap memakai rumus HK lembur × (gaji/hari + uang makan/hari).
-   - Potongan BPJS karyawan diinput manual dan di-prefill dari payroll terakhir.
+   - Potongan **BPJS Ketenagakerjaan** dan **BPJS Kesehatan** diinput manual dan di-prefill dari payroll terakhir.
    - Kolom **BPJS Perusahaan** tidak ditampilkan lagi di payroll dan export.
-   - Komponen **BPJS** di HPP memakai total **Pot. BPJS Ket** (BPJS Ketenagakerjaan).
+   - Komponen HPP **BPJS Ketenagakerjaan** memakai total **Pot. BPJS Ket**; **BPJS Kesehatan** memakai total **Pot. BPJS Kes**. Jika nilai payroll 0, komponen BPJS Kesehatan dianggap tidak berlaku.
    - Payroll **tidak lagi mengirim langsung ke HPP**; integrasi dilakukan dari form HPP Harian dengan memilih payroll Diposting pada baris Gaji Produksi.
 6. **Export**: satu tombol **Export** membuka modal format CSV/Excel untuk pegawai, rekap absensi, dan payroll. Export rekap absensi memakai pilihan rentang tanggal (bisa lintas bulan) dan menyertakan sheet Data Scan pada rentang yang sama.
 7. **Self-test HR**: T1, T2, T3, T4, T5, T7. Dijalankan dari console developer; tidak lagi memakai tombol di halaman Data Pegawai.

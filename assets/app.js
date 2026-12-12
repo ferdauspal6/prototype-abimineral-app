@@ -359,8 +359,8 @@ function seedData() {
 
   const users = [
     { id:'u1', code:'U-0001', name:'Admin', username:'admin', email:'admin@abimineral.com', password:DEMO_PASSWORD, roles:['Admin'] },
-    { id:'u2', code:'U-0002', name:'Fahri', username:'fahri', email:'fahri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'] },
-    { id:'u3', code:'U-0003', name:'Zainudin', username:'zainudin', email:'zainudin@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'] },
+    { id:'u2', code:'U-0002', name:'Fahri', username:'fahri', email:'fahri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'lapangan' },
+    { id:'u3', code:'U-0003', name:'Zainudin', username:'zainudin', email:'zainudin@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'lapangan' },
     { id:'u4', code:'U-0004', name:'Sari', username:'sari', email:'sari@abimineral.com', password:DEMO_PASSWORD, roles:['Supervisor'] },
     { id:'u5', code:'U-0005', name:'Yanto', username:'yanto', email:'yanto@abimineral.com', password:DEMO_PASSWORD, roles:['Manager'] },
     { id:'u6', code:'U-0006', name:'Developer', username:'developer', email:'developer@abimineral.com', password:DEMO_PASSWORD, roles:['Developer'] }
@@ -1746,6 +1746,27 @@ function app() {
     get currentUserRecord() {
       return this.users.find(u => u.id === this.currentUserId) || null;
     },
+    ensureUserSalesTypes() {
+      (this.users || []).forEach(user => {
+        const isSales = (user.roles || []).includes('Sales');
+        if (isSales && !['kantor','lapangan'].includes(user.salesType)) user.salesType = 'lapangan';
+        if (!isSales) user.salesType = '';
+      });
+    },
+    ensurePayrollBpjsKes() {
+      (this.payrolls || []).forEach(doc => {
+        (doc.rows || []).forEach(row => {
+          if (row.potBpjsKes === undefined || row.potBpjsKes === null) row.potBpjsKes = 0;
+        });
+      });
+    },
+    get currentUserSalesType() {
+      return (this.currentUserRecord && this.currentUserRecord.salesType) || 'lapangan';
+    },
+    get canCreateSampleOrder() {
+      return ['Admin','Manager','Supervisor'].includes(this.role)
+        || (this.role === 'Sales' && this.currentUserSalesType === 'kantor');
+    },
     get currentUser() {
       const user = this.currentUserRecord;
       if (user) return user.name;
@@ -2528,6 +2549,9 @@ function app() {
       this.ensureDailyFundData();
       if (this.ensureCashBankAccounts()) this.saveStore();
       this.syncOrderAudit();
+      this.ensureHppBulananPerProduct();
+      this.ensureUserSalesTypes();
+      this.ensurePayrollBpjsKes();
       this.initHpp();
       if (this.canvasMode && !this.currentUserId) {
         const user = this.users.find(item => (item.roles || []).includes('Admin')) || this.users[0];
@@ -7725,7 +7749,7 @@ function app() {
     employeeDetailOpen: false, employeeDetailId: null,
     exportModalOpen: false, exportKind: 'employees', exportFormat: 'csv', exportFrom: '', exportTo: '',
     navCollapsedGroups: [],
-    employeeForm: { nip:'', pin:'', name:'', group:'Produksi', position:'Operator Mesin', contractType:'Tetap', joinDate:todayISO(), status:true, resignDate:'', basicSalary:0, mealPerDay:20000, bank:'', accountNumber:'', note:'', photo:'' },
+    employeeForm: { nip:'', pin:'', name:'', group:'Produksi', position:'Operator Mesin', contractType:'Tetap', joinDate:todayISO(), status:true, resignDate:'', basicSalary:0, mealPerDay:20000, bank:'', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
     attendancePeriod: previousMonthKey(todayISO().slice(0, 7)),
     attendanceTab: 'recap',
     attendanceView: 'list', attendanceRecapId: null,
@@ -7766,7 +7790,7 @@ function app() {
     hppMonthlyForm: {},
     hppSourcePeriod: '',
     hppSettingsForm: { workingDays: 26, waterLitersPerKrt: 10.5, waterPricePerM3: 7000, roundingMode:'none' },
-    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, listrik:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'produksi', overheadSource:'manual' },
+    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'produksi', overheadSource:'manual' },
     hppFinalizeOpen: false,
     hppEditId: null,
     hppDetailId: null,
@@ -7783,7 +7807,8 @@ function app() {
       return [
         { key:'gaji', label:'Gaji Produksi', employee:true },
         { key:'uang_makan', label:'Uang Makan Produksi', employee:true },
-        { key:'bpjs', label:'BPJS Produksi', employee:false },
+        { key:'bpjs', label:'BPJS Ketenagakerjaan', employee:false },
+        { key:'bpjs_kes', label:'BPJS Kesehatan', employee:false },
         { key:'listrik', label:'Listrik Produksi', employee:false },
         { key:'overhead', label:'Overhead', employee:false }
       ];
@@ -7792,7 +7817,8 @@ function app() {
       return [
         { key:'gaji', label:'Gaji Produksi', employee:true },
         { key:'uang_makan', label:'Uang Makan Produksi', employee:true },
-        { key:'bpjs', label:'BPJS Produksi', employee:false },
+        { key:'bpjs', label:'BPJS Ketenagakerjaan', employee:false },
+        { key:'bpjs_kes', label:'BPJS Kesehatan', employee:false },
         { key:'listrik', label:'Listrik Produksi', employee:false },
         { key:'overhead', label:'Overhead', employee:false },
         { key:'air', label:'Air', employee:false },
@@ -7952,7 +7978,7 @@ function app() {
       const linked = form.gaji && form.gaji.sourceType === 'payroll' && form.gaji.sourcePayrollPeriod;
       if (linked) this.applyHppPayrollToForm(form);
       else if (form.gaji && form.gaji.sourceType === 'payroll') {
-        ['gaji','uang_makan','bpjs'].forEach(key => {
+        ['gaji','uang_makan','bpjs','bpjs_kes'].forEach(key => {
           if (!form[key]) return;
           form[key].sourceType = 'manual';
           form[key].sourcePayrollId = '';
@@ -7972,7 +7998,8 @@ function app() {
       form.uang_makan.value = summary.uangMakan;
       form.uang_makan.employeeCount = summary.headcount;
       form.bpjs.value = summary.bpjs;
-      ['gaji','uang_makan','bpjs'].forEach(key => {
+      form.bpjs_kes.value = summary.bpjsKes;
+      ['gaji','uang_makan','bpjs','bpjs_kes'].forEach(key => {
         if (!form[key]) return;
         form[key].sourceType = 'payroll';
         form[key].sourcePayrollId = doc.id;
@@ -8090,7 +8117,7 @@ function app() {
     hppDefaultCostPeriod(date) {
       return previousMonthKey(String(date || todayISO()).slice(0, 7));
     },
-    hppMonthlyKeys() { return ['gaji','uang_makan','bpjs','listrik']; },
+    hppMonthlyKeys() { return ['gaji','uang_makan','bpjs','bpjs_kes','listrik']; },
     hppDefaultAirRate() {
       const liters = Number(this.hppSettings.waterLitersPerKrt) || 0;
       const price = Number(this.hppSettings.waterPricePerM3) || 0;
@@ -8165,6 +8192,7 @@ function app() {
       form.monthlyCosts.gaji = summary.gaji;
       form.monthlyCosts.uang_makan = summary.uangMakan;
       form.monthlyCosts.bpjs = summary.bpjs;
+      form.monthlyCosts.bpjs_kes = summary.bpjsKes;
       form.payrollEmployeeCount = summary.headcount;
     },
     hppPayrollPeriodsFor() {
@@ -8249,7 +8277,7 @@ function app() {
     },
     hppCostValueReadonly(component) {
       if (!this.hppForm) return false;
-      if (['gaji','uang_makan','bpjs'].includes(component)) return this.hppForm.payrollSource === 'payroll';
+      if (['gaji','uang_makan','bpjs','bpjs_kes'].includes(component)) return this.hppForm.payrollSource === 'payroll';
       return component === 'listrik';
     },
     get hppCostPayrollLabel() {
@@ -8272,7 +8300,7 @@ function app() {
         date:todayISO(), productId:'', allocationPercent:100,
         bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0,
         costPeriod:this.hppDefaultCostPeriod(todayISO()),
-        monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, listrik:0 },
+        monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 },
         waterLitersPerKrt:Number(this.hppSettings.waterLitersPerKrt) || 10.5,
         waterPricePerM3:Number(this.hppSettings.waterPricePerM3) || 7000,
         airPerDus:this.hppDefaultAirRate(), overheadPerDus:0,
@@ -8328,7 +8356,7 @@ function app() {
       (row.materials || []).forEach(material => {
         if (material.priceOverridden) overrides[material.materialId] = { price:material.price, reason:material.overrideReason || '' };
       });
-      const monthlyCosts = { gaji:0, uang_makan:0, bpjs:0, listrik:0 };
+      const monthlyCosts = { gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 };
       (row.costs || []).forEach(cost => {
         if (monthlyCosts[cost.component] !== undefined) monthlyCosts[cost.component] = Number(cost.monthlyValue) || 0;
       });
@@ -8606,9 +8634,10 @@ function app() {
         const perDus = round2(rawPerDus);
         let sourceType = 'manual';
         let note = '';
-        if (['gaji','uang_makan','bpjs'].includes(key) && this.hppForm.payrollSource === 'payroll' && this.hppForm.payrollPeriod) {
+        if (['gaji','uang_makan','bpjs','bpjs_kes'].includes(key) && this.hppForm.payrollSource === 'payroll' && this.hppForm.payrollPeriod) {
           sourceType = 'payroll';
           note = 'Payroll ' + monthLongLabel(this.hppForm.payrollPeriod) + ' • ' + (this.hppForm.payrollGroups || []).join(', ');
+          if (key === 'bpjs_kes' && value <= 0) note = 'Tidak berlaku — nilai BPJS Kesehatan payroll 0';
         } else if (key === 'listrik') {
           sourceType = 'pengeluaran';
           note = this.hppListrikOptionLabel(this.hppForm.listrikSource) + ' ' + monthLongLabel(this.hppForm.costPeriod);
@@ -8811,7 +8840,7 @@ function app() {
         let sourcePayrollPeriod = '';
         let note = '';
         let employeeCount = null;
-        if (['gaji','uang_makan','bpjs'].includes(key) && form.payrollSource === 'payroll' && form.payrollPeriod) {
+        if (['gaji','uang_makan','bpjs','bpjs_kes'].includes(key) && form.payrollSource === 'payroll' && form.payrollPeriod) {
           sourceType = 'payroll';
           sourcePayrollId = payrollDoc ? payrollDoc.id : '';
           sourcePayrollPeriod = form.payrollPeriod;
@@ -8940,7 +8969,7 @@ function app() {
       (next.materials || []).forEach(material => {
         if (material.priceOverridden) overrides[material.materialId] = { price:material.price, reason:material.overrideReason || '' };
       });
-      const monthlyCosts = { gaji:0, uang_makan:0, bpjs:0, listrik:0 };
+      const monthlyCosts = { gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 };
       (next.costs || []).forEach(cost => {
         if (monthlyCosts[cost.component] !== undefined) monthlyCosts[cost.component] = Number(cost.monthlyValue) || 0;
       });
@@ -8976,18 +9005,58 @@ function app() {
     },
 
     /* ---------- HPP BULANAN ---------- */
+    ensureHppBulananPerProduct() {
+      if (!Array.isArray(this.hppBulanan)) return;
+      const next = [];
+      this.hppBulanan.forEach(row => {
+        const products = Array.isArray(row.products) ? row.products : [];
+        const periodTotal = Number(row.totalDus) || products.reduce((sum, product) => sum + (Number(product.qtyDus) || 0), 0);
+        if (products.length <= 1) {
+          const product = products[0] || null;
+          row.pool = { bpjs_kes:0, ...(row.pool || {}) };
+          row.productId = row.productId || (product ? product.productId : '');
+          row.periodTotalDus = Number(row.periodTotalDus) || periodTotal;
+          row.allocationPercent = row.allocationPercent != null ? Number(row.allocationPercent) : (periodTotal > 0 && product ? (Number(product.qtyDus) || 0) / periodTotal * 100 : 0);
+          next.push(row);
+          return;
+        }
+        products.forEach((product, index) => {
+          const clone = JSON.parse(JSON.stringify(row));
+          clone.id = row.id + '-p' + index;
+          clone.pool = { bpjs_kes:0, ...(clone.pool || {}) };
+          clone.productId = product.productId;
+          clone.periodTotalDus = periodTotal;
+          clone.allocationPercent = periodTotal > 0 ? (Number(product.qtyDus) || 0) / periodTotal * 100 : 0;
+          clone.products = [product];
+          clone.code = 'HPB-' + row.period + '-' + (this.product(product.productId).code || 'PRODUK') + '-' + String(row.version || 1).padStart(4, '0');
+          clone.cogsTotal = Number(product.totalCost) || 0;
+          next.push(clone);
+        });
+      });
+      this.hppBulanan = next;
+    },
     hppBulananStatusLabel(status) { return { draft:'Draft', final:'Selesai', revised:'Direvisi' }[status] || status; },
     hppBulananStatusBadge(status) { return { draft:'badge-slate', final:'badge-green', revised:'badge-stone' }[status] || 'badge-slate'; },
     get filteredHppBulanan() {
       const q = String(this.hppBulananSearch || '').toLowerCase();
       return (this.hppBulanan || [])
         .filter(row => {
-          if (q && !((row.code || '') + ' ' + monthLongLabel(row.period)).toLowerCase().includes(q)) return false;
+          const productName = this.productName(row.productId || (row.products && row.products[0] ? row.products[0].productId : ''));
+          if (q && !((row.code || '') + ' ' + monthLongLabel(row.period) + ' ' + productName).toLowerCase().includes(q)) return false;
           if (this.hppBulananStatus && row.status !== this.hppBulananStatus) return false;
           if (this.hppBulananPeriodFilter && row.period !== this.hppBulananPeriodFilter) return false;
           return true;
         })
-        .sort((a, b) => String(b.period).localeCompare(String(a.period)) || Number(b.version) - Number(a.version));
+        .sort((a, b) => String(b.period).localeCompare(String(a.period)) || String(this.productName(a.productId || '')).localeCompare(String(this.productName(b.productId || ''))) || Number(b.version) - Number(a.version));
+    },
+    get hppBulananAvailableProducts() {
+      return this.hppBulananForm ? this.buildHppBulananProducts(this.hppBulananForm.period) : [];
+    },
+    hppBulananDocProductId(row) {
+      return (row && (row.productId || (row.products && row.products[0] ? row.products[0].productId : ''))) || '';
+    },
+    hppBulananDocQty(row) {
+      return Number(row && row.products && row.products[0] ? row.products[0].qtyDus : 0) || 0;
     },
     get hppBulananPeriodOptions() {
       return [...new Set((this.hppBulanan || []).map(row => row.period).filter(Boolean))].sort().reverse();
@@ -9025,6 +9094,7 @@ function app() {
         gaji:this.hppBulananCostValue(costPeriod, 'gaji'),
         uang_makan:this.hppBulananCostValue(costPeriod, 'uang_makan'),
         bpjs:this.hppBulananCostValue(costPeriod, 'bpjs'),
+        bpjs_kes:this.hppBulananCostValue(costPeriod, 'bpjs_kes'),
         air:this.hppBulananCostValue(period, 'air', costPeriod),
         listrik:this.hppBulananCostValue(period, 'listrik', costPeriod),
         overhead:this.hppBulananCostValue(period, 'overhead', costPeriod),
@@ -9064,6 +9134,12 @@ function app() {
           materials
         };
       });
+    },
+    hppBulananPeriodTotalDus(period) {
+      return this.buildHppBulananProducts(period).reduce((sum, product) => sum + (Number(product.qtyDus) || 0), 0);
+    },
+    hppBulananProductFor(period, productId) {
+      return this.buildHppBulananProducts(period).find(product => product.productId === productId) || null;
     },
     hppBulananProductionRejectRows(period) {
       const totals = {};
@@ -9125,34 +9201,54 @@ function app() {
       this.hppTab = 'bulanan';
       const period = todayISO().slice(0, 7);
       const costPeriod = previousMonthKey(period);
-      const pool = this.defaultHppBulananPool(period, costPeriod);
+      const products = this.buildHppBulananProducts(period);
+      const selected = products[0] || null;
+      const previous = (this.hppBulanan || []).find(row => row.period === period) || null;
+      const pool = previous ? { ...previous.pool, bpjs_kes:Number(previous.pool && previous.pool.bpjs_kes) || 0 } : this.defaultHppBulananPool(period, costPeriod);
       const rejectRows = this.hppBulananVarianceRejectRows(period);
       const hasPayroll = !!this.postedPayrollForPeriod(costPeriod);
       this.hppBulananEditId = null;
       this.hppBulananForm = {
         period,
         costPeriod,
-        includeBonus:true,
-        roundTariff:true,
+        productId:selected ? selected.productId : '',
+        periodTotalDus:products.reduce((sum, product) => sum + (Number(product.qtyDus) || 0), 0),
+        includeBonus:previous ? previous.includeBonus !== false : true,
+        roundTariff:previous ? previous.roundTariff !== false : true,
         pool,
-        payrollSource:hasPayroll ? 'payroll' : 'manual',
-        payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])],
-        payrollHeadcount:0,
-        overheadSource:'manual',
-        adjustmentPerDus:0,
-        bonusMode:'auto',
-        bonusTotal:pool.bonusan,
-        bonusOrderSignature:'',
-        bonusanRows:[],
+        payrollSource:previous ? (previous.payrollSource === 'payroll' ? 'payroll' : 'manual') : (hasPayroll ? 'payroll' : 'manual'),
+        payrollGroups:previous && Array.isArray(previous.payrollGroups) && previous.payrollGroups.length ? [...previous.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
+        payrollHeadcount:previous ? Number(previous.payrollHeadcount) || 0 : 0,
+        overheadSource:previous ? (previous.overheadSource === 'alat' ? 'alat' : 'manual') : 'manual',
+        adjustmentPerDus:previous ? Number(previous.adjustmentPerDus) || 0 : 0,
+        bonusMode:previous ? (previous.bonusMode || 'auto') : 'auto',
+        bonusTotal:previous ? Number(previous.bonusTotal) || 0 : Number(pool.bonusan) || 0,
+        bonusOrderSignature:previous ? previous.bonusOrderSignature || '' : '',
+        bonusanRows:previous ? JSON.parse(JSON.stringify(previous.bonusanRows || [])) : [],
         rejectMode:'detail',
         rejectTotal:rejectRows.reduce((sum, row) => sum + (Number(row.qty) || 0) * (Number(row.price) || 0), 0),
-        rejectRows,
-        products:this.buildHppBulananProducts(period)
+        rejectRows:previous && Array.isArray(previous.rejectRows) && previous.rejectRows.length ? JSON.parse(JSON.stringify(previous.rejectRows)) : rejectRows,
+        products:selected ? [selected] : []
       };
       if (this.hppBulananForm.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       if (this.hppBulananForm.overheadSource === 'alat') this.refreshHppBulananOverhead();
-      this.refreshHppBulananBonusRows();
+      if (this.hppBulananForm.bonusMode === 'auto') this.refreshHppBulananBonusRows();
       this.go('hpp-bulanan-create');
+      this.syncHppBulananProductSelect();
+    },
+    syncHppBulananProductSelect() {
+      setTimeout(() => {
+        const el = document.querySelector('select[x-model="hppBulananForm.productId"]');
+        if (el) el.value = this.hppBulananForm ? (this.hppBulananForm.productId || '') : '';
+      }, 250);
+    },
+    onHppBulananProductChange(productId) {
+      const form = this.hppBulananForm;
+      if (!form) return;
+      const product = this.hppBulananProductFor(form.period, productId);
+      form.productId = product ? product.productId : '';
+      form.products = product ? [product] : [];
+      form.periodTotalDus = this.hppBulananPeriodTotalDus(form.period);
     },
     reloadHppBulananPeriod() {
       if (!this.hppBulananForm) return;
@@ -9163,10 +9259,15 @@ function app() {
       const rejectRows = this.hppBulananVarianceRejectRows(form.period);
       form.rejectRows = rejectRows;
       form.rejectTotal = rejectRows.reduce((sum, row) => sum + (Number(row.qty) || 0) * (Number(row.price) || 0), 0);
-      form.products = this.buildHppBulananProducts(form.period);
+      const allProducts = this.buildHppBulananProducts(form.period);
+      form.periodTotalDus = allProducts.reduce((sum, product) => sum + (Number(product.qtyDus) || 0), 0);
+      const product = allProducts.find(item => item.productId === form.productId) || allProducts[0] || null;
+      form.productId = product ? product.productId : '';
+      form.products = product ? [product] : [];
       if (form.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       this.refreshHppBulananOverhead();
       if (form.bonusMode === 'auto') this.refreshHppBulananBonusRows();
+      this.syncHppBulananProductSelect();
     },
     reloadHppBulananCostPeriod() {
       if (!this.hppBulananForm) return;
@@ -9178,6 +9279,7 @@ function app() {
       form.pool.gaji = this.hppBulananCostValue(form.costPeriod, 'gaji');
       form.pool.uang_makan = this.hppBulananCostValue(form.costPeriod, 'uang_makan');
       form.pool.bpjs = this.hppBulananCostValue(form.costPeriod, 'bpjs');
+      form.pool.bpjs_kes = this.hppBulananCostValue(form.costPeriod, 'bpjs_kes');
       if (form.bonusMode === 'auto') this.refreshHppBulananBonusRows();
     },
     refreshHppBulananPayroll() {
@@ -9187,6 +9289,7 @@ function app() {
       form.pool.gaji = summary.gaji;
       form.pool.uang_makan = summary.uangMakan;
       form.pool.bpjs = summary.bpjs;
+      form.pool.bpjs_kes = summary.bpjsKes;
       form.payrollHeadcount = summary.headcount;
       if (form.bonusMode === 'auto') this.refreshHppBulananBonusRows();
     },
@@ -9464,7 +9567,7 @@ function app() {
     },
     get hppBulananBasePool() {
       const pool = this.hppBulananForm ? this.hppBulananForm.pool : {};
-      return ['gaji','uang_makan','bpjs','air','listrik','overhead'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0);
+      return ['gaji','uang_makan','bpjs','bpjs_kes','air','listrik','overhead'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0);
     },
     get hppBulananEffectivePool() {
       const form = this.hppBulananForm;
@@ -9472,6 +9575,7 @@ function app() {
       return this.hppBulananBasePool + (form.includeBonus ? this.hppBulananBonusTotal : 0) + this.hppBulananRejectTotal;
     },
     get hppBulananTotalDus() {
+      if (this.hppBulananForm && Number(this.hppBulananForm.periodTotalDus) > 0) return Number(this.hppBulananForm.periodTotalDus) || 0;
       return (this.hppBulananForm ? this.hppBulananForm.products : []).reduce((sum, product) => sum + (Number(product.qtyDus) || 0), 0);
     },
     get hppBulananAdjustmentPerDus() {
@@ -9523,8 +9627,9 @@ function app() {
       const form = this.hppBulananForm;
       if (!form) return 'Form HPP Bulanan belum tersedia';
       if (!form.period) return 'Periode wajib dipilih';
+      if (!form.productId) return 'Produk wajib dipilih';
       if (!(form.products || []).length) return 'Tidak ada produk dengan resep dan produksi pada periode ini';
-      if (this.hppBulananTotalDus <= 0) return 'Total Krt harus lebih dari 0';
+      if (this.hppBulananTotalDus <= 0) return 'Total Krt periode harus lebih dari 0';
       for (const product of form.products) {
         const name = this.productName(product.productId);
         if ((Number(product.qtyDus) || 0) <= 0) return 'Qty Krt ' + name + ' harus lebih dari 0';
@@ -9570,6 +9675,7 @@ function app() {
         gaji:Number(form.pool.gaji) || 0,
         uang_makan:Number(form.pool.uang_makan) || 0,
         bpjs:Number(form.pool.bpjs) || 0,
+        bpjs_kes:Number(form.pool.bpjs_kes) || 0,
         air:Number(form.pool.air) || 0,
         listrik:Number(form.pool.listrik) || 0,
         overhead:Number(form.pool.overhead) || 0,
@@ -9590,11 +9696,15 @@ function app() {
       }));
       const bonusPromoTotal = bonusRows.reduce((sum, row) => sum + (Number(row.qtyPromo) || 0), 0);
       const bonusSampleTotal = bonusRows.reduce((sum, row) => sum + (Number(row.qtySample) || 0), 0);
-      const version = (this.hppBulanan || []).filter(row => row.period === form.period).reduce((max, row) => Math.max(max, Number(row.version) || 0), 0) + 1;
+      const version = (this.hppBulanan || []).filter(row => row.period === form.period && row.productId === form.productId).reduce((max, row) => Math.max(max, Number(row.version) || 0), 0) + 1;
+      const productCode = this.product(form.productId).code || 'PRODUK';
       return {
         id:'hpb' + Date.now(),
-        code:'HPB-' + form.period + '-' + String(version).padStart(4, '0'),
+        code:'HPB-' + form.period + '-' + productCode + '-' + String(version).padStart(4, '0'),
         period:form.period,
+        productId:form.productId,
+        periodTotalDus:Number(form.periodTotalDus) || 0,
+        allocationPercent:this.hppBulananTotalDus > 0 ? (this.hppBulananProductsComputed.reduce((sum, product) => sum + (Number(product.qtyDus) || 0), 0) / this.hppBulananTotalDus) * 100 : 0,
         version,
         status,
         costPeriod:form.costPeriod,
@@ -9662,8 +9772,8 @@ function app() {
     askHppBulananFinalize() {
       const error = this.hppBulananValidationError();
       if (error) { this.notify(error, 'error'); return; }
-      const duplicate = (this.hppBulanan || []).find(row => row.period === this.hppBulananForm.period && row.status === 'final' && row.id !== this.hppBulananEditId);
-      if (duplicate) { this.notify('Sudah ada HPP Bulanan final untuk periode ini. Gunakan Revisi.', 'error'); return; }
+      const duplicate = (this.hppBulanan || []).find(row => row.period === this.hppBulananForm.period && row.productId === this.hppBulananForm.productId && row.status === 'final' && row.id !== this.hppBulananEditId);
+      if (duplicate) { this.notify('Sudah ada HPP Bulanan final untuk produk dan periode ini. Gunakan Revisi.', 'error'); return; }
       this.askConfirm('hpp-bulanan-finalize', null, 'Finalisasi HPP Bulanan?', 'Dokumen akan dikunci. COGS bulan: ' + this.rp(this.hppBulananCogsTotal) + '.', false, 'Finalisasi');
     },
     persistHppBulananFinal() {
@@ -9703,7 +9813,7 @@ function app() {
         costPeriod:row.costPeriod,
         includeBonus:row.includeBonus !== false,
         roundTariff:row.roundTariff !== false,
-        pool:{ ...row.pool },
+        pool:{ bpjs_kes:0, ...(row.pool || {}) },
         payrollSource:row.payrollSource === 'payroll' ? 'payroll' : 'manual',
         payrollGroups:Array.isArray(row.payrollGroups) && row.payrollGroups.length ? [...row.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollHeadcount:Number(row.payrollHeadcount) || 0,
@@ -9716,13 +9826,16 @@ function app() {
         rejectMode:'detail',
         rejectTotal:0,
         rejectRows:this.hppBulananVarianceRejectRows(row.period),
-        products:this.buildHppBulananProducts(row.period)
+        productId:row.productId || (row.products && row.products[0] ? row.products[0].productId : ''),
+        periodTotalDus:this.hppBulananPeriodTotalDus(row.period) || Number(row.totalDus),
+        products:this.buildHppBulananProducts(row.period).filter(product => product.productId === (row.productId || (row.products && row.products[0] ? row.products[0].productId : '')))
       };
       this.hppBulananForm.rejectTotal = this.hppBulananForm.rejectRows.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0), 0);
       if (this.hppBulananForm.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       if (this.hppBulananForm.overheadSource === 'alat') this.refreshHppBulananOverhead();
       this.hppTab = 'bulanan';
       this.go('hpp-bulanan-create');
+      this.syncHppBulananProductSelect();
     },
     viewHppBulanan(row) {
       if (!row) return;
@@ -9829,7 +9942,7 @@ function app() {
           '',
           'PENGELUARAN PRODUKSI'
         ];
-        [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].forEach(([key,label]) => lines.push(label + ': ' + this.rp((doc.pool || {})[key])));
+        [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS Ketenagakerjaan'],['bpjs_kes','BPJS Kesehatan'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].forEach(([key,label]) => lines.push(label + ': ' + this.rp((doc.pool || {})[key])));
         lines.push('Total Pool: ' + this.rp(doc.poolTotal));
         lines.push('');
         lines.push('HPP PER PRODUK');
@@ -9900,7 +10013,7 @@ function app() {
           '<tr class="dr-total-row"><td class="dr-strong">COGS Bulan</td><td class="num dr-strong">' + escape(this.rp2(doc.cogsTotal)) + '</td></tr>');
         html += table('Pengeluaran Produksi',
           '<th>Komponen</th><th class="num">Nilai</th>',
-          [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].map(([key,label]) => '<tr><td>' + label + '</td><td class="num">' + escape(this.rp((doc.pool || {})[key])) + '</td></tr>').join('') +
+          [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS Ketenagakerjaan'],['bpjs_kes','BPJS Kesehatan'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].map(([key,label]) => '<tr><td>' + label + '</td><td class="num">' + escape(this.rp((doc.pool || {})[key])) + '</td></tr>').join('') +
           '<tr class="dr-total-row"><td class="dr-strong">Total Pool</td><td class="num dr-strong">' + escape(this.rp(doc.poolTotal)) + '</td></tr>');
         html += table('HPP per Produk',
           '<th>Produk</th><th class="num">Krt</th><th class="num">Bahan / Krt</th><th class="num">HPP / Krt</th><th class="num">HPP / Pcs</th><th class="num">Biaya Produksi</th>',
@@ -9946,7 +10059,7 @@ function app() {
     },
     hppBulananVersionRows(row) {
       if (!row) return [];
-      return (this.hppBulanan || []).filter(item => item.period === row.period).sort((a, b) => Number(a.version) - Number(b.version));
+      return (this.hppBulanan || []).filter(item => item.period === row.period && item.productId === row.productId).sort((a, b) => Number(a.version) - Number(b.version));
     },
     openHppBulananRevision(row) {
       if (!row || row.status !== 'final') return;
@@ -9963,7 +10076,7 @@ function app() {
       const next = JSON.parse(JSON.stringify(old));
       next.id = 'hpb' + Date.now();
       next.version = (Number(old.version) || 1) + 1;
-      next.code = 'HPB-' + old.period + '-' + String(next.version).padStart(4, '0');
+      next.code = 'HPB-' + old.period + '-' + (this.product(old.productId).code || 'PRODUK') + '-' + String(next.version).padStart(4, '0');
       next.status = 'draft';
       next.createdBy = this.currentUser;
       next.createdAt = todayISO();
@@ -9996,7 +10109,9 @@ function app() {
         rejectMode:'detail',
         rejectTotal:0,
         rejectRows:this.hppBulananVarianceRejectRows(next.period),
-        products:this.buildHppBulananProducts(next.period)
+        productId:next.productId || (next.products && next.products[0] ? next.products[0].productId : ''),
+        periodTotalDus:this.hppBulananPeriodTotalDus(next.period) || Number(next.totalDus),
+        products:this.buildHppBulananProducts(next.period).filter(product => product.productId === (next.productId || (next.products && next.products[0] ? next.products[0].productId : '')))
       };
       this.hppBulananForm.rejectTotal = this.hppBulananForm.rejectRows.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0), 0);
       if (this.hppBulananForm.payrollSource === 'payroll') this.refreshHppBulananPayroll();
@@ -10005,6 +10120,7 @@ function app() {
       this.persist();
       this.notify('Revisi HPP Bulanan dibuat. Versi lama ditandai Direvisi.');
       this.go('hpp-bulanan-create');
+      this.syncHppBulananProductSelect();
     },
     askHppBulananApply(row) {
       if (!row || row.status !== 'final') { this.notify('Hanya HPP Bulanan final yang dapat diterapkan', 'error'); return; }
@@ -10036,7 +10152,7 @@ function app() {
     calculateHppBulanan(input) {
       const pool = input.pool || {};
       const includeBonus = input.includeBonus !== false;
-      const basePool = ['gaji','uang_makan','bpjs','air','listrik','overhead'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0);
+      const basePool = ['gaji','uang_makan','bpjs','bpjs_kes','air','listrik','overhead'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0);
       const bonusTotal = input.bonusTotal != null ? Number(input.bonusTotal) || 0 : Number(pool.bonusan) || 0;
       const rejectTotal = input.rejectTotal != null ? Number(input.rejectTotal) || 0 : Number(pool.reject) || 0;
       const adjustmentPerDus = Number(input.adjustmentPerDus) || 0;
@@ -10220,8 +10336,8 @@ function app() {
     openEmployee(employee = null) {
       this.employeeEditId = employee ? employee.id : null;
       this.employeeForm = employee
-        ? { nip:employee.nip, pin:employee.pin || '', name:employee.name, group:employee.group, position:employee.position, contractType:employee.contractType || 'Tetap', joinDate:employee.joinDate || todayISO(), status:employee.status !== false, resignDate:employee.resignDate || '', basicSalary:Number(employee.basicSalary) || 0, mealPerDay:Number(employee.mealPerDay) || Number(this.hrSettings.mealDefault) || 20000, bank:employee.bank || '', accountNumber:employee.accountNumber || '', note:employee.note || '', photo:employee.photo || '' }
-        : { nip:'', pin:'', name:'', group:'Produksi', position:'Operator Mesin', contractType:'Tetap', joinDate:todayISO(), status:true, resignDate:'', basicSalary:0, mealPerDay:Number(this.hrSettings.mealDefault) || 20000, bank:'', accountNumber:'', note:'', photo:'' };
+        ? { nip:employee.nip, pin:employee.pin || '', name:employee.name, group:employee.group, position:employee.position, contractType:employee.contractType || 'Tetap', joinDate:employee.joinDate || todayISO(), status:employee.status !== false, resignDate:employee.resignDate || '', basicSalary:Number(employee.basicSalary) || 0, mealPerDay:Number(employee.mealPerDay) || Number(this.hrSettings.mealDefault) || 20000, bank:employee.bank || '', accountNumber:employee.accountNumber || '', bpjsKetenagakerjaan:employee.bpjsKetenagakerjaan || '', bpjsKesehatan:employee.bpjsKesehatan || '', note:employee.note || '', photo:employee.photo || '' }
+        : { nip:'', pin:'', name:'', group:'Produksi', position:'Operator Mesin', contractType:'Tetap', joinDate:todayISO(), status:true, resignDate:'', basicSalary:0, mealPerDay:Number(this.hrSettings.mealDefault) || 20000, bank:'', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' };
       this.employeeModalOpen = true;
     },
     saveEmployee() {
@@ -10240,6 +10356,7 @@ function app() {
         basicSalary:Number(form.basicSalary) || 0,
         mealPerDay:Number(form.mealPerDay) || Number(this.hrSettings.mealDefault) || 20000,
         bank:String(form.bank || '').trim(), accountNumber:String(form.accountNumber || '').trim(),
+        bpjsKetenagakerjaan:String(form.bpjsKetenagakerjaan || '').trim(), bpjsKesehatan:String(form.bpjsKesehatan || '').trim(),
         note:String(form.note || '').trim(), photo:String(form.photo || '')
       };
       if (this.employeeEditId) {
@@ -11003,7 +11120,7 @@ function app() {
       const potPerizinan = Number(row.potPerizinan) || 0;
       const totalDiterima = gajiSesuaiHK + tunjMakan + tunjLembur
         - (Number(row.potAbsSakit) || 0) - (Number(row.potHutang) || 0)
-        - (Number(row.potTelat) || 0) - (Number(row.potBpjsKet) || 0) - potPerizinan
+        - (Number(row.potTelat) || 0) - (Number(row.potBpjsKet) || 0) - (Number(row.potBpjsKes) || 0) - potPerizinan
         + (Number(row.penyesuaian) || 0);
       return { gajiPerHari, gajiSesuaiHK, tunjMakan, tunjLembur, potPerizinan, totalDiterima };
     },
@@ -11015,9 +11132,9 @@ function app() {
     get payrollTotals() {
       return this.payrollComputedRows.reduce((totals, row) => {
         totals.employees += 1;
-        ['basicSalary','gajiSesuaiHK','tunjMakan','tunjLembur','potAbsSakit','potHutang','potTelat','potBpjsKet','potPerizinan','penyesuaian','totalDiterima'].forEach(key => { totals[key] += Number(row[key]) || 0; });
+        ['basicSalary','gajiSesuaiHK','tunjMakan','tunjLembur','potAbsSakit','potHutang','potTelat','potBpjsKet','potBpjsKes','potPerizinan','penyesuaian','totalDiterima'].forEach(key => { totals[key] += Number(row[key]) || 0; });
         return totals;
-      }, { employees:0, basicSalary:0, gajiSesuaiHK:0, tunjMakan:0, tunjLembur:0, potAbsSakit:0, potHutang:0, potTelat:0, potBpjsKet:0, potPerizinan:0, penyesuaian:0, totalDiterima:0 });
+      }, { employees:0, basicSalary:0, gajiSesuaiHK:0, tunjMakan:0, tunjLembur:0, potAbsSakit:0, potHutang:0, potTelat:0, potBpjsKet:0, potBpjsKes:0, potPerizinan:0, penyesuaian:0, totalDiterima:0 });
     },
     get payrollByGroup() {
       const map = {};
@@ -11059,6 +11176,7 @@ function app() {
           potHutang:0,
           potTelat:0,
           potBpjsKet:last ? Number(last.potBpjsKet) || 0 : 0,
+          potBpjsKes:last ? Number(last.potBpjsKes) || 0 : 0,
           potPerizinan:Number(summary.potPerizinan) || 0,
           penyesuaian:0,
           penyesuaianNote:'',
@@ -11350,7 +11468,7 @@ function app() {
       this.exportModalOpen = false;
     },
     getPayrollSummaryForDoc(doc, group = 'Produksi', basisOverride = '') {
-      if (!doc) return { gaji:0, uangMakan:0, lembur:0, bpjs:0, headcount:0 };
+      if (!doc) return { gaji:0, uangMakan:0, lembur:0, bpjs:0, bpjsKes:0, headcount:0 };
       const rows = (doc.rows || []).filter(row => row.group === group).map(row => ({ ...row, ...this.payrollRowCalc(row) }));
       const basis = basisOverride || this.hrSettings.hppSalaryBasis || 'before';
       return {
@@ -11358,6 +11476,7 @@ function app() {
         uangMakan:rows.reduce((sum, row) => sum + row.tunjMakan, 0),
         lembur:rows.reduce((sum, row) => sum + row.tunjLembur, 0),
         bpjs:rows.reduce((sum, row) => sum + (Number(row.potBpjsKet) || 0), 0),
+        bpjsKes:rows.reduce((sum, row) => sum + (Number(row.potBpjsKes) || 0), 0),
         headcount:rows.length
       };
     },
@@ -11373,16 +11492,17 @@ function app() {
     },
     hppPayrollSummary(period, groupsOverride = null) {
       const doc = this.postedPayrollForPeriod(period);
-      if (!doc) return { gaji:0, uangMakan:0, bpjs:0, headcount:0 };
+      if (!doc) return { gaji:0, uangMakan:0, bpjs:0, bpjsKes:0, headcount:0 };
       const groups = (Array.isArray(groupsOverride) && groupsOverride.length) ? groupsOverride : (this.hrSettings.hppGroups || ['Produksi']);
       return groups.reduce((totals, group) => {
         const summary = this.getPayrollSummaryForDoc(doc, group, this.hrSettings.hppSalaryBasis || 'before');
         totals.gaji += summary.gaji;
         totals.uangMakan += summary.uangMakan;
         totals.bpjs += summary.bpjs;
+        totals.bpjsKes += summary.bpjsKes;
         totals.headcount += summary.headcount;
         return totals;
-      }, { gaji:0, uangMakan:0, bpjs:0, headcount:0 });
+      }, { gaji:0, uangMakan:0, bpjs:0, bpjsKes:0, headcount:0 });
     },
     get hppMonthlyFollowsPayroll() {
       return !!(this.hppMonthlyForm && this.hppMonthlyForm.gaji && this.hppMonthlyForm.gaji.sourceType === 'payroll');
@@ -11395,7 +11515,7 @@ function app() {
       const form = this.hppMonthlyForm;
       if (!form || !form.gaji) return;
       if (!period) {
-        ['gaji','uang_makan','bpjs'].forEach(key => {
+        ['gaji','uang_makan','bpjs','bpjs_kes'].forEach(key => {
           if (!form[key]) return;
           form[key].sourceType = 'manual';
           form[key].sourcePayrollId = '';
@@ -11411,7 +11531,8 @@ function app() {
       form.uang_makan.value = summary.uangMakan;
       form.uang_makan.employeeCount = summary.headcount;
       form.bpjs.value = summary.bpjs;
-      ['gaji','uang_makan','bpjs'].forEach(key => {
+      form.bpjs_kes.value = summary.bpjsKes;
+      ['gaji','uang_makan','bpjs','bpjs_kes'].forEach(key => {
         if (!form[key]) return;
         form[key].sourceType = 'payroll';
         form[key].sourcePayrollId = doc.id;
@@ -11516,10 +11637,10 @@ function app() {
     exportPayroll(format = 'csv') {
       const doc = this.payrollDoc;
       if (!doc) { this.notify('Belum ada payroll', 'error'); return; }
-      const headers = ['NIP','Nama','Kelompok','Posisi','Gaji Pokok','Gaji/Hari','HK','Gaji Sesuai HK','Uang Makan/Hari','Hari Telat','Hari Makan','Tunj. Makan','HK Lembur','Tunj. Lembur','Pot. Abs Sakit','Pot. Hutang','Pot. Telat','Pot. BPJS Ket','Pot. Perizinan','Penyesuaian','Total Diterima','Catatan'];
-      const rows = this.payrollComputedRows.map(row => [row.nip, row.name, row.group, row.position, row.basicSalary, Math.round(row.gajiPerHari), row.hk, row.gajiSesuaiHK, row.mealPerDay, row.hariTelat, row.hariMakan, row.tunjMakan, row.hkLembur, row.tunjLembur, row.potAbsSakit, row.potHutang, row.potTelat, row.potBpjsKet, row.potPerizinan, row.penyesuaian, row.totalDiterima, row.note]);
+      const headers = ['NIP','Nama','Kelompok','Posisi','Gaji Pokok','Gaji/Hari','HK','Gaji Sesuai HK','Uang Makan/Hari','Hari Telat','Hari Makan','Tunj. Makan','HK Lembur','Tunj. Lembur','Pot. Abs Sakit','Pot. Hutang','Pot. Telat','Pot. BPJS Ket','Pot. BPJS Kes','Pot. Perizinan','Penyesuaian','Total Diterima','Catatan'];
+      const rows = this.payrollComputedRows.map(row => [row.nip, row.name, row.group, row.position, row.basicSalary, Math.round(row.gajiPerHari), row.hk, row.gajiSesuaiHK, row.mealPerDay, row.hariTelat, row.hariMakan, row.tunjMakan, row.hkLembur, row.tunjLembur, row.potAbsSakit, row.potHutang, row.potTelat, row.potBpjsKet, row.potBpjsKes, row.potPerizinan, row.penyesuaian, row.totalDiterima, row.note]);
       const totals = this.payrollTotals;
-      rows.push(['TOTAL','','','', totals.basicSalary, '', '', totals.gajiSesuaiHK, '', '', '', totals.tunjMakan, '', totals.tunjLembur, totals.potAbsSakit, totals.potHutang, totals.potTelat, totals.potBpjsKet, totals.potPerizinan, totals.penyesuaian, totals.totalDiterima, '']);
+      rows.push(['TOTAL','','','', totals.basicSalary, '', '', totals.gajiSesuaiHK, '', '', '', totals.tunjMakan, '', totals.tunjLembur, totals.potAbsSakit, totals.potHutang, totals.potTelat, totals.potBpjsKet, totals.potBpjsKes, totals.potPerizinan, totals.penyesuaian, totals.totalDiterima, '']);
       const groupRows = this.payrollByGroup.map(group => [group.group, group.employees, group.basicSalary, group.tunjMakan, group.totalDiterima]);
       this.exportRows('payroll-' + doc.period, headers, rows, format, [{ name:'Ringkasan Kelompok', headers:['Kelompok','Jumlah Pegawai','Gaji Pokok','Tunj. Makan','Total Diterima'], rows:groupRows }]);
     },
@@ -13374,6 +13495,7 @@ function app() {
     openOrderPreview() {
       if (!this.cartCount) { this.notify('Tambahkan minimal 1 produk terlebih dahulu', 'error'); return; }
       if (!this.paymentMethod) { this.notify('Metode pembayaran wajib dipilih', 'error'); return; }
+      if (this.isSampleMode && !this.canCreateSampleOrder) { this.notify('Role Anda tidak berhak membuat sample gratis', 'error'); return; }
       if (this.isSampleMode && !String(this.sampleNote || '').trim()) { this.notify('Keperluan sample wajib diisi', 'error'); return; }
       if (this.paymentMethod === 'Kredit' && !this.creditAvailable) { this.notify('Kredit tersedia setelah ' + this.customerCreditRemaining(this.customer(this.selectedCustomerId)) + ' order lagi', 'error'); return; }
       if (this.orderStockShortages.length) {
@@ -13393,6 +13515,7 @@ function app() {
     submitOrder() {
       if (!this.cartCount) { this.notify('Keranjang masih kosong', 'error'); return; }
       if (!this.paymentMethod) { this.notify('Metode pembayaran wajib dipilih', 'error'); return; }
+      if (this.isSampleMode && !this.canCreateSampleOrder) { this.notify('Role Anda tidak berhak membuat sample gratis', 'error'); return; }
       if (this.isSampleMode && !String(this.sampleNote || '').trim()) { this.notify('Keperluan sample wajib diisi', 'error'); return; }
       if (this.paymentMethod === 'Kredit' && !this.creditAvailable) { this.notify('Kredit tersedia setelah ' + this.customerCreditRemaining(this.customer(this.selectedCustomerId)) + ' order lagi', 'error'); return; }
       if (this.orderStockShortages.length && !this.orderStockOverride) {
@@ -15874,6 +15997,62 @@ function app() {
 
     /* ---------- FINANCE OPERASIONAL ---------- */
     financeTab: 'income', financeSearch: '',
+    financeDateFrom: '', financeDateTo: '', financeRangeOpen: false, financeCalendarMonth: '', financeRangeHover: '',
+    get financeRangeLabel() {
+      if (this.financeDateFrom && this.financeDateTo) return this.dateShort(this.financeDateFrom) + ' - ' + this.dateShort(this.financeDateTo);
+      if (this.financeDateFrom) return 'Dari ' + this.dateShort(this.financeDateFrom);
+      if (this.financeDateTo) return 'Sampai ' + this.dateShort(this.financeDateTo);
+      return 'Semua tanggal';
+    },
+    get financeCalendarMonths() {
+      const base = this.financeCalendarMonth || this.rangeMonthKey(this.financeDateFrom || todayISO());
+      return [base, this.rangeShiftMonth(base, 1)];
+    },
+    toggleFinanceRange() {
+      this.financeRangeOpen = !this.financeRangeOpen;
+      if (this.financeRangeOpen) {
+        this.financeCalendarMonth = this.rangeMonthKey(this.financeDateFrom || todayISO());
+        this.financeRangeHover = '';
+      }
+    },
+    closeFinanceRange() {
+      this.financeRangeOpen = false;
+      this.financeRangeHover = '';
+    },
+    selectFinanceRangeDay(date) {
+      if (!this.financeDateFrom || this.financeDateTo) {
+        this.financeDateFrom = date;
+        this.financeDateTo = '';
+        this.financeRangeHover = '';
+        return;
+      }
+      if (date < this.financeDateFrom) {
+        this.financeDateTo = this.financeDateFrom;
+        this.financeDateFrom = date;
+      } else {
+        this.financeDateTo = date;
+      }
+      this.financeRangeHover = '';
+    },
+    previewFinanceRangeDay(date) {
+      if (this.financeDateFrom && !this.financeDateTo) this.financeRangeHover = date;
+    },
+    clearFinanceRangeHover() {
+      this.financeRangeHover = '';
+    },
+    setFinanceRangePreset(kind) {
+      const today = todayISO();
+      if (kind === 'today') { this.financeDateFrom = today; this.financeDateTo = today; }
+      if (kind === '7') { this.financeDateFrom = shiftISO(today, -6); this.financeDateTo = today; }
+      if (kind === '30') { this.financeDateFrom = shiftISO(today, -29); this.financeDateTo = today; }
+      if (kind === 'month') { this.financeDateFrom = today.slice(0, 8) + '01'; this.financeDateTo = today; }
+      this.financeCalendarMonth = this.rangeMonthKey(this.financeDateFrom || today);
+    },
+    clearFinanceRange() {
+      this.financeDateFrom = '';
+      this.financeDateTo = '';
+      this.financeRangeHover = '';
+    },
     financeModalOpen: false, financeEditId: null,
     financeForm: { accountId:'', cashAccountId:'acc1', amount:0, date:todayISO(), description:'', proof:'' },
     financeAccountsFor(kind) {
@@ -15889,11 +16068,21 @@ function app() {
     },
     get filteredIncomes() {
       const q = this.financeSearch.toLowerCase();
-      return this.incomes.filter(item => !q || (item.code + ' ' + item.description + ' ' + this.financeAccountName(item.accountId)).toLowerCase().includes(q));
+      return this.incomes.filter(item => {
+        if (q && !(item.code + ' ' + item.description + ' ' + this.financeAccountName(item.accountId)).toLowerCase().includes(q)) return false;
+        if (this.financeDateFrom && item.date < this.financeDateFrom) return false;
+        if (this.financeDateTo && item.date > this.financeDateTo) return false;
+        return true;
+      });
     },
     get filteredExpenses() {
       const q = this.financeSearch.toLowerCase();
-      return this.expenses.filter(item => !q || (item.code + ' ' + item.description + ' ' + this.financeAccountName(item.accountId)).toLowerCase().includes(q));
+      return this.expenses.filter(item => {
+        if (q && !(item.code + ' ' + item.description + ' ' + this.financeAccountName(item.accountId)).toLowerCase().includes(q)) return false;
+        if (this.financeDateFrom && item.date < this.financeDateFrom) return false;
+        if (this.financeDateTo && item.date > this.financeDateTo) return false;
+        return true;
+      });
     },
     get filteredFinance() { return this.financeTab === 'income' ? this.filteredIncomes : this.filteredExpenses; },
     openFinance(kind, item = null) {
@@ -16097,6 +16286,55 @@ function app() {
       this.payableDateFrom = '';
       this.payableDateTo = '';
       this.payableRangeHover = '';
+    },
+    rangeMonthKey(date) {
+      return String(date || todayISO()).slice(0, 7);
+    },
+    rangeShiftMonth(key, delta) {
+      const parts = String(key || this.rangeMonthKey(todayISO())).split('-');
+      const base = new Date(Number(parts[0]) || new Date().getFullYear(), (Number(parts[1]) || (new Date().getMonth() + 1)) - 1 + delta, 1);
+      return base.getFullYear() + '-' + pad2(base.getMonth() + 1);
+    },
+    rangeMonthLabel(key) {
+      const parts = String(key || '').split('-');
+      return (MONTH_LONG[(Number(parts[1]) || 1) - 1] || '') + ' ' + (parts[0] || '');
+    },
+    rangeDays(monthKey, from, to, hover) {
+      const parts = String(monthKey || '').split('-');
+      const year = Number(parts[0]) || new Date().getFullYear();
+      const month = (Number(parts[1]) || (new Date().getMonth() + 1)) - 1;
+      const first = new Date(year, month, 1);
+      const start = new Date(year, month, 1 - first.getDay());
+      const today = todayISO();
+      const previewEnd = from && !to && hover && hover > from ? hover : '';
+      const rangeEnd = to || previewEnd;
+      const days = [];
+      for (let index = 0; index < 42; index += 1) {
+        const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+        const iso = isoLocal(date);
+        days.push({
+          date: iso,
+          day:date.getDate(),
+          outside:date.getMonth() !== month,
+          today:iso === today,
+          inRange:!!(from && rangeEnd && iso >= from && iso <= rangeEnd),
+          start:iso === from,
+          end:iso === rangeEnd,
+          preview:!!previewEnd && iso === previewEnd
+        });
+      }
+      return days;
+    },
+    rangeCellClass(day) {
+      const classes = ['relative', 'flex', 'h-8', 'w-full', 'items-center', 'justify-center', 'text-[10px]', 'font-medium', 'transition-colors'];
+      if (day.start || day.end) classes.push('rounded-lg', 'bg-slate-900', 'text-white');
+      else if (day.inRange) classes.push('rounded-none', 'bg-slate-100', 'text-slate-700');
+      else if (day.outside) classes.push('rounded-lg', 'text-slate-300');
+      else classes.push('rounded-lg', 'text-slate-700');
+      if (!day.start && !day.end && !day.inRange) classes.push('hover:bg-slate-100');
+      if (day.today && !day.start && !day.end) classes.push('ring-1', 'ring-slate-300');
+      if (day.preview) classes.push('ring-1', 'ring-slate-300');
+      return classes.join(' ');
     },
     get filteredPayables() {
       const q = this.payableSearch.toLowerCase();
@@ -16573,7 +16811,7 @@ function app() {
 
     /* ---------- USERS / ROLES ---------- */
     userModalOpen: false, userEditId: null, userSearch: '',
-    userForm: { name:'', username:'', email:'', password:'', roles:['Sales'] },
+    userForm: { name:'', username:'', email:'', password:'', roles:['Sales'], salesType:'lapangan' },
     roleModalOpen: false, roleEditId: null,
     roleForm: { name:'', permissions:[] },
     get filteredUsers() {
@@ -16583,8 +16821,8 @@ function app() {
     openUser(u = null) {
       this.userEditId = u ? u.id : null;
       this.userForm = u
-        ? { name:u.name, username:u.username, email:u.email, password:'', roles:[...u.roles] }
-        : { name:'', username:'', email:'', password:'', roles:['Sales'] };
+        ? { name:u.name, username:u.username, email:u.email, password:'', roles:[...u.roles], salesType:u.salesType || 'lapangan' }
+        : { name:'', username:'', email:'', password:'', roles:['Sales'], salesType:'lapangan' };
       this.userModalOpen = true;
     },
     saveUser() {
@@ -16599,6 +16837,7 @@ function app() {
           user.username = username;
           user.email = this.userForm.email;
           user.roles = [...this.userForm.roles];
+          user.salesType = (user.roles || []).includes('Sales') ? (this.userForm.salesType || 'lapangan') : '';
           if (this.userForm.password) user.password = this.userForm.password;
           if (user.id === this.currentUserId) {
             this.role = (user.roles || [])[0] || this.role;
@@ -16614,7 +16853,8 @@ function app() {
           username,
           email:this.userForm.email,
           password:this.userForm.password || DEMO_PASSWORD,
-          roles:[...this.userForm.roles]
+          roles:[...this.userForm.roles],
+          salesType:(this.userForm.roles || []).includes('Sales') ? (this.userForm.salesType || 'lapangan') : ''
         });
         this.notify('Pengguna baru berhasil ditambahkan');
       }
@@ -17081,7 +17321,7 @@ function app() {
       const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds','dailyReports','dailyReportNotes','attendanceScans','attendanceNotes','attendanceBatches','payrolls'];
       reset.forEach(key => { this[key] = []; });
       if (!this.users.some(user => user.name === 'Amri')) {
-        this.users.push({ id:'uAmri', code:'U-0010', name:'Amri', username:'amri', email:'amri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'] });
+        this.users.push({ id:'uAmri', code:'U-0010', name:'Amri', username:'amri', email:'amri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'kantor' });
       }
       if (!this.customer('cNayla').id) {
         this.customers.push({ id:'cNayla', code:'C-9001', name:'Nayla', address:'Jl. Pahlawan No. 21', channel:'Retail', week:'Ganjil', day:'Selasa', priceType:'in', phone:'081200001111', sales:'Amri', lastOrder:null, orderedToday:false, description:'Customer transfer dummy' });
@@ -17991,6 +18231,9 @@ function app() {
       this.ensureDailyReportData();
       this.seedDummyDailyReports();
       this.seedDummyDailyFunds();
+      this.ensureHppBulananPerProduct();
+      this.ensurePayrollBpjsKes();
+      this.ensureUserSalesTypes();
       this.persist();
       if (!this.canvasMode) this.notify('Data dummy berhasil diisi. Silakan jelajahi modul aplikasi.');
       this.go('dashboard');

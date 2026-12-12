@@ -748,7 +748,7 @@
               <div class="card-body pt-0 space-y-3">
                 <div x-show="isSampleMode" class="rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs text-purple-800">Order sample gratis. Semua barang Rp 0, promo tidak berlaku.</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div><label class="label">Metode Pembayaran <span class="req">*</span></label><select class="select" x-model="paymentMethod" @change="onPaymentMethodChange()"><option value="">Pilih metode</option><option>Tunai</option><option value="Kredit" :disabled="!creditAvailable">Kredit</option><option>Transfer</option><option>Sample gratis</option></select><div class="mt-1 text-[10px]" x-show="!isSampleMode" :class="creditAvailable ? 'text-emerald-600' : 'text-amber-600'" x-text="creditAvailable ? 'Kredit aktif.' : 'Kredit tersedia setelah ' + customerCreditRemaining(customer(selectedCustomerId)) + ' order lagi.'"></div></div>
+                  <div><label class="label">Metode Pembayaran <span class="req">*</span></label><select class="select" x-model="paymentMethod" @change="onPaymentMethodChange()"><option value="">Pilih metode</option><option>Tunai</option><option value="Kredit" :disabled="!creditAvailable">Kredit</option><option>Transfer</option><template x-if="canCreateSampleOrder"><option>Sample gratis</option></template></select><div class="mt-1 text-[10px]" x-show="!isSampleMode" :class="creditAvailable ? 'text-emerald-600' : 'text-amber-600'" x-text="creditAvailable ? 'Kredit aktif.' : 'Kredit tersedia setelah ' + customerCreditRemaining(customer(selectedCustomerId)) + ' order lagi.'"></div></div>
                   <div x-show="role === 'Admin' && !isSampleMode"><label class="label">Diskon Khusus (%)</label><div class="input-group"><input type="number" min="0" max="100" class="input" x-model.number="customDiscount"><span class="addon"><i data-lucide="percent" class="icon icon-xs"></i></span></div></div>
                 </div>
                 <div x-show="isSampleMode"><label class="label">Keperluan sample <span class="req">*</span></label><input class="input" x-model="sampleNote" placeholder="Contoh: sample calon pelanggan toko X"></div>
@@ -3250,22 +3250,23 @@
             <button class="btn btn-primary" @click="startHppBulananCreate()"><i data-lucide="plus" class="icon icon-sm"></i> Buat HPP Bulanan</button>
           </div>
           <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Kode</th><th>Periode</th><th>Versi</th><th class="num">Total Krt</th><th class="num">Tarif / Krt</th><th class="num">COGS</th><th>Status</th><th class="actions">Aksi</th></tr></thead>
+            <table class="data-table" style="min-width:900px">
+              <thead><tr><th>Kode</th><th>Periode</th><th>Produk</th><th>Versi</th><th class="num">Qty Krt</th><th class="num">Tarif / Krt</th><th class="num">COGS</th><th>Status</th><th class="actions">Aksi</th></tr></thead>
               <tbody>
                 <template x-for="row in filteredHppBulanan" :key="row.id">
                   <tr>
                     <td><button class="font-semibold text-blue-600 hover:underline" @click="viewHppBulanan(row)" x-text="row.code"></button></td>
                     <td x-text="monthLongLabel(row.period)"></td>
+                    <td><div class="font-semibold" x-text="productName(hppBulananDocProductId(row))"></div><span class="sub" x-text="product(hppBulananDocProductId(row)).code"></span></td>
                     <td><span class="badge badge-slate" x-text="'v' + row.version"></span></td>
-                    <td class="num" x-text="fmt(row.totalDus)"></td>
+                    <td class="num" x-text="fmt(hppBulananDocQty(row))"></td>
                     <td class="num" x-text="rp2(row.tariffPerDus)"></td>
                     <td class="num font-semibold" x-text="rp2(row.cogsTotal)"></td>
                     <td><span class="badge" :class="hppBulananStatusBadge(row.status)" x-text="hppBulananStatusLabel(row.status)"></span></td>
                     <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'hpp-bulanan', row)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td>
                   </tr>
                 </template>
-                <tr x-show="filteredHppBulanan.length === 0"><td colspan="8"><div class="empty"><i data-lucide="calculator" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada HPP Bulanan</div><div class="text-xs text-slate-400">Buat HPP Bulanan dari produksi dan biaya bulanan.</div></div></td></tr>
+                <tr x-show="filteredHppBulanan.length === 0"><td colspan="9"><div class="empty"><i data-lucide="calculator" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada HPP Bulanan</div><div class="text-xs text-slate-400">Buat HPP Bulanan dari produksi dan biaya bulanan.</div></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -3385,10 +3386,10 @@
                               <option value="alat">Overhead Operasional Produksi</option>
                             </select>
                           </template>
-                          <template x-if="row.component === 'uang_makan' || row.component === 'bpjs'">
+                          <template x-if="row.component === 'uang_makan' || row.component === 'bpjs' || row.component === 'bpjs_kes'">
                             <span class="badge badge-slate" x-text="hppCostFollowsPayroll ? 'Ikut ' + hppCostPayrollLabel : 'Manual'"></span>
                           </template>
-                          <template x-if="!['gaji','listrik','uang_makan','bpjs','overhead'].includes(row.component)">
+                          <template x-if="!['gaji','listrik','uang_makan','bpjs','bpjs_kes','overhead'].includes(row.component)">
                             <span class="badge badge-slate">Manual</span>
                           </template>
                         </td>
@@ -3551,7 +3552,8 @@
                   <tbody>
                     <tr><td>Gaji</td><td><span class="badge" :class="hppBulananForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppBulananForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppBulananForm.costPeriod) : 'Manual'"></span></td><td class="num"><div x-show="hppBulananForm.payrollSource === 'payroll'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.gaji)"></div><input x-show="hppBulananForm.payrollSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.gaji"></td></tr>
                     <tr><td>Uang Makan</td><td><span class="badge" :class="hppBulananForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppBulananForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppBulananForm.costPeriod) : 'Manual'"></span></td><td class="num"><div x-show="hppBulananForm.payrollSource === 'payroll'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.uang_makan)"></div><input x-show="hppBulananForm.payrollSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.uang_makan"></td></tr>
-                    <tr><td>BPJS</td><td><span class="badge" :class="hppBulananForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppBulananForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppBulananForm.costPeriod) : 'Manual'"></span></td><td class="num"><div x-show="hppBulananForm.payrollSource === 'payroll'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.bpjs)"></div><input x-show="hppBulananForm.payrollSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.bpjs"></td></tr>
+                    <tr><td>BPJS Ketenagakerjaan</td><td><span class="badge" :class="hppBulananForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppBulananForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppBulananForm.costPeriod) : 'Manual'"></span></td><td class="num"><div x-show="hppBulananForm.payrollSource === 'payroll'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.bpjs)"></div><input x-show="hppBulananForm.payrollSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.bpjs"></td></tr>
+                    <tr><td>BPJS Kesehatan</td><td><span class="badge" :class="hppBulananForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppBulananForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppBulananForm.costPeriod) : 'Manual'"></span></td><td class="num"><div x-show="hppBulananForm.payrollSource === 'payroll'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.bpjs_kes)"></div><input x-show="hppBulananForm.payrollSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.bpjs_kes"><div x-show="hppBulananForm.payrollSource === 'payroll' && !(Number(hppBulananForm.pool.bpjs_kes) > 0)" class="text-[10px] text-slate-400 mt-1">Tidak berlaku</div></td></tr>
                     <tr><td>Air</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('air', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.air"></td></tr>
                     <tr><td>Listrik</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('listrik', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.listrik"></td></tr>
                     <tr><td>Overhead</td><td><select class="select input-sm w-52" x-model="hppBulananForm.overheadSource" @change="setHppBulananOverheadSource($event.target.value)"><option value="manual">Manual</option><option value="alat">Overhead Operasional Produksi</option></select></td><td class="num"><div x-show="hppBulananForm.overheadSource === 'alat'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.overhead)"></div><input x-show="hppBulananForm.overheadSource !== 'alat'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.overhead"></td></tr>
@@ -3642,6 +3644,17 @@
 
             <div class="card p-4 mb-4">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="section-title">3. Produk</div><span class="badge badge-slate" x-text="(hppBulananForm.products || []).length + ' produk'"></span></div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                <div>
+                  <label class="label">Pilih Produk <span class="req">*</span></label>
+                  <select class="select" x-model="hppBulananForm.productId" @change="onHppBulananProductChange($event.target.value)" x-effect="$el.value = hppBulananForm.productId">
+                    <option value="">Pilih produk</option>
+                    <template x-for="prod in hppBulananAvailableProducts" :key="prod.productId"><option :value="prod.productId" x-text="productName(prod.productId) + ' • ' + fmt(prod.qtyDus) + ' Krt'"></option></template>
+                  </select>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Total Krt Periode</div><div class="font-semibold" x-text="fmt(hppBulananForm.periodTotalDus) + ' Krt'"></div></div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Porsi Pool Produk</div><div class="font-semibold" x-text="fmt2(hppBulananForm.periodTotalDus > 0 && hppBulananForm.products[0] ? (Number(hppBulananForm.products[0].qtyDus) || 0) / hppBulananForm.periodTotalDus * 100 : 0) + '%'"></div></div>
+              </div>
               <div class="space-y-4">
                 <template x-for="prod in hppBulananForm.products" :key="prod.productId">
                   <div class="rounded-xl border border-slate-200 p-3">
@@ -3692,15 +3705,15 @@
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <div class="text-[11px] text-slate-500">Total Penyesuaian</div>
-                  <div class="font-bold text-base mt-1" x-text="rp((Number(hppBulananForm.adjustmentPerDus) || 0) * hppBulananTotalDus)"></div>
-                  <div class="text-[11px] text-slate-400 mt-1">Penyesuaian / Krt × total Krt</div>
+                  <div class="font-bold text-base mt-1" x-text="rp((Number(hppBulananForm.adjustmentPerDus) || 0) * (hppBulananForm.products[0] ? Number(hppBulananForm.products[0].qtyDus) || 0 : 0))"></div>
+                  <div class="text-[11px] text-slate-400 mt-1">Penyesuaian / Krt × qty produk</div>
                 </div>
               </div>
             </div>
 
             <div class="card p-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
-                <div><div class="section-title">5. Ringkasan</div><div class="text-[11px] text-slate-400">Total COGS bulan dari seluruh produk.</div></div>
+                <div><div class="section-title">5. Ringkasan</div><div class="text-[11px] text-slate-400">Total COGS untuk produk yang dipilih.</div></div>
                 <div class="text-right"><div class="text-[11px] text-slate-400">Total COGS</div><div class="text-xl font-bold" x-text="rp(hppBulananCogsTotal)"></div><div class="text-[11px] text-slate-400">Termasuk penyesuaian <b x-text="rp2(hppBulananAdjustmentPerDus)"></b> / Krt</div></div>
               </div>
               <div class="flex flex-wrap justify-end gap-2 mt-4">
@@ -3718,7 +3731,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2">
             <button class="icon-btn" @click="hppTab = 'bulanan'; go('hpp')"><i data-lucide="chevron-left" class="icon"></i></button>
-            <div><div class="section-title" x-text="selectedHppBulanan.code || 'HPP Bulanan'"></div><div class="text-[11px] text-slate-400" x-text="selectedHppBulanan.period ? monthLongLabel(selectedHppBulanan.period) + ' • v' + selectedHppBulanan.version : ''"></div></div>
+            <div><div class="section-title" x-text="selectedHppBulanan.code || 'HPP Bulanan'"></div><div class="text-[11px] text-slate-400" x-text="(selectedHppBulanan.period ? monthLongLabel(selectedHppBulanan.period) : '') + ' • ' + productName(selectedHppBulanan.productId) + ' • v' + selectedHppBulanan.version"></div></div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="badge" :class="hppBulananStatusBadge(selectedHppBulanan.status)" x-text="hppBulananStatusLabel(selectedHppBulanan.status)"></span>
@@ -3731,10 +3744,10 @@
           </div>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-          <div class="card kpi"><div class="kpi-label">Pool</div><div class="kpi-value text-lg" x-text="rp(selectedHppBulanan.poolTotal)"></div></div>
-          <div class="card kpi"><div class="kpi-label">Total Krt</div><div class="kpi-value text-lg" x-text="fmt(selectedHppBulanan.totalDus)"></div></div>
+          <div class="card kpi"><div class="kpi-label">Pool Periode</div><div class="kpi-value text-lg" x-text="rp(selectedHppBulanan.poolTotal)"></div></div>
+          <div class="card kpi"><div class="kpi-label">Qty Krt Produk</div><div class="kpi-value text-lg" x-text="fmt(hppBulananDocQty(selectedHppBulanan))"></div></div>
           <div class="card kpi"><div class="kpi-label">Tarif / Krt</div><div class="kpi-value text-lg" x-text="rp2(selectedHppBulanan.tariffPerDus)"></div></div>
-          <div class="card kpi"><div class="kpi-label">COGS Bulan</div><div class="kpi-value text-lg" x-text="rp2(selectedHppBulanan.cogsTotal)"></div></div>
+          <div class="card kpi"><div class="kpi-label">COGS Produk</div><div class="kpi-value text-lg" x-text="rp2(selectedHppBulanan.cogsTotal)"></div></div>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
           <div class="card">
@@ -3742,7 +3755,7 @@
             <div class="table-wrap"><table class="data-table"><thead><tr><th>Komponen</th><th class="num">Nilai</th></tr></thead><tbody>
               <template x-for="row in [
                 { key:'gaji', label:'Gaji' }, { key:'uang_makan', label:'Uang Makan' },
-                { key:'bpjs', label:'BPJS' }, { key:'air', label:'Air' },
+                { key:'bpjs', label:'BPJS Ketenagakerjaan' }, { key:'bpjs_kes', label:'BPJS Kesehatan' }, { key:'air', label:'Air' },
                 { key:'listrik', label:'Listrik' }, { key:'overhead', label:'Overhead' },
                 { key:'bonusan', label:'Bonusan' }, { key:'reject', label:'Reject' }
               ]" :key="row.key">
@@ -3922,6 +3935,10 @@
               <div><label class="label">Bank</label><input class="input" x-model="employeeForm.bank" placeholder="BCA"></div>
               <div><label class="label">Nomor Rekening</label><input class="input" x-model="employeeForm.accountNumber" placeholder="Opsional"></div>
             </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div><label class="label">No. BPJS Ketenagakerjaan</label><input class="input" x-model="employeeForm.bpjsKetenagakerjaan" placeholder="Opsional"></div>
+              <div><label class="label">No. BPJS Kesehatan</label><input class="input" x-model="employeeForm.bpjsKesehatan" placeholder="Opsional"></div>
+            </div>
             <div><label class="label">Catatan</label><textarea class="textarea" x-model="employeeForm.note" placeholder="Opsional"></textarea></div>
           </div>
           <div class="modal-foot"><button class="btn btn-outline" @click="employeeModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveEmployee()">Simpan Pegawai</button></div>
@@ -3958,6 +3975,8 @@
               <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-slate-400">Uang Makan / Hari</div><div class="font-semibold mt-1" x-text="rp(employeeDetail.mealPerDay)"></div></div>
               <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-slate-400">Bank</div><div class="font-semibold mt-1" x-text="employeeDetail.bank || '-'"></div></div>
               <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-slate-400">No. Rekening</div><div class="font-semibold mt-1" x-text="employeeDetail.accountNumber || '-'"></div></div>
+              <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-slate-400">BPJS Ketenagakerjaan</div><div class="font-semibold mt-1" x-text="employeeDetail.bpjsKetenagakerjaan || '-'"></div></div>
+              <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-slate-400">BPJS Kesehatan</div><div class="font-semibold mt-1" x-text="employeeDetail.bpjsKesehatan || '-'"></div></div>
             </div>
             <div class="rounded-lg border border-slate-200 px-3 py-2 text-xs"><div class="text-slate-400">Catatan</div><div class="mt-1 text-slate-700" x-text="employeeDetail.note || '-'"></div></div>
           </div>
@@ -4354,7 +4373,7 @@
                 <tr>
                   <th class="frozen-col frozen-nip" style="min-width:92px">NIP</th>
                   <th class="frozen-col frozen-nama" style="min-width:170px;box-shadow:2px 0 0 #e2e8f0">Nama</th>
-                  <th>Kelompok / Posisi</th><th class="num">Gaji Pokok</th><th class="num">Gaji/Hari</th><th class="num">HK</th><th class="num">Gaji Sesuai HK</th><th class="num">Makan/Hari</th><th class="num">Hari Telat</th><th class="num">Hari Makan</th><th class="num">Tunj. Makan</th><th class="num">HK Lembur</th><th class="num">Tunj. Lembur</th><th class="num">Pot. Abs Sakit</th><th class="num">Pot. Hutang</th><th class="num">Pot. Telat</th><th class="num">Pot. BPJS Ket</th><th class="num">Pot. Perizinan</th><th class="num">Penyesuaian</th><th class="num">Total Diterima</th><th>Catatan</th>
+                  <th>Kelompok / Posisi</th><th class="num">Gaji Pokok</th><th class="num">Gaji/Hari</th><th class="num">HK</th><th class="num">Gaji Sesuai HK</th><th class="num">Makan/Hari</th><th class="num">Hari Telat</th><th class="num">Hari Makan</th><th class="num">Tunj. Makan</th><th class="num">HK Lembur</th><th class="num">Tunj. Lembur</th><th class="num">Pot. Abs Sakit</th><th class="num">Pot. Hutang</th><th class="num">Pot. Telat</th><th class="num">Pot. BPJS Ket</th><th class="num">Pot. BPJS Kes</th><th class="num">Pot. Perizinan</th><th class="num">Penyesuaian</th><th class="num">Total Diterima</th><th>Catatan</th>
                 </tr>
               </thead>
               <tbody>
@@ -4377,6 +4396,7 @@
                     <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.potHutang" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
                     <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.potTelat" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
                     <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.potBpjsKet" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
+                    <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.potBpjsKes" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
                     <td class="num" x-text="rp(row.potPerizinan || 0)"></td>
                     <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-24 text-right" x-money="row.penyesuaian" @change="onPayrollRowChange()" :disabled="!payrollEditable(payrollDoc)"></td>
                     <td class="num font-bold" x-text="rp(payrollRowCalc(row).totalDiterima)"></td>
@@ -4386,7 +4406,7 @@
                 <tr class="bg-slate-100 font-bold sticky bottom-0 z-20">
                   <td class="sticky left-0 z-30 bg-slate-100" colspan="2">TOTAL</td>
                   <td x-text="payrollTotals.employees + ' pegawai'"></td>
-                  <td class="num" x-text="rp(payrollTotals.basicSalary)"></td><td></td><td></td><td class="num" x-text="rp(payrollTotals.gajiSesuaiHK)"></td><td></td><td></td><td></td><td class="num" x-text="rp(payrollTotals.tunjMakan)"></td><td></td><td class="num" x-text="rp(payrollTotals.tunjLembur)"></td><td class="num" x-text="rp(payrollTotals.potAbsSakit)"></td><td class="num" x-text="rp(payrollTotals.potHutang)"></td><td class="num" x-text="rp(payrollTotals.potTelat)"></td><td class="num" x-text="rp(payrollTotals.potBpjsKet)"></td><td class="num" x-text="rp(payrollTotals.potPerizinan)"></td><td class="num" x-text="rp(payrollTotals.penyesuaian)"></td><td class="num" x-text="rp(payrollTotals.totalDiterima)"></td><td></td>
+                  <td class="num" x-text="rp(payrollTotals.basicSalary)"></td><td></td><td></td><td class="num" x-text="rp(payrollTotals.gajiSesuaiHK)"></td><td></td><td></td><td></td><td class="num" x-text="rp(payrollTotals.tunjMakan)"></td><td></td><td class="num" x-text="rp(payrollTotals.tunjLembur)"></td><td class="num" x-text="rp(payrollTotals.potAbsSakit)"></td><td class="num" x-text="rp(payrollTotals.potHutang)"></td><td class="num" x-text="rp(payrollTotals.potTelat)"></td><td class="num" x-text="rp(payrollTotals.potBpjsKet)"></td><td class="num" x-text="rp(payrollTotals.potBpjsKes)"></td><td class="num" x-text="rp(payrollTotals.potPerizinan)"></td><td class="num" x-text="rp(payrollTotals.penyesuaian)"></td><td class="num" x-text="rp(payrollTotals.totalDiterima)"></td><td></td>
                 </tr>
               </tbody>
             </table>
@@ -5427,6 +5447,53 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex flex-wrap items-center gap-2">
             <div class="input-icon w-56"><i data-lucide="search" class="icon icon-sm"></i><input class="input" placeholder="Cari transaksi / akun..." x-model="financeSearch"></div>
+            <div class="relative" @click.outside="closeFinanceRange()">
+              <button type="button" class="input flex w-56 items-center justify-between gap-2 text-left" @click="toggleFinanceRange()">
+                <span class="flex min-w-0 items-center gap-2"><i data-lucide="calendar" class="icon icon-sm text-slate-400"></i><span class="truncate" :class="financeDateFrom || financeDateTo ? 'text-slate-800' : 'text-slate-400'" x-text="financeRangeLabel"></span></span>
+                <i data-lucide="chevron-down" class="icon icon-xs text-slate-400"></i>
+              </button>
+              <div x-show="financeRangeOpen" x-cloak class="date-range-popover">
+                <div class="flex items-center justify-between mb-2">
+                  <button type="button" class="icon-btn icon-btn-sm" @click="financeCalendarMonth = rangeShiftMonth(financeCalendarMonths[0], -1)" aria-label="Bulan sebelumnya"><i data-lucide="chevron-left" class="icon icon-sm"></i></button>
+                  <div class="grid flex-1 grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="text-center text-[11px] font-semibold text-slate-800" x-text="rangeMonthLabel(financeCalendarMonths[0])"></div>
+                    <div class="hidden md:block text-center text-[11px] font-semibold text-slate-800" x-text="rangeMonthLabel(financeCalendarMonths[1])"></div>
+                  </div>
+                  <button type="button" class="icon-btn icon-btn-sm" @click="financeCalendarMonth = rangeShiftMonth(financeCalendarMonths[0], 1)" aria-label="Bulan berikutnya"><i data-lucide="chevron-right" class="icon icon-sm"></i></button>
+                </div>
+                <div class="mb-2 flex flex-wrap gap-1">
+                  <button type="button" class="date-range-preset" @click="setFinanceRangePreset('today')">Hari ini</button>
+                  <button type="button" class="date-range-preset" @click="setFinanceRangePreset('7')">7 hari</button>
+                  <button type="button" class="date-range-preset" @click="setFinanceRangePreset('30')">30 hari</button>
+                  <button type="button" class="date-range-preset" @click="setFinanceRangePreset('month')">Bulan ini</button>
+                </div>
+                <div class="flex items-start gap-4">
+                  <div class="w-full md:w-[204px]">
+                    <div class="grid grid-cols-7 mb-0.5 text-center text-[9px] font-semibold uppercase tracking-wide text-slate-400"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
+                    <div class="grid grid-cols-7 gap-y-0.5" @mouseleave="clearFinanceRangeHover()">
+                      <template x-for="day in rangeDays(financeCalendarMonths[0], financeDateFrom, financeDateTo, financeRangeHover)" :key="day.date">
+                        <button type="button" class="date-range-cell" :class="rangeCellClass(day)" @click="selectFinanceRangeDay(day.date)" @mouseenter="previewFinanceRangeDay(day.date)" x-text="day.day"></button>
+                      </template>
+                    </div>
+                  </div>
+                  <div class="hidden md:block md:w-[204px]">
+                    <div class="grid grid-cols-7 mb-0.5 text-center text-[9px] font-semibold uppercase tracking-wide text-slate-400"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
+                    <div class="grid grid-cols-7 gap-y-0.5" @mouseleave="clearFinanceRangeHover()">
+                      <template x-for="day in rangeDays(financeCalendarMonths[1], financeDateFrom, financeDateTo, financeRangeHover)" :key="day.date">
+                        <button type="button" class="date-range-cell" :class="rangeCellClass(day)" @click="selectFinanceRangeDay(day.date)" @mouseenter="previewFinanceRangeDay(day.date)" x-text="day.day"></button>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+                  <div class="text-[10px] text-slate-500" x-text="financeRangeLabel"></div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" class="text-[10px] text-slate-500 hover:underline" @click="clearFinanceRange()">Hapus filter</button>
+                    <button type="button" class="btn btn-primary btn-xs" @click="closeFinanceRange()">Terapkan</button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <span class="text-[11px] text-slate-400">Setiap transaksi otomatis membuat jurnal posted.</span>
           </div>
           <button class="btn btn-primary" @click="openFinance(financeTab)"><i data-lucide="plus" class="icon icon-sm"></i> <span x-text="financeTab === 'income' ? 'Buat Transaksi Pendapatan' : 'Buat Transaksi Pengeluaran'"></span></button>
@@ -5721,7 +5788,7 @@
             <thead><tr><th>#</th><th>Nama Pengguna</th><th>Username</th><th>Alamat Email</th><th class="text-center">Role</th><th class="actions">Action</th></tr></thead>
             <tbody>
               <template x-for="(u, i) in filteredUsers" :key="u.id">
-                <tr><td x-text="i + 1"></td><td class="font-semibold" x-text="u.name"></td><td x-text="u.username"></td><td x-text="u.email"></td><td><div class="flex flex-wrap justify-center gap-1"><template x-for="r in u.roles" :key="r"><span class="badge badge-slate" x-text="r"></span></template></div></td><td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'users', u)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td></tr>
+                <tr><td x-text="i + 1"></td><td class="font-semibold" x-text="u.name"></td><td x-text="u.username"></td><td x-text="u.email"></td><td><div class="flex flex-wrap justify-center gap-1"><template x-for="r in u.roles" :key="r"><span class="badge badge-slate" x-text="r"></span></template><span x-show="u.roles.includes('Sales') && u.salesType" class="badge" :class="u.salesType === 'kantor' ? 'badge-blue' : 'badge-green'" x-text="u.salesType === 'kantor' ? 'Sales Kantor' : 'Sales Lapangan'"></span></div></td><td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'users', u)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td></tr>
               </template>
             </tbody>
           </table>
@@ -6184,6 +6251,7 @@
         <div class="grid grid-cols-2 gap-3"><div><label class="label">Username</label><input class="input" x-model="userForm.username" placeholder="fulan"></div><div><label class="label">Email</label><input type="email" class="input" x-model="userForm.email" placeholder="fulan@example.com"></div></div>
         <div><label class="label">Kata Sandi</label><input type="password" class="input" x-model="userForm.password" placeholder="Kosongkan jika tidak diubah"></div>
         <div><label class="label">Pilih Role</label><div class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto"><template x-for="r in roles" :key="r.id"><label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" :checked="userForm.roles.includes(r.name)" @change="toggleUserRole(r.name)"><span x-text="r.name"></span></label></template></div></div>
+        <div x-show="userForm.roles.includes('Sales')"><label class="label">Tipe Sales</label><select class="select" x-model="userForm.salesType"><option value="lapangan">Sales Lapangan</option><option value="kantor">Sales Kantor</option></select><div class="mt-1 text-[10px] text-slate-400">Sales Kantor dapat membuat order sample gratis.</div></div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="userModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveUser()">Simpan</button></div>
     </div>
