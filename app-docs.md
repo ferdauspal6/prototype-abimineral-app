@@ -276,7 +276,7 @@ Aturan utama:
 - **Hari kerja/bulan** diambil otomatis dari Payroll Posted periode biaya; jika belum ada, memakai HK Standar HR.
 - **Pembulatan** selalu 2 angka desimal untuk bahan, biaya produksi, HPP/Krt, dan total HPP. Tidak ada pilihan mode pembulatan.
 - **Isi Data Dummy** selalu memakai tanggal realtime: data terbaru berada pada **hari ini**, lalu data historis diisi ke belakang dengan offset H-1, H-2, H-5, H-7, H-20, dan periode bulan sebelumnya.
-- **Isi Data Dummy** menambahkan pelanggan **Toko Bintang Jaya**, sales **Amri**, dan customer transfer **Nayla/Hanif**.
+- **Isi Data Dummy** menambahkan pelanggan **Toko Bintang Jaya**, sales **Amriadi**, dan customer transfer **Nayla/Hanif**.
 - **Isi Data Dummy** menyiapkan stok bahan baku Abi Mineral 220ml (CUP) minimal untuk **2.000 Krt**: Cup 96.400, LID 96.350, Straw 96.400, Karton Box 2.300, dan Lakban 4.600. Qty pembelian dummy untuk Cup, LID, dan Straw menjadi 130.000 pcs.
 - **Isi Data Dummy** membuat contoh **Overhead** (Mesin Filling dan Hand Pallet) beserta jurnal dan pengurangan stok, serta transaksi **Pengeluaran Lainnya** untuk Beban Listrik Produksi/Operasional agar dropdown listrik HPP terisi. Semua tanggalnya relatif terhadap hari ini.
 - **Harga awal bahan Abi Mineral 220ml (CUP)** mengikuti sheet client: CUP 132, LID 39, STRAW 15, BOX 3.309, LAKBAN 31. **Isi Data Dummy** menyetel ulang harga awal tersebut dan memakai harga yang sama pada PO dummy.
@@ -423,6 +423,7 @@ Permission: `Stock`.
 - Uang muka yang belum terpakai tetap tampil sebagai aset sampai dipotongkan oleh penerimaan atau dikembalikan lewat pembatalan PO.
 - Permission `Utang` untuk Admin, Manager, Supervisor, Developer.
 
+
 ### 2.10 Produksi & Resep (BOM)
 
 - Master Produk memakai kolom **HPP** (bukan Harga Modal). Daftar harga dan resep tidak lagi ditampilkan di tabel utama; keduanya ada di action **Detail** dengan tab **Daftar Harga** dan **Bahan Baku (Resep)**.
@@ -464,6 +465,44 @@ Permission: `Stock`.
 | Print | `react-to-print` |
 | Tabel | Komponen tabel internal + pagination kustom |
 | Font | Instrument Sans |
+
+### 2.11 Laporan Tutup Buku
+
+- Menu **Keuangan → Laporan → tab Tutup Buku**.
+- Laporan bulanan dengan alur seperti Laporan Harian/Dana: **Draft → Final → Revisi**.
+- Sumber data otomatis:
+  - penjualan per sales dari order/return,
+  - HPP dari `costAtOrder`,
+  - gaji/tunjangan/BPJS dari Payroll posted,
+  - bonus/sampel dari order dan reject dari produksi,
+  - beban dari Pengeluaran Lainnya per kategori,
+  - persediaan dari stok bahan dan barang jadi,
+  - kas/bank dari saldo akun,
+  - hutang dari payables,
+  - modal = total aset − total liabilitas.
+- Section mengikuti Excel: Rekap Bulanan, Gaji, Bonus & Reject, Rutin, Operasional & Produksi, BM & Sales, Gudang, Mobil & Parkir, Solar & BBM, Persediaan, Pendapatan & Laba, Hutang, dan Rekonsiliasi.
+- Pengeluaran Lainnya memiliki field **Kategori Tutup Buku**: Rutin, Operasional, Produksi, BM & Sales, Gudang, Mobil, Parkir, Solar & BBM, Lainnya.
+- Koreksi manual dapat ditambahkan per kategori; total otomatis, manual, dan final ditampilkan di Rekonsiliasi.
+- Finalisasi mengunci snapshot; revisi membuat versi baru.
+- Export **Excel multi-sheet** mengikuti struktur file manual client: REKAP BULANAN, GAJI, P.BONUS&REJECT, P.RUTIN, P.OPR&PROD, P.BM&SALES, P.GUDANG, P.MOBIL, P.SOLAR&BBM, MODAL BAHAN BAKU, LAP. DANA CLOSING, HUTANG, dan RINCIAN LAP. File memakai data snapshot sistem dan diberi status Draft/Final.
+- Tombol **Print** membuka **preview A4 portrait** terlebih dahulu; dari preview tersedia tombol **Print A4** dan **Export Excel**. Tombol **Salin Teks** tidak dipakai di Tutup Buku.
+- Permission: Admin/Manager/Developer membuat dan finalisasi; Supervisor hanya lihat, print, dan export.
+- Nama sales diselaraskan dengan Excel: **Amriadi, Fahri, Office/Taufik**.
+
+
+### 2.12 Laporan Kas & Bank
+
+- Menu **Keuangan → Laporan → tab Kas & Bank**.
+- Laporan ledger per rekening kas/bank, bukan dokumen Draft/Final.
+- Filter: rekening kas/bank aktif dan periode bulan.
+- Kolom: No, Tanggal, Deskripsi, Uang Masuk, Uang Keluar, Saldo Akhir.
+- Baris pertama **SISA KAS** berisi saldo akun sebelum periode.
+- Sumber data: jurnal **posted** dengan akun kas/bank terpilih; debit = uang masuk, kredit = uang keluar.
+- Saldo berjalan = saldo awal + masuk − keluar.
+- Ringkasan: Saldo Awal, Total Masuk, Total Keluar, Saldo Akhir.
+- Jika saldo akhir laporan berbeda dengan saldo COA, tampilkan selisih untuk pemeriksaan.
+- Tombol **Preview & Print** membuka preview A4 portrait; tidak memakai Salin Teks/Export Excel.
+- Permission `Kas & Bank` untuk Admin, Manager, Supervisor, Developer.
 
 ### 3.1 Prinsip visual
 
@@ -1008,7 +1047,7 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 6. Hapus laporan Posted akan membatalkan jurnal alokasi agar saldo kas kembali.
 7. Draft bisa Edit; Posted hanya View/Print/Copy. Hak akses mengikuti modul Laporan Keuangan.
 8. Print memakai header perusahaan, judul **DANA HARIAN**, tabel Penjualan per Sales, Setoran Tagihan Kredit, Rincian Transfer beserta **Rekening Tujuan**, tabel **Mutasi Dana**, dan Ringkasan Kas. Rincian transfer dan mutasi juga tampil di form Buat/Edit.
-9. **Isi Data Dummy** menambahkan contoh sales Fahri, Amri, dan Kantor, setoran kredit, serta satu laporan Dana Harian Posted dengan alokasi ke Kas Kecil dan satu Draft.
+9. **Isi Data Dummy** menambahkan contoh sales Fahri, Amriadi, dan Office/Taufik, setoran kredit, serta satu laporan Dana Harian Posted dengan alokasi ke Kas Kecil dan satu Draft.
 
 ---
 

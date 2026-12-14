@@ -792,3 +792,23 @@ Trigger di form:
 Panel global `fixed z-[120]` dan method `openFormPicker()` mengikuti pola pada bagian 8.1. Jangan membuat panel inline di dalam modal karena akan mengubah tinggi modal dan berisiko terpotong.
 
 Dengan pola ini, modul Finance, Logistik, dan Purchasing berikutnya memakai pengalaman input yang sama: cari, pilih, atau tambah nilai baru tanpa berpindah halaman dan tanpa layout shift.
+
+### 12.9 Laporan Tutup Buku
+
+- Menu **Keuangan → Laporan → tab Tutup Buku**.
+- Dokumen bulanan dengan status **Draft / Final / Revisi**.
+- Tampilkan checklist kelengkapan data sebelum finalisasi.
+- Section mengikuti laporan manual client: rekap bulanan, gaji, bonus & reject, beban per kategori, persediaan, pendapatan & laba, hutang, neraca/modal, dan rekonsiliasi.
+- Koreksi manual ditandai terpisah dari baris otomatis.
+- Finalisasi mengunci snapshot; revisi membuat versi baru.
+- Print membuka preview A4 portrait berisi semua section; dari preview tersedia Print A4 dan Export Excel multi-sheet. Tidak memakai Salin Teks.
+- Supervisor hanya lihat/print; Admin/Manager/Developer dapat membuat dan finalisasi.
+
+### 12.10 Laporan Kas & Bank
+
+- Tab **Kas & Bank** di menu Laporan.
+- Ledger per rekening kas/bank dengan filter bulan.
+- Sumber jurnal posted; debit = uang masuk, kredit = uang keluar.
+- Baris SISA KAS di awal periode dan saldo berjalan di setiap baris.
+- Tampilkan ringkasan Saldo Awal, Masuk, Keluar, dan Saldo Akhir.
+- Preview A4 portrait untuk print; tidak memakai Salin Teks atau Export Excel.

@@ -14,7 +14,7 @@ const DOMAIN_KEYS = [
   'categories', 'materials', 'suppliers', 'purchaseRequests', 'units', 'purchaseOrders',
   'receipts', 'purchaseReturns', 'stockMovements', 'payables', 'supplierReceivables', 'supplierReceivablePayments', 'poAdvances', 'accounts', 'journals', 'taxSettings',
   'recipes', 'productions', 'productionLogs', 'toolSpendings',
-  'hppSettings', 'biayaProduksiBulanan', 'hppHarian', 'hppLog', 'hppBulanan',
+  'hppSettings', 'biayaProduksiBulanan', 'hppHarian', 'hppLog', 'hppBulanan', 'closingReports',
   'employees', 'attendanceScans', 'attendanceNotes', 'attendanceBatches', 'payrolls', 'hrSettings',
   'dailyReportNotes', 'dailyReportSettings', 'dailyReports', 'dailyFunds'
 ];
@@ -61,6 +61,11 @@ const PAGE_PERMISSION = {
   hpp: 'Laporan Keuangan',
   'hpp-create': 'Laporan Keuangan',
   'hpp-detail': 'Laporan Keuangan',
+  'closing-reports': 'Tutup Buku',
+  'closing-report-create': 'Tutup Buku',
+  'closing-report-detail': 'Tutup Buku',
+  'closing-report-preview': 'Tutup Buku',
+  'cash-ledger-preview': 'Kas & Bank',
   'employees': 'Data Pegawai',
   'attendance': 'Rekap Absensi',
   'perizinan': 'Rekap Absensi',
@@ -99,6 +104,28 @@ const PAGE_PERMISSION = {
 };
 
 const PAGES = Object.keys(PAGE_PERMISSION).concat(['login']);
+
+const CLOSING_CATEGORIES = [
+  { key:'rutin', label:'Rutin' },
+  { key:'operasional', label:'Operasional' },
+  { key:'produksi', label:'Produksi' },
+  { key:'bm_sales', label:'BM & Sales' },
+  { key:'gudang', label:'Gudang' },
+  { key:'mobil', label:'Mobil' },
+  { key:'parkir', label:'Parkir' },
+  { key:'solar', label:'Solar & BBM' },
+  { key:'lainnya', label:'Lainnya' }
+];
+const CLOSING_SALES_ALIAS = {
+  Amri:'Amriadi', Amriadi:'Amriadi',
+  Fahri:'Fahri',
+  Zainudin:'Office/Taufik', Taufik:'Office/Taufik', 'Sales Kantor':'Office/Taufik', Kantor:'Office/Taufik', 'Office/Taufik':'Office/Taufik'
+};
+function closingSalesName(name) {
+  const key = String(name || '').trim();
+  return CLOSING_SALES_ALIAS[key] || key || 'Office/Taufik';
+}
+
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const MONTH_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -360,19 +387,19 @@ function seedData() {
   const users = [
     { id:'u1', code:'U-0001', name:'Admin', username:'admin', email:'admin@abimineral.com', password:DEMO_PASSWORD, roles:['Admin'] },
     { id:'u2', code:'U-0002', name:'Fahri', username:'fahri', email:'fahri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'lapangan' },
-    { id:'u3', code:'U-0003', name:'Zainudin', username:'zainudin', email:'zainudin@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'lapangan' },
+    { id:'u3', code:'U-0003', name:'Taufik', username:'taufik', email:'taufik@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'kantor' },
     { id:'u4', code:'U-0004', name:'Sari', username:'sari', email:'sari@abimineral.com', password:DEMO_PASSWORD, roles:['Supervisor'] },
     { id:'u5', code:'U-0005', name:'Yanto', username:'yanto', email:'yanto@abimineral.com', password:DEMO_PASSWORD, roles:['Manager'] },
     { id:'u6', code:'U-0006', name:'Developer', username:'developer', email:'developer@abimineral.com', password:DEMO_PASSWORD, roles:['Developer'] }
   ];
 
-  const permissions = ['Dashboard','Master Pelanggan','Master Promo','Order','Order Admin','Master Gudang','Master Produk','Master Barang','Master Supplier','Purchase Request','Approval PR','Purchase Order','Approval PO','Penerimaan Barang','Return Pembelian','Stock','Stock Opname','Piutang','Utang','Pendapatan Lainnya','Pengeluaran Lainnya','Chart of Accounts','Jurnal Umum','Laporan Keuangan','Data Pegawai','Rekap Absensi','Payroll','Kelola Role & Pengguna','Diskon Khusus'];
+  const permissions = ['Dashboard','Master Pelanggan','Master Promo','Order','Order Admin','Master Gudang','Master Produk','Master Barang','Master Supplier','Purchase Request','Approval PR','Purchase Order','Approval PO','Penerimaan Barang','Return Pembelian','Stock','Stock Opname','Piutang','Utang','Pendapatan Lainnya','Pengeluaran Lainnya','Chart of Accounts','Jurnal Umum','Laporan Keuangan','Data Pegawai','Rekap Absensi','Payroll','Kelola Role & Pengguna','Diskon Khusus','Tutup Buku','Kas & Bank'];
 
   const roles = [
     { id:'role1', name:'Admin', guard:'web', members:1, permissions:[...permissions] },
     { id:'role2', name:'Sales', guard:'web', members:2, permissions:['Dashboard','Master Pelanggan','Order'] },
-    { id:'role3', name:'Manager', guard:'web', members:1, permissions:['Dashboard','Master Pelanggan','Master Promo','Order','Order Admin','Master Gudang','Master Produk','Master Barang','Master Supplier','Purchase Request','Approval PR','Purchase Order','Approval PO','Penerimaan Barang','Return Pembelian','Stock','Stock Opname','Piutang','Utang','Pendapatan Lainnya','Pengeluaran Lainnya','Chart of Accounts','Jurnal Umum','Laporan Keuangan','Data Pegawai','Rekap Absensi','Payroll'] },
-    { id:'role4', name:'Supervisor', guard:'web', members:1, permissions:['Dashboard','Order','Order Admin','Purchase Request','Purchase Order','Penerimaan Barang','Return Pembelian','Stock','Piutang','Utang'] },
+    { id:'role3', name:'Manager', guard:'web', members:1, permissions:['Dashboard','Master Pelanggan','Master Promo','Order','Order Admin','Master Gudang','Master Produk','Master Barang','Master Supplier','Purchase Request','Approval PR','Purchase Order','Approval PO','Penerimaan Barang','Return Pembelian','Stock','Stock Opname','Piutang','Utang','Pendapatan Lainnya','Pengeluaran Lainnya','Chart of Accounts','Jurnal Umum','Laporan Keuangan','Tutup Buku','Kas & Bank','Data Pegawai','Rekap Absensi','Payroll'] },
+    { id:'role4', name:'Supervisor', guard:'web', members:1, permissions:['Dashboard','Order','Order Admin','Purchase Request','Purchase Order','Penerimaan Barang','Return Pembelian','Stock','Piutang','Utang','Tutup Buku','Kas & Bank'] },
     { id:'role5', name:'Developer', guard:'web', members:0, permissions:[...permissions] },
     { id:'role6', name:'Logistik', guard:'web', members:0, permissions:['Dashboard','Master Gudang','Master Produk','Master Barang','Stock','Stock Opname','Purchase Request','Penerimaan Barang'] }
   ];
@@ -543,6 +570,7 @@ function app() {
     hppHarian: seed.hppHarian,
     hppLog: seed.hppLog,
     hppBulanan: seed.hppBulanan,
+    closingReports: [],
     employees: seed.employees,
     attendanceScans: seed.attendanceScans,
     attendanceNotes: seed.attendanceNotes,
@@ -1746,6 +1774,58 @@ function app() {
     get currentUserRecord() {
       return this.users.find(u => u.id === this.currentUserId) || null;
     },
+    ensureExpenseClosingCategories() {
+      const map = { '5-1100':'operasional','5-1300':'solar','5-1500':'operasional','5-1600':'produksi','5-1610':'rutin','5-1700':'rutin','5-1800':'produksi' };
+      (this.expenses || []).forEach(expense => {
+        if (expense.closingCategory) return;
+        const account = this.accountById(expense.accountId);
+        expense.closingCategory = map[account.code] || 'operasional';
+      });
+    },
+    ensureClosingPermissions() {
+      if (!Array.isArray(this.permissions)) this.permissions = [];
+      if (!this.permissions.includes('Tutup Buku')) this.permissions.push('Tutup Buku');
+      if (!this.permissions.includes('Kas & Bank')) this.permissions.push('Kas & Bank');
+      (this.roles || []).forEach(role => {
+        if (!['Admin','Manager','Supervisor','Developer'].includes(role.name)) return;
+        role.permissions = Array.isArray(role.permissions) ? role.permissions : [];
+        if (!role.permissions.includes('Tutup Buku')) role.permissions.push('Tutup Buku');
+        if (!role.permissions.includes('Kas & Bank')) role.permissions.push('Kas & Bank');
+      });
+    },
+    ensureSalesNameMigration() {
+      const rename = { Amri:'Amriadi', Zainudin:'Taufik', Kantor:'Office/Taufik', 'Sales Kantor':'Office/Taufik' };
+      const mapName = (name) => rename[String(name || '')] || name;
+      const seenUsers = new Set();
+      this.users = (this.users || []).filter(user => {
+        const key = String(user.username || user.id || user.name || '').toLowerCase();
+        if (seenUsers.has(key)) return false;
+        seenUsers.add(key);
+        return true;
+      });
+      (this.users || []).forEach(user => {
+        if (user.id === 'u3') {
+          user.name = 'Taufik'; user.username = 'taufik'; user.email = 'taufik@abimineral.com'; user.salesType = 'kantor';
+        }
+        if (user.id === 'uAmri') {
+          user.name = 'Amriadi'; user.username = 'amriadi'; user.email = 'amriadi@abimineral.com'; user.salesType = 'lapangan';
+        }
+      });
+      (this.customers || []).forEach(customer => {
+        if (customer.sales) customer.sales = mapName(customer.sales);
+      });
+      (this.orders || []).forEach(order => {
+        ['sales','salesPerson','orderBy','createdBy'].forEach(key => {
+          if (order[key]) order[key] = mapName(order[key]);
+        });
+      });
+      (this.receivables || []).forEach(row => {
+        if (row.sales) row.sales = mapName(row.sales);
+      });
+      (this.collections || []).forEach(row => {
+        if (row.sales) row.sales = mapName(row.sales);
+      });
+    },
     ensureUserSalesTypes() {
       (this.users || []).forEach(user => {
         const isSales = (user.roles || []).includes('Sales');
@@ -1853,7 +1933,7 @@ function app() {
           { page: 'hpp', label: 'HPP', icon: 'calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail','hpp-print'] },
           { page: 'journals', label: 'Jurnal Umum', icon: 'file', match: ['journals','journal-create'] },
           { page: 'ledger', label: 'Buku Besar', icon: 'chart-line', match: ['ledger'] },
-          { page: 'reports', label: 'Laporan', icon: 'receipt', match: ['reports'] },
+          { page: 'reports', label: 'Laporan', icon: 'receipt', match: ['reports','closing-reports','closing-report-create','closing-report-detail','closing-report-preview','cash-ledger-preview'] },
           { page: 'tax-settings', label: 'Pengaturan Pajak', icon: 'percent', match: ['tax-settings'] }
         ]},
         { title: 'Pengguna', items: [
@@ -1933,6 +2013,11 @@ function app() {
         coa: { title: 'Chart of Accounts', crumb: 'Keuangan / Chart of Accounts' },
         'opening-balance': { title: 'Saldo Awal', crumb: 'Keuangan / Saldo Awal' },
         hpp: { title: 'HPP', crumb: 'Keuangan / HPP' },
+        'closing-reports': { title: 'Tutup Buku', crumb: 'Keuangan / Laporan / Tutup Buku' },
+        'closing-report-create': { title: 'Tutup Buku', crumb: 'Keuangan / Laporan / Tutup Buku / Buat' },
+        'closing-report-detail': { title: 'Detail Tutup Buku', crumb: 'Keuangan / Laporan / Tutup Buku / Detail' },
+        'closing-report-preview': { title: 'Print Tutup Buku', crumb: 'Keuangan / Laporan / Tutup Buku / Print' },
+        'cash-ledger-preview': { title: 'Print Kas & Bank', crumb: 'Keuangan / Laporan / Kas & Bank / Print' },
         'hpp-create': { title: 'Buat HPP', crumb: 'Keuangan / HPP / Buat' },
         'hpp-detail': { title: 'Detail HPP', crumb: 'Keuangan / HPP / Detail' },
         'hpp-bulanan-create': { title: 'Buat HPP Bulanan', crumb: 'Keuangan / HPP / Bulanan / Buat' },
@@ -1973,6 +2058,7 @@ function app() {
     },
     canAccessPage(page) {
       if (page === 'login') return true;
+      if (page === 'reports' && (this.rolePermissions(this.role).includes('Tutup Buku') || this.rolePermissions(this.role).includes('Kas & Bank'))) return true;
       if (page === 'daily-report' && this.canViewDailyReport) return true;
       if (page === 'daily-report-detail' && this.canViewDailyReport) return true;
       if (page === 'daily-report-preview' && this.canViewDailyReport) return true;
@@ -1994,6 +2080,8 @@ function app() {
       if (page === 'collection-confirm') return this.collections.length > 0;
       if (page === 'purchase-request-preview') return this.purchaseRequests.length > 0;
       if (page === 'purchase-order-preview') return this.purchaseOrders.length > 0;
+      if (page === 'closing-report-preview') return !!(this.closingReportPreviewDoc && this.closingReportPreviewDoc.snapshot);
+      if (page === 'cash-ledger-preview') return !!(this.cashLedgerPreviewDoc && this.cashLedgerPreviewDoc.accountId);
       if (page === 'receipt-preview') return this.receipts.length > 0;
       if (page === 'daily-report-detail') return (this.dailyReports || []).length > 0;
       if (page === 'daily-report-preview') return !!(this.dailyReportPreviewDoc && this.dailyReportPreviewDoc.date);
@@ -2009,6 +2097,7 @@ function app() {
     },
     go(page) {
       if (page === 'trial-balance') page = 'reports';
+      if (page === 'closing-reports') { this.reportTab = 'closing'; page = 'reports'; }
       if (page === 'tool-spendings') { page = 'stock-material'; this.materialStockTab = 'overhead'; }
       if (page !== 'login' && !this.currentUserId) {
         this.page = 'login';
@@ -2028,6 +2117,7 @@ function app() {
       this.ensureNavGroupOpen(page);
       if (page === 'finance-income') this.financeTab = 'income';
       if (page === 'finance-expense') this.financeTab = 'expense';
+      if (page === 'reports' && !this.canViewFinancialReports && this.canViewClosingReport) this.reportTab = 'closing';
       if (page === 'attendance') this.attendanceView = 'list';
       this.applyStockPageView(page);
       this.mobileMenu = false;
@@ -2551,7 +2641,12 @@ function app() {
       this.syncOrderAudit();
       this.ensureHppBulananPerProduct();
       this.ensureUserSalesTypes();
+      this.ensureSalesNameMigration();
+      this.ensureClosingPermissions();
+      this.ensureExpenseClosingCategories();
       this.ensurePayrollBpjsKes();
+      this.closingReports = Array.isArray(this.closingReports) ? this.closingReports : [];
+      this.cashLedgerAccountId = this.cashLedgerAccountId || this.accountByCode('1-1100').id || (this.accounts || []).find(account => account.isCashBank && account.status)?.id || '';
       this.initHpp();
       if (this.canvasMode && !this.currentUserId) {
         const user = this.users.find(item => (item.roles || []).includes('Admin')) || this.users[0];
@@ -2742,6 +2837,14 @@ function app() {
     paymentMethodLabel(method) { return method || '-'; },
     paymentMethodBadge(method) { return { Tunai:'badge-green', Transfer:'badge-blue', Kredit:'badge-yellow', 'Sample gratis':'badge-purple' }[method] || 'badge-slate'; },
     printPage() { window.print(); },
+    printClosingReport() {
+      const style = document.createElement('style');
+      style.id = 'closing-report-print-style';
+      style.textContent = '@media print { @page { size: A4 portrait; margin: 8mm; } .print-area .card { break-inside: avoid; } .print-area .table-wrap { overflow: visible !important; } }';
+      document.head.appendChild(style);
+      window.print();
+      setTimeout(() => style.remove(), 1200);
+    },
     notify(message, type = 'success') {
       this.toast = { show: true, message, type };
       clearTimeout(this.toastTimer);
@@ -2984,6 +3087,16 @@ function app() {
           { label:'Terima Ganti Barang', icon:'box', show:row.status === 'posted' && ['pending','partial'].includes(row.replacementStatus), run:() => this.openPurchaseReturnReplacement(row) },
           { label:'Batalkan', icon:'trash-2', danger:true, show:row.status === 'posted', run:() => this.voidPurchaseReturn(row) }
         ];
+        case 'closing-reports': {
+          const items = [];
+          items.push({ label:'Lihat Detail', icon:'eye', run:() => this.viewClosingReport(row) });
+          if (row.status === 'draft' && this.canManageClosingReport) items.push({ label:'Edit Draft', icon:'pencil', run:() => this.editClosingReport(row) });
+          if (row.status === 'draft' && this.canManageClosingReport) items.push({ label:'Finalisasi', icon:'check', run:() => { this.viewClosingReport(row); this.askFinalizeClosingReport(); } });
+          if (row.status === 'final' && this.canManageClosingReport) items.push({ label:'Revisi', icon:'refresh-cw', run:() => this.openClosingReportRevision(row) });
+          items.push({ label:'Export Excel', icon:'file-spreadsheet', run:() => this.exportClosingReportExcel(row) });
+          if (row.status === 'draft' && this.canManageClosingReport) items.push({ label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteClosingReport(row) });
+          return items;
+        }
         case 'payables': return [
           { label:'Lihat Detail', icon:'eye', run:() => this.viewPayable(row) },
           { label:'Bayar Utang', icon:'banknote', show:Number(row.unpaid) > 0, run:() => this.openPayablePayment(row) }
@@ -3748,6 +3861,12 @@ function app() {
           this.notify('Opname dihapus dan stok dikembalikan');
         }
       }
+      if (action === 'finalize-closing-report') {
+        this.finalizeClosingReport();
+      }
+      if (action === 'delete-closing-report') {
+        this.confirmDeleteClosingReport(id);
+      }
       if (action === 'seed-dummy') {
         this.closeModals();
         this.seedDummyData();
@@ -3777,6 +3896,7 @@ function app() {
         this.attendanceBatches = [];
         this.payrolls = [];
         this.payables = [];
+        this.closingReports = [];
         this.poAdvances = [];
         this.materials = this.materials.map(material => ({
           ...material,
@@ -3812,6 +3932,7 @@ function app() {
       if (action === 'reset-data') {
         this.closeModals();
         this.seedDefaults();
+        this.closingReports = [];
         this.syncRoleCounts();
         this.currentUserId = null;
         this.role = 'Admin';
@@ -16053,8 +16174,10 @@ function app() {
       this.financeDateTo = '';
       this.financeRangeHover = '';
     },
+    get closingCategories() { return CLOSING_CATEGORIES; },
     financeModalOpen: false, financeEditId: null,
-    financeForm: { accountId:'', cashAccountId:'acc1', amount:0, date:todayISO(), description:'', proof:'' },
+
+    financeForm: { accountId:'', cashAccountId:'acc1', amount:0, date:todayISO(), description:'', proof:'', closingCategory:'operasional' },
     financeAccountsFor(kind) {
       const type = kind === 'income' ? 'revenue' : 'expense';
       return this.accounts.filter(account => account.status && account.type === type && !account.isLocked).sort((a, b) => String(a.code).localeCompare(String(b.code)));
@@ -16091,8 +16214,8 @@ function app() {
       const accountOptions = this.financeAccountsFor(kind);
       const cashOptions = this.cashAccountOptions();
       this.financeForm = item
-        ? { accountId:item.accountId, cashAccountId:item.cashAccountId || 'acc1', amount:item.amount, date:item.date, description:item.description, proof:item.proof }
-        : { accountId:accountOptions[0]?.id || '', cashAccountId:cashOptions[0]?.id || 'acc1', amount:0, date:todayISO(), description:'', proof:'' };
+        ? { accountId:item.accountId, cashAccountId:item.cashAccountId || 'acc1', amount:item.amount, date:item.date, description:item.description, proof:item.proof, closingCategory:item.closingCategory || 'operasional' }
+        : { accountId:accountOptions[0]?.id || '', cashAccountId:cashOptions[0]?.id || 'acc1', amount:0, date:todayISO(), description:'', proof:'', closingCategory:'operasional' };
       this.financeModalOpen = true;
     },
     createFinanceJournal(item, kind) {
@@ -16151,6 +16274,7 @@ function app() {
         item.date = this.financeForm.date;
         item.description = this.financeForm.description;
         item.proof = this.financeForm.proof;
+        item.closingCategory = this.financeForm.closingCategory || 'operasional';
         item.journalId = this.createFinanceJournal(item, this.financeTab);
         this.notify('Transaksi berhasil diperbarui dan jurnal diperbarui');
       } else {
@@ -16163,6 +16287,7 @@ function app() {
           date:this.financeForm.date,
           description:this.financeForm.description,
           proof:this.financeForm.proof,
+          closingCategory:this.financeForm.closingCategory || 'operasional',
           by:this.currentUser
         };
         item.journalId = this.createFinanceJournal(item, this.financeTab);
@@ -16171,6 +16296,821 @@ function app() {
       }
       this.financeModalOpen = false;
       this.persist();
+    },
+
+
+    /* ---------- CLOSING REPORT / TUTUP BUKU ---------- */
+    closingReportSearch: '', closingReportStatus: '', closingReportPeriodFilter: '',
+    closingReportSelectedId: null, closingReportEditId: null, closingReportReadOnly: false,
+    closingReportForm: null,
+    closingReportPreviewDoc: null, closingReportPreviewFrom: '',
+    closingManualLineForm: { category:'rutin', description:'', amount:0, note:'' },
+    cashLedgerAccountId: '', cashLedgerPeriod: todayISO().slice(0, 7), cashLedgerPreviewDoc: null,
+
+    get canManageClosingReport() { return ['Admin','Manager','Developer'].includes(this.role); },
+    get canViewClosingReport() { return ['Admin','Manager','Developer','Supervisor'].includes(this.role); },
+    get filteredClosingReports() {
+      const q = String(this.closingReportSearch || '').toLowerCase();
+      return (this.closingReports || []).filter(row => {
+        if (q && !((row.code || '') + ' ' + monthLongLabel(row.period)).toLowerCase().includes(q)) return false;
+        if (this.closingReportStatus && row.status !== this.closingReportStatus) return false;
+        if (this.closingReportPeriodFilter && row.period !== this.closingReportPeriodFilter) return false;
+        return true;
+      }).sort((a, b) => String(b.period).localeCompare(String(a.period)) || Number(b.version) - Number(a.version));
+    },
+    get selectedClosingReport() {
+      return (this.closingReports || []).find(row => row.id === this.closingReportSelectedId) || {};
+    },
+    closingReportDefaultPeriod() { return previousMonthKey(todayISO().slice(0, 7)); },
+    closingCategoryLabel(key) {
+      const row = CLOSING_CATEGORIES.find(item => item.key === key);
+      return row ? row.label : 'Lainnya';
+    },
+    closingReportStatusLabel(status) { return { draft:'Draft', final:'Final', revised:'Direvisi' }[status] || status; },
+    closingReportStatusBadge(status) { return { draft:'badge-slate', final:'badge-green', revised:'badge-stone' }[status] || 'badge-slate'; },
+    closingSalesName(name) { return closingSalesName(name); },
+    closingSalesSnapshot(period) {
+      const orders = (this.orders || []).filter(order => String(order.date || '').slice(0, 7) === period && !['cancel','failed','rejected'].includes(order.status));
+      const map = new Map();
+      const ensure = name => {
+        const key = this.closingSalesName(name);
+        if (!map.has(key)) map.set(key, { name:key, gross:0, returns:0, netSales:0, cogs:0, grossProfit:0 });
+        return map.get(key);
+      };
+      orders.forEach(order => {
+        const row = ensure(order.salesPerson || order.sales || order.createdBy);
+        const gross = Math.max(0, (Number(order.total) || 0) - (Number(order.tax) || 0));
+        const cogs = Number(order.costAtOrder) || this.orderCogs(order) || 0;
+        row.gross += gross;
+        row.cogs += cogs;
+      });
+      (this.returns || []).filter(row => !['rejected','cancelled'].includes(row.status) && String(row.date || '').slice(0, 7) === period).forEach(row => {
+        const order = this.order(row.orderId);
+        const sales = ensure((order && (order.salesPerson || order.sales || order.createdBy)) || 'Office/Taufik');
+        const amount = Math.max(0, Number(row.potongTagihanAmount) || Number(row.totalAmount) || 0);
+        const cogs = (row.items || []).reduce((sum, item) => sum + this.returnItemQty(item, 'qtyApproved') * (Number(this.product(item.productId).cost) || 0), 0);
+        sales.returns += amount;
+        sales.cogs = Math.max(0, sales.cogs - cogs);
+      });
+      const rows = [...map.values()].map(row => {
+        row.netSales = Math.max(0, row.gross - row.returns);
+        row.grossProfit = row.netSales - row.cogs;
+        return row;
+      }).sort((a, b) => {
+        const order = { Amriadi:0, Fahri:1, 'Office/Taufik':2 };
+        const av = order[a.name] !== undefined ? order[a.name] : 99;
+        const bv = order[b.name] !== undefined ? order[b.name] : 99;
+        return av - bv || String(a.name).localeCompare(String(b.name));
+      });
+      return {
+        rows,
+        totals: rows.reduce((total, row) => ({
+          gross:total.gross + row.gross,
+          returns:total.returns + row.returns,
+          netSales:total.netSales + row.netSales,
+          cogs:total.cogs + row.cogs,
+          grossProfit:total.grossProfit + row.grossProfit
+        }), { gross:0, returns:0, netSales:0, cogs:0, grossProfit:0 })
+      };
+    },
+    closingPayrollSnapshot(period) {
+      const doc = this.postedPayrollForPeriod(period);
+      const rows = ((doc && doc.rows) || []).map(row => ({ ...row, ...this.payrollRowCalc(row) }));
+      const summarize = list => list.reduce((total, row) => {
+        total.gaji += (Number(row.gajiSesuaiHK) || 0) + (Number(row.tunjLembur) || 0);
+        total.makan += Number(row.tunjMakan) || 0;
+        total.bpjsKet += Number(row.potBpjsKet) || 0;
+        total.bpjsKes += Number(row.potBpjsKes) || 0;
+        total.total += (Number(row.gajiSesuaiHK) || 0) + (Number(row.tunjLembur) || 0) + (Number(row.tunjMakan) || 0) + (Number(row.potBpjsKet) || 0) + (Number(row.potBpjsKes) || 0);
+        total.employees += 1;
+        return total;
+      }, { gaji:0, makan:0, bpjsKet:0, bpjsKes:0, total:0, employees:0 });
+      const map = new Map();
+      rows.forEach(row => {
+        const key = row.group || '-';
+        if (!map.has(key)) map.set(key, { group:key, gaji:0, makan:0, bpjsKet:0, bpjsKes:0, total:0, employees:0 });
+        const item = map.get(key);
+        item.gaji += (Number(row.gajiSesuaiHK) || 0) + (Number(row.tunjLembur) || 0);
+        item.makan += Number(row.tunjMakan) || 0;
+        item.bpjsKet += Number(row.potBpjsKet) || 0;
+        item.bpjsKes += Number(row.potBpjsKes) || 0;
+        item.total += (Number(row.gajiSesuaiHK) || 0) + (Number(row.tunjLembur) || 0) + (Number(row.tunjMakan) || 0) + (Number(row.potBpjsKet) || 0) + (Number(row.potBpjsKes) || 0);
+        item.employees += 1;
+      });
+      return {
+        groups:[...map.values()].sort((a, b) => String(a.group).localeCompare(String(b.group))),
+        production:summarize(rows.filter(row => row.group === 'Produksi')),
+        operational:summarize(rows.filter(row => row.group !== 'Produksi')),
+        total:summarize(rows),
+        payrollCode:doc ? doc.code : ''
+      };
+    },
+    closingBonusRejectSnapshot(period) {
+      let bonus = 0;
+      let sample = 0;
+      (this.orders || []).filter(order => String(order.date || '').slice(0, 7) === period && !['cancel','failed','rejected'].includes(order.status)).forEach(order => {
+        (order.items || []).forEach(item => {
+          const value = (Number(this.product(item.productId).cost) || 0) * (Number(item.qty) || 0);
+          if (item.sample) sample += value;
+          else if (item.bonus) bonus += value;
+        });
+      });
+      const rejectRows = this.hppBulananVarianceRejectRows(period);
+      const reject = rejectRows.reduce((sum, row) => sum + (Number(row.qty) || 0) * (Number(row.price) || 0), 0);
+      return { bonus, sample, reject, total:bonus + sample + reject, rejectRows };
+    },
+    closingExpenseSnapshot(period, manualLines = []) {
+      const categories = {};
+      CLOSING_CATEGORIES.forEach(category => { categories[category.key] = { ...category, rows:[], total:0 }; });
+      categories.lainnya = categories.lainnya || { key:'lainnya', label:'Lainnya', rows:[], total:0 };
+      let autoTotal = 0;
+      let unclassified = 0;
+      (this.expenses || []).filter(row => String(row.date || '').slice(0, 7) === period).forEach(row => {
+        const account = this.accountById(row.accountId);
+        if (['5-1000','5-1200'].includes(account.code)) return;
+        const key = CLOSING_CATEGORIES.some(category => category.key === row.closingCategory) ? row.closingCategory : 'lainnya';
+        if (!row.closingCategory) unclassified += 1;
+        const category = categories[key];
+        const amount = Number(row.amount) || 0;
+        category.rows.push({ id:row.id, code:row.code, date:row.date, description:row.description || '-', account:account.code + ' — ' + account.name, amount });
+        category.total += amount;
+        autoTotal += amount;
+      });
+      (manualLines || []).forEach(line => {
+        const key = CLOSING_CATEGORIES.some(category => category.key === line.category) ? line.category : 'lainnya';
+        const category = categories[key];
+        const amount = Number(line.amount) || 0;
+        category.rows.push({ id:line.id, code:'MANUAL', date:period + '-01', description:line.description || '-', account:'Koreksi manual', amount, manual:true });
+        category.total += amount;
+      });
+      const total = Object.values(categories).reduce((sum, category) => sum + category.total, 0);
+      return { categories:Object.values(categories).filter(category => category.rows.length || category.total), total, autoTotal, unclassified };
+    },
+    closingInventorySnapshot() {
+      const rawRows = (this.materials || []).filter(material => material.status !== false).map(material => ({
+        code:material.code || '-', name:material.name || '-', qty:Number(material.stock) || 0,
+        unitValue:Number(material.avgCost) || Number(material.purchasePrice) || 0,
+        value:Number(material.stockValue) || 0
+      })).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+      const finishedRows = (this.products || []).filter(product => product.status !== false).map(product => ({
+        code:product.code || '-', name:product.name || '-', qty:Number(product.stock) || 0,
+        unitValue:Number(product.cost) || 0,
+        value:(Number(product.stock) || 0) * (Number(product.cost) || 0)
+      })).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+      return {
+        rawRows, finishedRows,
+        rawTotal:rawRows.reduce((sum, row) => sum + row.value, 0),
+        finishedTotal:finishedRows.reduce((sum, row) => sum + row.value, 0),
+        total:rawRows.reduce((sum, row) => sum + row.value, 0) + finishedRows.reduce((sum, row) => sum + row.value, 0)
+      };
+    },
+    closingCashSnapshot() {
+      const rows = (this.accounts || []).filter(account => account.status && account.isCashBank).map(account => ({
+        code:account.code, name:account.name, balance:this.accountBalance(account.id)
+      }));
+      return { rows, total:rows.reduce((sum, row) => sum + row.balance, 0) };
+    },
+    closingBalanceSnapshot() {
+      const assets = (this.accounts || []).filter(account => account.status && account.type === 'asset').map(account => ({
+        code:account.code, name:account.name, balance:this.accountBalance(account.id)
+      })).filter(row => Math.abs(row.balance) > 0.0001);
+      const liabilities = (this.accounts || []).filter(account => account.status && account.type === 'liability').map(account => ({
+        code:account.code, name:account.name, balance:this.accountBalance(account.id)
+      })).filter(row => Math.abs(row.balance) > 0.0001);
+      const totalAssets = assets.reduce((sum, row) => sum + row.balance, 0);
+      const totalLiabilities = liabilities.reduce((sum, row) => sum + row.balance, 0);
+      return { assets, liabilities, totalAssets, totalLiabilities, capital:totalAssets - totalLiabilities };
+    },
+    closingPayablesSnapshot(period) {
+      const end = periodEndDate(period);
+      const rows = (this.payables || []).filter(payable => payable.date <= end && (Number(payable.unpaid) > 0 || (payable.payments || []).some(payment => String(payment.date || '').slice(0, 7) === period))).map(payable => ({
+        id:payable.id, code:payable.code, supplier:this.supplierName(payable.supplierId), date:payable.date, dueDate:payable.dueDate,
+        total:Number(payable.total) || 0, paid:Number(payable.paid) || 0, unpaid:Number(payable.unpaid) || 0
+      }));
+      return {
+        rows,
+        total:rows.reduce((sum, row) => sum + row.total, 0),
+        paid:rows.reduce((sum, row) => sum + row.paid, 0),
+        unpaid:rows.reduce((sum, row) => sum + row.unpaid, 0)
+      };
+    },
+    closingChecklist(period) {
+      const payroll = this.postedPayrollForPeriod(period);
+      const hppDocs = (this.hppBulanan || []).filter(row => row.period === period);
+      const missingHpp = hppDocs.filter(row => row.status !== 'final');
+      const expenses = (this.expenses || []).filter(row => String(row.date || '').slice(0, 7) === period);
+      const unclassified = expenses.filter(row => !row.closingCategory).length;
+      const draftDeliveries = (this.deliveries || []).filter(row => String(row.date || '').slice(0, 7) === period && row.status !== 'success').length;
+      const pendingReturns = (this.returns || []).filter(row => String(row.date || '').slice(0, 7) === period && ['pending_approval','approved','pickup','received','waiting_replacement'].includes(row.status)).length;
+      return [
+        { key:'payroll', label:'Payroll periode sudah Posted', ok:!!payroll, note:payroll ? payroll.code : 'Belum ada payroll posted' },
+        { key:'hpp', label:'HPP Bulanan final semua produk', ok:hppDocs.length > 0 && missingHpp.length === 0, note:hppDocs.length === 0 ? 'Belum ada HPP bulan ini' : (missingHpp.length ? missingHpp.length + ' produk belum final' : 'Lengkap') },
+        { key:'expenses', label:'Pengeluaran Lainnya sudah berkategori', ok:unclassified === 0, note:unclassified ? unclassified + ' transaksi belum berkategori' : 'Lengkap' },
+        { key:'deliveries', label:'Tidak ada surat jalan draft', ok:draftDeliveries === 0, note:draftDeliveries ? draftDeliveries + ' surat jalan belum selesai' : 'Lengkap' },
+        { key:'returns', label:'Tidak ada return berjalan', ok:pendingReturns === 0, note:pendingReturns ? pendingReturns + ' return belum selesai' : 'Lengkap' }
+      ];
+    },
+    buildClosingSnapshot(period, manualLines = []) {
+      const sales = this.closingSalesSnapshot(period);
+      const payroll = this.closingPayrollSnapshot(period);
+      const bonusReject = this.closingBonusRejectSnapshot(period);
+      const expenses = this.closingExpenseSnapshot(period, manualLines);
+      const inventory = this.closingInventorySnapshot();
+      const cash = this.closingCashSnapshot();
+      const balance = this.closingBalanceSnapshot();
+      const payables = this.closingPayablesSnapshot(period);
+      const totalExpenses = payroll.total.total + bonusReject.total + expenses.total;
+      const netProfit = sales.totals.grossProfit - totalExpenses;
+      return {
+        period,
+        generatedAt:todayISO(),
+        sales, payroll, bonusReject, expenses, inventory, cash, balance, payables,
+        totals:{ grossProfit:sales.totals.grossProfit, totalExpenses, netProfit },
+        reconciliation:{ autoTotal:payroll.total.total + bonusReject.total + expenses.autoTotal, manualTotal:expenses.total - expenses.autoTotal, finalTotal:totalExpenses }
+      };
+    },
+    startClosingReportCreate() {
+      if (!this.canManageClosingReport) { this.notify('Role Anda tidak berhak membuat tutup buku', 'error'); return; }
+      const period = this.closingReportDefaultPeriod();
+      this.closingReportEditId = null;
+      this.closingReportSelectedId = null;
+      this.closingReportReadOnly = false;
+      this.closingReportForm = { id:'', code:'', period, version:1, status:'draft', manualLines:[], note:'', snapshot:null };
+      this.refreshClosingReport(false);
+      this.go('closing-report-create');
+    },
+    refreshClosingReport(notify = true) {
+      const form = this.closingReportForm;
+      if (!form || !form.period) return;
+      form.snapshot = this.buildClosingSnapshot(form.period, form.manualLines || []);
+      form.checklist = this.closingChecklist(form.period);
+      if (notify) this.notify('Data tutup buku ditarik dari sistem');
+    },
+    onClosingReportPeriodChange() {
+      if (!this.closingReportForm) return;
+      this.refreshClosingReport(false);
+    },
+    addClosingManualLine() {
+      if (!this.canManageClosingReport || this.closingReportReadOnly) return;
+      const form = this.closingManualLineForm;
+      if (!String(form.description || '').trim() || !(Number(form.amount) > 0)) {
+        this.notify('Keterangan dan nominal koreksi wajib diisi', 'error'); return;
+      }
+      this.closingReportForm.manualLines = this.closingReportForm.manualLines || [];
+      this.closingReportForm.manualLines.push({
+        id:'ml' + Date.now() + Math.random().toString(16).slice(2),
+        category:form.category || 'lainnya',
+        description:String(form.description).trim(),
+        amount:Number(form.amount) || 0,
+        note:String(form.note || '').trim()
+      });
+      this.closingManualLineForm = { category:'rutin', description:'', amount:0, note:'' };
+      this.refreshClosingReport(false);
+    },
+    removeClosingManualLine(id) {
+      if (!this.canManageClosingReport || this.closingReportReadOnly) return;
+      this.closingReportForm.manualLines = (this.closingReportForm.manualLines || []).filter(row => row.id !== id);
+      this.refreshClosingReport(false);
+    },
+    saveClosingReportDraft() {
+      if (!this.canManageClosingReport) { this.notify('Role Anda tidak berhak menyimpan tutup buku', 'error'); return; }
+      const form = this.closingReportForm;
+      if (!form || !form.period) { this.notify('Periode wajib dipilih', 'error'); return; }
+      this.refreshClosingReport(false);
+      const version = this.closingReportEditId
+        ? Number(form.version) || 1
+        : (this.closingReports || []).filter(row => row.period === form.period).reduce((max, row) => Math.max(max, Number(row.version) || 0), 0) + 1;
+      const code = form.code || ('LTB/' + form.period.replace('-', '/') + '/' + String(version).padStart(4, '0'));
+      const payload = {
+        ...form,
+        code,
+        version,
+        status:'draft',
+        updatedAt:todayISO(),
+        snapshot:form.snapshot,
+        checklist:form.checklist,
+        history:[...(form.history || [])]
+      };
+      if (this.closingReportEditId) {
+        const row = this.closingReports.find(item => item.id === this.closingReportEditId);
+        if (row) {
+          const history = row.history || [];
+          Object.assign(row, payload, { id:row.id, code:row.code, version:row.version, createdAt:row.createdAt, createdBy:row.createdBy });
+          row.history = history;
+          row.history.unshift({ action:'draft', by:this.currentUser, byRole:this.role, at:todayISO(), note:'Draft diperbarui' });
+          this.closingReportSelectedId = row.id;
+        }
+      } else {
+        const row = {
+          ...payload,
+          id:'ltb' + Date.now(),
+          createdBy:this.currentUser,
+          createdById:this.currentUserId,
+          createdAt:todayISO(),
+          finalizedBy:'', finalizedAt:'',
+          history:[{ action:'draft', by:this.currentUser, byRole:this.role, at:todayISO(), note:'Draft dibuat' }]
+        };
+        (this.closingReports = this.closingReports || []).unshift(row);
+        this.closingReportSelectedId = row.id;
+        this.closingReportEditId = row.id;
+      }
+      const saved = this.closingReports.find(item => item.id === this.closingReportSelectedId) || this.closingReports.find(item => item.period === form.period) || null;
+      if (saved) {
+        this.closingReportForm.id = saved.id;
+        this.closingReportForm.code = saved.code;
+        this.closingReportForm.version = saved.version;
+        this.closingReportForm.status = saved.status;
+        this.closingReportEditId = saved.id;
+      }
+      this.persist();
+      this.notify('Draft tutup buku disimpan');
+      this.go('closing-report-detail');
+    },
+    viewClosingReport(row) {
+      if (!row) return;
+      this.closingReportSelectedId = row.id;
+      this.closingReportEditId = row.id;
+      this.closingReportReadOnly = true;
+      this.closingReportForm = JSON.parse(JSON.stringify(row));
+      this.go('closing-report-detail');
+    },
+    editClosingReport(row) {
+      if (!row || row.status !== 'draft' || !this.canManageClosingReport) return;
+      this.closingReportSelectedId = row.id;
+      this.closingReportEditId = row.id;
+      this.closingReportReadOnly = false;
+      this.closingReportForm = JSON.parse(JSON.stringify(row));
+      this.go('closing-report-create');
+    },
+    askFinalizeClosingReport() {
+      if (!this.canManageClosingReport) { this.notify('Role Anda tidak berhak finalisasi', 'error'); return; }
+      const form = this.closingReportForm;
+      if (!form) return;
+      this.refreshClosingReport(false);
+      const failed = (form.checklist || []).filter(row => !row.ok);
+      const warning = failed.length ? ' Ada ' + failed.length + ' item checklist belum lengkap.' : ' Semua checklist lengkap.';
+      this.askConfirm('finalize-closing-report', form.id || null, 'Finalisasi tutup buku?', 'Snapshot akan dikunci.' + warning, false, 'Finalisasi');
+    },
+    finalizeClosingReport() {
+      if (!this.canManageClosingReport) return;
+      this.refreshClosingReport(false);
+      const form = this.closingReportForm;
+      if (!form) return;
+      let row = this.closingReportEditId ? this.closingReports.find(item => item.id === this.closingReportEditId) : null;
+      if (!row) {
+        this.saveClosingReportDraft();
+        row = this.closingReports.find(item => item.id === this.closingReportEditId);
+      }
+      if (!row) return;
+      row.snapshot = form.snapshot;
+      row.checklist = form.checklist;
+      row.manualLines = form.manualLines || [];
+      row.status = 'final';
+      row.finalizedBy = this.currentUser;
+      row.finalizedAt = todayISO();
+      row.updatedAt = todayISO();
+      row.history = row.history || [];
+      row.history.unshift({ action:'final', by:this.currentUser, byRole:this.role, at:todayISO(), note:'Tutup buku difinalisasi' });
+      if (this.closingReportForm) {
+        this.closingReportForm.status = 'final';
+        this.closingReportForm.finalizedAt = row.finalizedAt;
+        this.closingReportForm.finalizedBy = row.finalizedBy;
+      }
+      this.closingReportSelectedId = row.id;
+      this.closingReportReadOnly = true;
+      this.persist();
+      this.notify('Tutup buku difinalisasi');
+      this.go('closing-report-detail');
+    },
+    openClosingReportRevision(row) {
+      if (!row || row.status !== 'final' || !this.canManageClosingReport) return;
+      const next = JSON.parse(JSON.stringify(row));
+      next.id = 'ltb' + Date.now();
+      next.version = (Number(row.version) || 1) + 1;
+      next.code = 'LTB/' + row.period.replace('-', '/') + '/' + String(next.version).padStart(4, '0');
+      next.status = 'draft';
+      next.finalizedBy = '';
+      next.finalizedAt = '';
+      next.createdBy = this.currentUser;
+      next.createdAt = todayISO();
+      next.history = next.history || [];
+      next.history.unshift({ action:'revisi', by:this.currentUser, byRole:this.role, at:todayISO(), note:'Revisi tutup buku' });
+      row.status = 'revised';
+      row.revisedBy = this.currentUser;
+      row.revisedAt = todayISO();
+      (this.closingReports = this.closingReports || []).unshift(next);
+      this.persist();
+      this.editClosingReport(next);
+      this.notify('Revisi tutup buku dibuat');
+    },
+    deleteClosingReport(row) {
+      if (!row || row.status !== 'draft' || !this.canManageClosingReport) return;
+      this.askConfirm('delete-closing-report', row.id, 'Hapus draft tutup buku?', 'Draft ' + row.code + ' akan dihapus.');
+    },
+    confirmDeleteClosingReport(id) {
+      this.closingReports = (this.closingReports || []).filter(row => row.id !== id);
+      if (this.closingReportSelectedId === id) this.closingReportSelectedId = null;
+      this.persist();
+      this.notify('Draft tutup buku dihapus');
+      this.reportTab = 'closing';
+      this.go('reports');
+    },
+
+    closingExcelSheet(title, subtitle, headers, rows, moneyCols = []) {
+      if (!window.XLSX) return null;
+      const aoa = [[title], ['CV TOU MASAGENA MINERAL'], [subtitle], [], headers, ...rows];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const lastCol = Math.max(0, headers.length - 1);
+      ws['!merges'] = [0, 1, 2].map(row => ({ s:{ r:row, c:0 }, e:{ r:row, c:lastCol } }));
+      ws['!cols'] = headers.map((header, index) => ({
+        wch:Math.min(40, Math.max(12, String(header).length + 4, ...rows.slice(0, 60).map(row => String(row[index] == null ? '' : row[index]).length + 2)))
+      }));
+      rows.forEach((row, rowIndex) => {
+        moneyCols.forEach(col => {
+          const cell = ws[XLSX.utils.encode_cell({ r:rowIndex + 5, c:col })];
+          if (cell && typeof cell.v === 'number') cell.z = '#,##0';
+        });
+      });
+      return ws;
+    },
+    closingExcelExpenseRows(snapshot, keys) {
+      const category = key => (snapshot.expenses.categories || []).find(row => row.key === key) || { key, label:this.closingCategoryLabel(key), rows:[], total:0 };
+      const rows = [];
+      keys.forEach(key => {
+        const item = category(key);
+        if (!item.rows.length) {
+          rows.push([item.label, '-', '-', 'Tidak ada transaksi', '-', 0]);
+          return;
+        }
+        item.rows.forEach(row => rows.push([item.label, this.dateShort(row.date), row.code || '-', row.description || '-', row.account || '-', Number(row.amount) || 0]));
+      });
+      const total = keys.reduce((sum, key) => sum + (Number(category(key).total) || 0), 0);
+      rows.push(['', '', '', 'TOTAL', '', total]);
+      return rows;
+    },
+    exportClosingReportExcel(doc) {
+      if (!window.XLSX) { this.notify('Library Excel belum tersedia', 'error'); return; }
+      const source = doc && doc.snapshot ? doc : (this.closingReportForm || {});
+      const snapshot = source.snapshot;
+      if (!snapshot) { this.notify('Tarik data tutup buku terlebih dahulu', 'error'); return; }
+      const period = source.period || snapshot.period;
+      const status = this.closingReportStatusLabel(source.status || 'draft');
+      const title = 'LAPORAN TUTUP BUKU ' + String(monthLongLabel(period)).toUpperCase();
+      const subtitle = 'Periode: ' + monthLongLabel(period) + ' • Status: ' + status + ' • Diexport: ' + this.dateShort(todayISO());
+      const workbook = XLSX.utils.book_new();
+      const add = (name, ws) => { if (ws) XLSX.utils.book_append_sheet(workbook, ws, name); };
+      const payroll = snapshot.payroll || { total:{}, groups:[] };
+      const expenses = snapshot.expenses || { categories:[] };
+
+      const rekapRows = [
+        ['Gaji Karyawan', Number(payroll.total.gaji) || 0],
+        ['Tunjangan Makan Karyawan', Number(payroll.total.makan) || 0],
+        ['BPJS Ketenagakerjaan', Number(payroll.total.bpjsKet) || 0],
+        ['BPJS Kesehatan', Number(payroll.total.bpjsKes) || 0],
+        ['Bonus / Sampel', (Number(snapshot.bonusReject.bonus) || 0) + (Number(snapshot.bonusReject.sample) || 0)],
+        ['Barang Reject', Number(snapshot.bonusReject.reject) || 0],
+        ...(expenses.categories || []).map(category => [category.label, Number(category.total) || 0]),
+        ['TOTAL BEBAN', Number(snapshot.totals.totalExpenses) || 0],
+        ['', ''],
+        ['LABA KOTOR', Number(snapshot.totals.grossProfit) || 0],
+        ['LABA BERSIH', Number(snapshot.totals.netProfit) || 0]
+      ];
+      add('REKAP BULANAN', this.closingExcelSheet(title, subtitle, ['Jenis Pengeluaran','Nominal'], rekapRows, [1]));
+
+      const payrollRows = (payroll.groups || []).map(group => [group.group, group.employees, group.gaji, group.makan, group.bpjsKet, group.bpjsKes, group.total]);
+      payrollRows.push(['TOTAL', payroll.total.employees || 0, payroll.total.gaji || 0, payroll.total.makan || 0, payroll.total.bpjsKet || 0, payroll.total.bpjsKes || 0, payroll.total.total || 0]);
+      add('GAJI', this.closingExcelSheet(title, subtitle, ['Kelompok','Karyawan','Gaji','Uang Makan','BPJS TK','BPJS Kes','Total'], payrollRows, [2,3,4,5,6]));
+
+      add('P.BONUS&REJECT', this.closingExcelSheet(title, subtitle, ['Komponen','Nominal'], [
+        ['Bonus', Number(snapshot.bonusReject.bonus) || 0],
+        ['Sampel', Number(snapshot.bonusReject.sample) || 0],
+        ['Barang Reject', Number(snapshot.bonusReject.reject) || 0],
+        ['TOTAL', Number(snapshot.bonusReject.total) || 0]
+      ], [1]));
+
+      const expenseHeaders = ['Kategori','Tanggal','Kode','Keterangan','Akun','Nominal'];
+      add('P.RUTIN', this.closingExcelSheet(title, subtitle, expenseHeaders, this.closingExcelExpenseRows(snapshot, ['rutin']), [5]));
+      add('P.OPR&PROD', this.closingExcelSheet(title, subtitle, expenseHeaders, this.closingExcelExpenseRows(snapshot, ['operasional','produksi']), [5]));
+      add('P.BM&SALES', this.closingExcelSheet(title, subtitle, expenseHeaders, this.closingExcelExpenseRows(snapshot, ['bm_sales']), [5]));
+      add('P.GUDANG', this.closingExcelSheet(title, subtitle, expenseHeaders, this.closingExcelExpenseRows(snapshot, ['gudang']), [5]));
+      add('P.MOBIL', this.closingExcelSheet(title, subtitle, expenseHeaders, this.closingExcelExpenseRows(snapshot, ['mobil','parkir']), [5]));
+      add('P.SOLAR&BBM', this.closingExcelSheet(title, subtitle, expenseHeaders, this.closingExcelExpenseRows(snapshot, ['solar']), [5]));
+
+      const inventory = snapshot.inventory || { rawRows:[], finishedRows:[] };
+      const inventoryAoa = [
+        [title],
+        ['CV TOU MASAGENA MINERAL'],
+        [subtitle],
+        [],
+        ['STOCK BAHAN PENOLONG'],
+        ['Kode','Nama Barang','Qty','Nilai Satuan','Nilai'],
+        ...(inventory.rawRows || []).map(row => [row.code, row.name, row.qty, row.unitValue, row.value]),
+        ['','','TOTAL BAHAN BAKU','', Number(inventory.rawTotal) || 0],
+        [],
+        ['STOCK BARANG JADI'],
+        ['Kode','Nama Barang','Qty','Harga','Nilai'],
+        ...(inventory.finishedRows || []).map(row => [row.code, row.name, row.qty, row.unitValue, row.value]),
+        ['','','TOTAL BARANG JADI','', Number(inventory.finishedTotal) || 0],
+        [],
+        ['TOTAL PERSEDIAAN','','','', Number(inventory.total) || 0]
+      ];
+      const inventoryWs = XLSX.utils.aoa_to_sheet(inventoryAoa);
+      inventoryWs['!merges'] = [0, 1, 2].map(row => ({ s:{ r:row, c:0 }, e:{ r:row, c:4 } }));
+      inventoryWs['!cols'] = [{ wch:14 }, { wch:26 }, { wch:12 }, { wch:14 }, { wch:16 }];
+      Object.keys(inventoryWs).filter(key => key[0] !== '!').forEach(key => {
+        if (inventoryWs[key] && typeof inventoryWs[key].v === 'number') inventoryWs[key].z = '#,##0';
+      });
+      add('MODAL BAHAN BAKU', inventoryWs);
+
+      const sales = snapshot.sales || { rows:[], totals:{} };
+      const balance = snapshot.balance || {};
+      const cash = snapshot.cash || { rows:[], total:0 };
+      const closingRows = [
+        ['PENJUALAN PER SALES', ''],
+        ...(sales.rows || []).map(row => ['Penjualan ' + row.name, Number(row.netSales) || 0]),
+        ['Total Penjualan Neto', Number(sales.totals.netSales) || 0],
+        ['Retur Penjualan', Number(sales.totals.returns) || 0],
+        ['HPP', Number(sales.totals.cogs) || 0],
+        ['Laba Kotor', Number(sales.totals.grossProfit) || 0],
+        [],
+        ['BEBAN', ''],
+        ['Total Beban', Number(snapshot.totals.totalExpenses) || 0],
+        ['Laba Bersih', Number(snapshot.totals.netProfit) || 0],
+        [],
+        ['PERSEDIAAN & KAS', ''],
+        ['Persediaan Bahan Baku', Number(inventory.rawTotal) || 0],
+        ['Persediaan Barang Jadi', Number(inventory.finishedTotal) || 0],
+        ['Total Persediaan', Number(inventory.total) || 0],
+        ['Kas/Bank', Number(cash.total) || 0],
+        [],
+        ['NERACA', ''],
+        ['Total Aset', Number(balance.totalAssets) || 0],
+        ['Total Hutang', Number(balance.totalLiabilities) || 0],
+        ['Modal (Aset - Hutang)', Number(balance.capital) || 0]
+      ];
+      add('LAP. DANA CLOSING', this.closingExcelSheet(title, subtitle, ['Komponen','Nilai'], closingRows, [1]));
+
+      const payables = snapshot.payables || { rows:[], total:0, paid:0, unpaid:0 };
+      const payableRows = (payables.rows || []).map(row => [row.code, row.supplier, this.dateShort(row.date), this.dateShort(row.dueDate), row.total, row.paid, row.unpaid]);
+      payableRows.push(['TOTAL','','','', payables.total || 0, payables.paid || 0, payables.unpaid || 0]);
+      add('HUTANG', this.closingExcelSheet(title, subtitle, ['No. Utang','Supplier','Tanggal','Jatuh Tempo','Total','Dibayar','Sisa'], payableRows, [4,5,6]));
+
+      const detailRows = [
+        ['Gaji Karyawan', Number(payroll.total.gaji) || 0],
+        ['Tunjangan Makan Karyawan', Number(payroll.total.makan) || 0],
+        ['BPJS Ketenagakerjaan', Number(payroll.total.bpjsKet) || 0],
+        ['BPJS Kesehatan', Number(payroll.total.bpjsKes) || 0],
+        ['Bonus / Sampel', (Number(snapshot.bonusReject.bonus) || 0) + (Number(snapshot.bonusReject.sample) || 0)],
+        ['Barang Reject', Number(snapshot.bonusReject.reject) || 0],
+        ...(expenses.categories || []).map(category => [category.label, Number(category.total) || 0]),
+        ['TOTAL BEBAN', Number(snapshot.totals.totalExpenses) || 0],
+        ['LABA KOTOR', Number(snapshot.totals.grossProfit) || 0],
+        ['LABA BERSIH', Number(snapshot.totals.netProfit) || 0]
+      ];
+      add('RINCIAN LAP.', this.closingExcelSheet(title, subtitle, ['Kategori','Nominal'], detailRows, [1]));
+
+      const fileStatus = String(source.status || 'draft').toUpperCase();
+      XLSX.writeFile(workbook, 'TUTUP-BUKU-' + String(period).toUpperCase() + '-' + fileStatus + '.xlsx');
+      this.notify('File Excel tutup buku berhasil diexport');
+    },
+
+
+    openClosingReportPreview(doc) {
+      const source = doc && doc.snapshot ? doc : this.closingReportForm;
+      if (!source || !source.snapshot) { this.notify('Tarik data tutup buku terlebih dahulu', 'error'); return; }
+      this.closingReportPreviewDoc = JSON.parse(JSON.stringify(source));
+      this.closingReportPreviewFrom = this.page === 'closing-report-create' ? 'create' : 'detail';
+      this.go('closing-report-preview');
+    },
+    closeClosingReportPreview() {
+      if (this.closingReportPreviewFrom === 'create' && this.closingReportForm) {
+        this.go('closing-report-create');
+        return;
+      }
+      const row = (this.closingReports || []).find(item => item.id === (this.closingReportPreviewDoc || {}).id);
+      if (row) { this.viewClosingReport(row); return; }
+      this.reportTab = 'closing';
+      this.go('reports');
+    },
+    closingReportPrintHtml(doc) {
+      if (!doc || !doc.snapshot) return '';
+      const s = doc.snapshot;
+      const esc = value => this.dailyReportEscape(value);
+      const money = value => this.rp(Number(value) || 0);
+      const table = (title, head, rows, footer = '') => {
+        const body = rows.length ? rows.join('') : '<tr><td colspan="6" class="dr-muted">Tidak ada transaksi</td></tr>';
+        return '<div class="dr-table-block"><div class="dr-table-title">' + esc(title) + '</div><table class="dr-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + footer + '</tbody></table></div>';
+      };
+      let html = '<div class="dr-sheet">';
+      html += '<div class="dr-head"><div><div class="dr-company">CV TOU MASAGENA MINERAL</div><div class="dr-address">Jl. Dharma Praja, Kersik Putih</div></div><div class="dr-head-right"><div class="dr-title">LAPORAN TUTUP BUKU</div><div class="dr-code">' + esc(doc.code || 'DRAFT') + (doc.code ? ' • ' + esc(this.closingReportStatusLabel(doc.status)) : '') + '</div></div></div>';
+      html += '<div class="dr-meta-grid">';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Periode</span><span class="dr-meta-value">' + esc(monthLongLabel(doc.period)) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Versi</span><span class="dr-meta-value">v' + esc(doc.version || 1) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Status</span><span class="dr-meta-value">' + esc(this.closingReportStatusLabel(doc.status)) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Dibuat</span><span class="dr-meta-value">' + esc(this.dateShort(doc.createdAt || todayISO())) + '</span></div>';
+      html += '</div>';
+
+      html += table('Ringkasan', '<th>Komponen</th><th class="num">Nilai</th>', [
+        '<tr><td>Penjualan Neto</td><td class="num">' + money(s.sales.totals.netSales) + '</td></tr>',
+        '<tr><td>HPP</td><td class="num">' + money(s.sales.totals.cogs) + '</td></tr>',
+        '<tr><td>Laba Kotor</td><td class="num">' + money(s.sales.totals.grossProfit) + '</td></tr>',
+        '<tr><td>Total Beban</td><td class="num">' + money(s.totals.totalExpenses) + '</td></tr>',
+        '<tr><td class="dr-strong">Laba Bersih</td><td class="num dr-strong">' + money(s.totals.netProfit) + '</td></tr>',
+        '<tr><td>Total Aset</td><td class="num">' + money(s.balance.totalAssets) + '</td></tr>',
+        '<tr><td>Total Hutang</td><td class="num">' + money(s.balance.totalLiabilities) + '</td></tr>',
+        '<tr><td class="dr-strong">Modal (Aset − Hutang)</td><td class="num dr-strong">' + money(s.balance.capital) + '</td></tr>'
+      ]);
+
+      html += table('Pendapatan & Laba', '<th>Sales</th><th class="num">Penjualan</th><th class="num">Retur</th><th class="num">Neto</th><th class="num">HPP</th><th class="num">Laba Kotor</th>', (s.sales.rows || []).map(row => '<tr><td>' + esc(row.name) + '</td><td class="num">' + money(row.gross) + '</td><td class="num">' + money(row.returns) + '</td><td class="num">' + money(row.netSales) + '</td><td class="num">' + money(row.cogs) + '</td><td class="num">' + money(row.grossProfit) + '</td></tr>'), '<tr class="dr-strong"><td>Total</td><td class="num">' + money(s.sales.totals.gross) + '</td><td class="num">' + money(s.sales.totals.returns) + '</td><td class="num">' + money(s.sales.totals.netSales) + '</td><td class="num">' + money(s.sales.totals.cogs) + '</td><td class="num">' + money(s.sales.totals.grossProfit) + '</td></tr>');
+
+      html += table('Beban Karyawan', '<th>Kelompok</th><th class="num">Karyawan</th><th class="num">Gaji</th><th class="num">Uang Makan</th><th class="num">BPJS TK</th><th class="num">BPJS Kes</th><th class="num">Total</th>', (s.payroll.groups || []).map(row => '<tr><td>' + esc(row.group) + '</td><td class="num">' + row.employees + '</td><td class="num">' + money(row.gaji) + '</td><td class="num">' + money(row.makan) + '</td><td class="num">' + money(row.bpjsKet) + '</td><td class="num">' + money(row.bpjsKes) + '</td><td class="num">' + money(row.total) + '</td></tr>'), '<tr class="dr-strong"><td>Total</td><td class="num">' + (s.payroll.total.employees || 0) + '</td><td class="num">' + money(s.payroll.total.gaji) + '</td><td class="num">' + money(s.payroll.total.makan) + '</td><td class="num">' + money(s.payroll.total.bpjsKet) + '</td><td class="num">' + money(s.payroll.total.bpjsKes) + '</td><td class="num">' + money(s.payroll.total.total) + '</td></tr>');
+
+      html += table('Bonus & Reject', '<th>Komponen</th><th class="num">Nilai</th>', [
+        '<tr><td>Bonus / Sampel</td><td class="num">' + money((Number(s.bonusReject.bonus) || 0) + (Number(s.bonusReject.sample) || 0)) + '</td></tr>',
+        '<tr><td>Barang Reject</td><td class="num">' + money(s.bonusReject.reject) + '</td></tr>'
+      ], '<tr class="dr-strong"><td>Total</td><td class="num">' + money(s.bonusReject.total) + '</td></tr>');
+
+      (s.expenses.categories || []).forEach(category => {
+        html += table('Beban ' + category.label, '<th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="num">Nominal</th>', (category.rows || []).map(row => '<tr><td>' + esc(this.dateShort(row.date)) + '</td><td>' + esc(row.description) + '</td><td>' + esc(row.account) + '</td><td class="num">' + money(row.amount) + '</td></tr>'), '<tr class="dr-strong"><td colspan="3">Total ' + esc(category.label) + '</td><td class="num">' + money(category.total) + '</td></tr>');
+      });
+
+      html += table('Persediaan', '<th>Jenis</th><th class="num">Nilai</th>', [
+        '<tr><td>Bahan Baku</td><td class="num">' + money(s.inventory.rawTotal) + '</td></tr>',
+        '<tr><td>Barang Jadi</td><td class="num">' + money(s.inventory.finishedTotal) + '</td></tr>'
+      ], '<tr class="dr-strong"><td>Total Persediaan</td><td class="num">' + money(s.inventory.total) + '</td></tr>');
+
+      html += table('Hutang Supplier', '<th>No. Utang</th><th>Supplier</th><th>Jatuh Tempo</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th>', (s.payables.rows || []).map(row => '<tr><td>' + esc(row.code) + '</td><td>' + esc(row.supplier) + '</td><td>' + esc(this.dateShort(row.dueDate)) + '</td><td class="num">' + money(row.total) + '</td><td class="num">' + money(row.paid) + '</td><td class="num">' + money(row.unpaid) + '</td></tr>'), '<tr class="dr-strong"><td colspan="3">Total</td><td class="num">' + money(s.payables.total) + '</td><td class="num">' + money(s.payables.paid) + '</td><td class="num">' + money(s.payables.unpaid) + '</td></tr>');
+
+      html += table('Rekonsiliasi', '<th>Komponen</th><th class="num">Nilai</th>', [
+        '<tr><td>Total Otomatis</td><td class="num">' + money(s.reconciliation.autoTotal) + '</td></tr>',
+        '<tr><td>Koreksi Manual</td><td class="num">' + money(s.reconciliation.manualTotal) + '</td></tr>'
+      ], '<tr class="dr-strong"><td>Total Final</td><td class="num">' + money(s.reconciliation.finalTotal) + '</td></tr>');
+
+      html += '</div>';
+      return html;
+    },
+
+
+    get canViewCashLedger() {
+      return ['Admin','Manager','Developer','Supervisor'].includes(this.role) || this.rolePermissions(this.role).includes('Kas & Bank');
+    },
+    get cashLedgerAccounts() {
+      return (this.accounts || []).filter(account => account.status && account.isCashBank).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+    },
+    get cashLedgerAccount() {
+      return this.accountById(this.cashLedgerAccountId);
+    },
+    cashLedgerStart() { return String(this.cashLedgerPeriod || todayISO().slice(0, 7)) + '-01'; },
+    cashLedgerEnd() { return periodEndDate(this.cashLedgerPeriod || todayISO().slice(0, 7)); },
+    get cashLedgerOpening() {
+      const account = this.cashLedgerAccount;
+      if (!account.id) return 0;
+      const start = this.cashLedgerStart();
+      let balance = 0;
+      (this.journals || []).filter(journal => journal.status === 'posted').forEach(journal => {
+        const date = String(journal.date || '');
+        if (!date || date >= start) return;
+        (journal.lines || []).forEach(line => {
+          if (line.accountId !== account.id) return;
+          balance += (Number(line.debit) || 0) - (Number(line.credit) || 0);
+        });
+      });
+      return balance;
+    },
+    get cashLedgerEntries() {
+      const account = this.cashLedgerAccount;
+      if (!account.id) return [];
+      const start = this.cashLedgerStart();
+      const end = this.cashLedgerEnd();
+      const rows = [];
+      (this.journals || []).filter(journal => journal.status === 'posted' && String(journal.date || '') >= start && String(journal.date || '') <= end).forEach(journal => {
+        (journal.lines || []).forEach(line => {
+          if (line.accountId !== account.id) return;
+          const amountIn = Number(line.debit) || 0;
+          const amountOut = Number(line.credit) || 0;
+          if (amountIn <= 0 && amountOut <= 0) return;
+          rows.push({
+            date:journal.date,
+            description:journal.description || line.memo || journal.code || '-',
+            in:amountIn,
+            out:amountOut,
+            journalCode:journal.code || '',
+            createdAt:journal.createdAt || '',
+            sortKey:(journal.date || '') + '|' + (journal.createdAt || '') + '|' + (journal.code || '')
+          });
+        });
+      });
+      rows.sort((a, b) => String(a.sortKey).localeCompare(String(b.sortKey)));
+      let balance = this.cashLedgerOpening;
+      return rows.map(row => {
+        balance += row.in - row.out;
+        return { ...row, balance };
+      });
+    },
+    get cashLedgerTotalIn() { return this.cashLedgerEntries.reduce((sum, row) => sum + row.in, 0); },
+    get cashLedgerTotalOut() { return this.cashLedgerEntries.reduce((sum, row) => sum + row.out, 0); },
+    get cashLedgerClosing() { return this.cashLedgerOpening + this.cashLedgerTotalIn - this.cashLedgerTotalOut; },
+    get cashLedgerDifference() {
+      const account = this.cashLedgerAccount;
+      if (!account.id) return 0;
+      return this.cashLedgerClosing - this.reportAccountValue(account, '', this.cashLedgerEnd());
+    },
+    openCashLedgerPreview() {
+      const account = this.cashLedgerAccount;
+      if (!account.id) { this.notify('Pilih rekening kas/bank terlebih dahulu', 'error'); return; }
+      const entries = this.cashLedgerEntries;
+      this.cashLedgerPreviewDoc = {
+        accountId:account.id,
+        accountCode:account.code,
+        accountName:account.name,
+        period:this.cashLedgerPeriod,
+        start:this.cashLedgerStart(),
+        end:this.cashLedgerEnd(),
+        opening:this.cashLedgerOpening,
+        totalIn:this.cashLedgerTotalIn,
+        totalOut:this.cashLedgerTotalOut,
+        closing:this.cashLedgerClosing,
+        difference:this.cashLedgerDifference,
+        entries:JSON.parse(JSON.stringify(entries))
+      };
+      this.go('cash-ledger-preview');
+    },
+    closeCashLedgerPreview() {
+      this.reportTab = 'cash';
+      this.go('reports');
+    },
+    cashLedgerPrintHtml(doc) {
+      if (!doc || !doc.accountId) return '';
+      const esc = value => this.dailyReportEscape(value);
+      const money = value => this.rp(Number(value) || 0);
+      const rows = [];
+      rows.push('<tr><td class="num">1</td><td>' + esc(this.dateShort(doc.start)) + '</td><td class="dr-product">SISA KAS</td><td class="num"></td><td class="num"></td><td class="num dr-strong">' + money(doc.opening) + '</td></tr>');
+      (doc.entries || []).forEach((row, index) => {
+        rows.push('<tr><td class="num">' + (index + 2) + '</td><td>' + esc(this.dateShort(row.date)) + '</td><td>' + esc(row.description) + '</td><td class="num">' + (row.in ? money(row.in) : '') + '</td><td class="num">' + (row.out ? money(row.out) : '') + '</td><td class="num">' + money(row.balance) + '</td></tr>');
+      });
+      rows.push('<tr class="dr-strong"><td colspan="3">TOTAL</td><td class="num">' + money(doc.totalIn) + '</td><td class="num">' + money(doc.totalOut) + '</td><td class="num">' + money(doc.closing) + '</td></tr>');
+      let html = '<div class="dr-sheet">';
+      html += '<div class="dr-head"><div><div class="dr-company">CV TOU MASAGENA MINERAL</div><div class="dr-address">Laporan Keuangan Kas Masuk dan Kas Keluar</div></div><div class="dr-head-right"><div class="dr-title">KAS MASUK &amp; KAS KELUAR</div><div class="dr-code">' + esc(monthLongLabel(doc.period).toUpperCase()) + ' • ' + esc(doc.accountCode) + '</div></div></div>';
+      html += '<div class="dr-meta-grid">';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Periode</span><span class="dr-meta-value">' + esc(monthLongLabel(doc.period).toUpperCase()) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Rekening</span><span class="dr-meta-value">' + esc(doc.accountCode + ' — ' + doc.accountName) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Saldo Awal</span><span class="dr-meta-value">' + money(doc.opening) + '</span></div>';
+      html += '<div class="dr-meta-row"><span class="dr-meta-label">Saldo Akhir</span><span class="dr-meta-value">' + money(doc.closing) + '</span></div>';
+      html += '</div>';
+      html += '<div class="dr-table-block"><table class="dr-table"><thead><tr><th>NO</th><th>TANGGAL</th><th>DESKRIPSI</th><th class="num">UANG MASUK</th><th class="num">UANG KELUAR</th><th class="num">SALDO AKHIR</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+      if (Math.abs(doc.difference || 0) > 0.0001) {
+        html += '<div class="dr-meta-row"><span class="dr-meta-label">Selisih</span><span class="dr-meta-value">' + money(doc.difference) + ' — periksa jurnal yang belum posted/void</span></div>';
+      }
+      html += '</div>';
+      return html;
+    },
+
+    closingReportTextFor(doc) {
+      if (!doc || !doc.snapshot) return '';
+      const s = doc.snapshot;
+      const lines = [
+        'LAPORAN TUTUP BUKU ' + monthLongLabel(doc.period).toUpperCase(),
+        'CV TOU MASAGENA MINERAL',
+        'Kode: ' + doc.code + ' • Versi: ' + doc.version + ' • Status: ' + this.closingReportStatusLabel(doc.status),
+        '',
+        'PENJUALAN & LABA',
+        ...s.sales.rows.map(row => row.name + ': penjualan ' + this.rp(row.gross) + ' • retur ' + this.rp(row.returns) + ' • neto ' + this.rp(row.netSales) + ' • HPP ' + this.rp(row.cogs) + ' • laba kotor ' + this.rp(row.grossProfit)),
+        'Total penjualan neto: ' + this.rp(s.sales.totals.netSales),
+        'Total HPP: ' + this.rp(s.sales.totals.cogs),
+        'Laba kotor: ' + this.rp(s.sales.totals.grossProfit),
+        '',
+        'BEBAN KARYAWAN',
+        'Produksi: ' + this.rp(s.payroll.production.total),
+        'Operasional: ' + this.rp(s.payroll.operational.total),
+        'Total beban karyawan: ' + this.rp(s.payroll.total.total),
+        'BPJS Ketenagakerjaan: ' + this.rp(s.payroll.total.bpjsKet),
+        'BPJS Kesehatan: ' + this.rp(s.payroll.total.bpjsKes),
+        '',
+        'BONUS & REJECT',
+        'Bonus: ' + this.rp(s.bonusReject.bonus),
+        'Sampel: ' + this.rp(s.bonusReject.sample),
+        'Reject: ' + this.rp(s.bonusReject.reject),
+        'Total: ' + this.rp(s.bonusReject.total),
+        '',
+        'BEBAN PER KATEGORI',
+        ...s.expenses.categories.map(category => category.label + ': ' + this.rp(category.total)),
+        'Total beban kategori: ' + this.rp(s.expenses.total),
+        '',
+        'PERSEDIAAN',
+        'Bahan baku: ' + this.rp(s.inventory.rawTotal),
+        'Barang jadi: ' + this.rp(s.inventory.finishedTotal),
+        'Total persediaan: ' + this.rp(s.inventory.total),
+        '',
+        'NERACA',
+        'Total aset: ' + this.rp(s.balance.totalAssets),
+        'Total hutang: ' + this.rp(s.balance.totalLiabilities),
+        'Modal: ' + this.rp(s.balance.capital),
+        'Kas/Bank: ' + this.rp(s.cash.total),
+        '',
+        'LABA BERSIH: ' + this.rp(s.totals.netProfit),
+        'TOTAL BEBAN: ' + this.rp(s.totals.totalExpenses)
+      ];
+      return lines.join('\n');
     },
 
     /* ---------- PAYABLES / UTANG ---------- */
@@ -17320,8 +18260,8 @@ function app() {
       };
       const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds','dailyReports','dailyReportNotes','attendanceScans','attendanceNotes','attendanceBatches','payrolls'];
       reset.forEach(key => { this[key] = []; });
-      if (!this.users.some(user => user.name === 'Amri')) {
-        this.users.push({ id:'uAmri', code:'U-0010', name:'Amri', username:'amri', email:'amri@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'kantor' });
+      if (!this.users.some(user => user.id === 'uAmri' || user.username === 'amriadi' || user.name === 'Amriadi')) {
+        this.users.push({ id:'uAmri', code:'U-0010', name:'Amriadi', username:'amriadi', email:'amriadi@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'lapangan' });
       }
       if (!this.customer('cNayla').id) {
         this.customers.push({ id:'cNayla', code:'C-9001', name:'Nayla', address:'Jl. Pahlawan No. 21', channel:'Retail', week:'Ganjil', day:'Selasa', priceType:'in', phone:'081200001111', sales:'Amri', lastOrder:null, orderedToday:false, description:'Customer transfer dummy' });
@@ -18234,6 +19174,9 @@ function app() {
       this.ensureHppBulananPerProduct();
       this.ensurePayrollBpjsKes();
       this.ensureUserSalesTypes();
+      this.ensureSalesNameMigration();
+      this.ensureExpenseClosingCategories();
+      this.closingReports = [];
       this.persist();
       if (!this.canvasMode) this.notify('Data dummy berhasil diisi. Silakan jelajahi modul aplikasi.');
       this.go('dashboard');

@@ -16,7 +16,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="assets/app.css?v=20261208a">
+  <link rel="stylesheet" href="assets/app.css?v=20261214a">
 </head>
 <body x-data="app()" x-init="initCanvas()" @keydown.escape.window="closeModals()" class="bg-slate-50 text-slate-900 antialiased">
 
@@ -4614,14 +4614,16 @@
               <button x-show="canViewFinancialReports" class="seg-btn" :class="{ 'active': reportTab === 'balance' }" @click="reportTab = 'balance'">Neraca</button>
               <button x-show="canViewFinancialReports" class="seg-btn" :class="{ 'active': reportTab === 'trial' }" @click="reportTab = 'trial'">Neraca Saldo</button>
               <button x-show="canViewFinancialReports" class="seg-btn" :class="{ 'active': reportTab === 'fund' }" @click="reportTab = 'fund'">Dana Harian</button>
+              <button x-show="canViewCashLedger" class="seg-btn" :class="{ 'active': reportTab === 'cash' }" @click="reportTab = 'cash'">Kas & Bank</button>
+              <button x-show="canViewClosingReport" class="seg-btn" :class="{ 'active': reportTab === 'closing' }" @click="reportTab = 'closing'">Tutup Buku</button>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div x-show="reportTab !== 'closing' && reportTab !== 'cash'" class="flex flex-wrap items-center gap-2">
               <button x-show="reportTab !== 'fund'" class="btn btn-outline" @click="downloadReportCSV()"><i data-lucide="download" class="icon icon-sm"></i> Export CSV</button>
               <button x-show="reportTab !== 'fund'" class="btn btn-primary" @click="printReport()"><i data-lucide="printer" class="icon icon-sm"></i> Cetak</button>
               <button x-show="reportTab === 'fund' && canLockDailyFund" class="btn btn-primary" @click="startDailyFundCreate()"><i data-lucide="plus" class="icon icon-sm"></i> Buat Laporan</button>
             </div>
           </div>
-          <div x-show="reportTab !== 'fund'" class="mt-3 flex flex-wrap items-end gap-3">
+          <div x-show="reportTab !== 'fund' && reportTab !== 'closing' && reportTab !== 'cash'" class="mt-3 flex flex-wrap items-end gap-3">
             <div x-show="reportTab === 'profit'">
               <label class="label">Dari Tanggal</label>
               <input type="date" class="input w-44" x-model="reportFrom">
@@ -4634,7 +4636,7 @@
             <label x-show="reportTab === 'trial'" class="flex items-center gap-2 text-sm text-slate-600 pb-2"><input type="checkbox" class="checkbox" x-model="reportShowZero"> Tampilkan akun saldo 0</label>
           </div>
           <p class="mt-2 text-[11px] text-slate-400" x-show="reportTab === 'profit'">Laba Rugi mengukur satu periode, memakai rentang tanggal.</p>
-          <p class="mt-2 text-[11px] text-slate-400" x-show="reportTab !== 'profit' && reportTab !== 'fund'">Neraca dan Neraca Saldo mengukur posisi pada satu tanggal, dihitung dari seluruh jurnal posted sampai tanggal itu.</p>
+          <p class="mt-2 text-[11px] text-slate-400" x-show="reportTab !== 'profit' && reportTab !== 'fund' && reportTab !== 'closing' && reportTab !== 'cash'">Neraca dan Neraca Saldo mengukur posisi pada satu tanggal, dihitung dari seluruh jurnal posted sampai tanggal itu.</p>
         </div>
 
         <div x-show="reportTab === 'fund' && canViewFinancialReports" class="mb-4">
@@ -4793,7 +4795,7 @@
           </div>
         </div>
 
-        <details x-show="reportTab !== 'fund'" class="card bg-slate-50 no-print">
+        <details x-show="reportTab !== 'fund' && reportTab !== 'closing' && reportTab !== 'cash'" class="card bg-slate-50 no-print">
           <summary class="cursor-pointer px-4 py-3 text-sm font-medium text-slate-700">Cara membaca laporan</summary>
           <div class="border-t border-slate-200 px-4 py-3 text-sm leading-relaxed text-slate-600">
             Neraca Saldo memastikan total debit dan kredit semua akun sama. Laba Rugi memakai rentang tanggal karena mengukur kinerja satu periode, sedangkan Neraca memakai satu tanggal posisi. Laba berjalan di ekuitas adalah pendapatan dikurangi beban sejak awal tahun buku; tanpa baris itu Neraca tidak akan seimbang.
@@ -5442,6 +5444,299 @@
         </div>
       </section>
 
+
+      <!-- CASH & BANK LEDGER -->
+      <section x-show="page === 'reports' && reportTab === 'cash'">
+        <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
+          <div class="flex flex-wrap items-end gap-3">
+            <div><label class="label">Rekening</label><select class="select w-64" x-model="cashLedgerAccountId"><template x-for="account in cashLedgerAccounts" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
+            <div><label class="label">Periode</label><input type="month" class="input w-44" x-model="cashLedgerPeriod"></div>
+          </div>
+          <button class="btn btn-primary" @click="openCashLedgerPreview()"><i data-lucide="printer" class="icon icon-sm"></i> Preview & Print</button>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+          <div class="card kpi"><div class="kpi-label">Saldo Awal</div><div class="kpi-value text-lg" x-text="rp(cashLedgerOpening)"></div></div>
+          <div class="card kpi"><div class="kpi-label">Uang Masuk</div><div class="kpi-value text-lg text-emerald-600" x-text="rp(cashLedgerTotalIn)"></div></div>
+          <div class="card kpi"><div class="kpi-label">Uang Keluar</div><div class="kpi-value text-lg text-red-600" x-text="rp(cashLedgerTotalOut)"></div></div>
+          <div class="card kpi"><div class="kpi-label">Saldo Akhir</div><div class="kpi-value text-lg" x-text="rp(cashLedgerClosing)"></div></div>
+        </div>
+        <div x-show="Math.abs(cashLedgerDifference) > 0.0001" class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">Selisih saldo dengan COA: <b x-text="rp(cashLedgerDifference)"></b>. Periksa jurnal draft/void atau tanggal transaksi.</div>
+        <div class="table-wrap">
+          <table class="data-table" style="min-width:900px">
+            <thead><tr><th>No</th><th>Tanggal</th><th>Deskripsi</th><th class="num">Uang Masuk</th><th class="num">Uang Keluar</th><th class="num">Saldo Akhir</th></tr></thead>
+            <tbody>
+              <tr class="bg-slate-50"><td>1</td><td x-text="dateShort(cashLedgerStart())"></td><td class="font-semibold">SISA KAS</td><td class="num"></td><td class="num"></td><td class="num font-semibold" x-text="rp(cashLedgerOpening)"></td></tr>
+              <template x-for="(row, index) in cashLedgerEntries" :key="row.sortKey + '-' + index">
+                <tr><td x-text="index + 2"></td><td x-text="dateShort(row.date)"></td><td><div x-text="row.description"></div><span class="sub" x-text="row.journalCode"></span></td><td class="num text-emerald-600" x-text="row.in ? rp(row.in) : ''"></td><td class="num text-red-600" x-text="row.out ? rp(row.out) : ''"></td><td class="num font-medium" x-text="rp(row.balance)"></td></tr>
+              </template>
+              <tr x-show="cashLedgerEntries.length === 0"><td colspan="6"><div class="empty py-4"><div class="text-xs text-slate-400">Tidak ada transaksi pada periode ini.</div></div></td></tr>
+              <tr class="bg-slate-100 font-bold"><td colspan="3">TOTAL</td><td class="num" x-text="rp(cashLedgerTotalIn)"></td><td class="num" x-text="rp(cashLedgerTotalOut)"></td><td class="num" x-text="rp(cashLedgerClosing)"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CASH LEDGER PRINT PREVIEW -->
+      <section x-show="page === 'cash-ledger-preview'">
+        <template x-if="cashLedgerPreviewDoc && cashLedgerPreviewDoc.accountId">
+          <div>
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <button class="icon-btn" @click="closeCashLedgerPreview()"><i data-lucide="chevron-left" class="icon"></i></button>
+                <div><div class="section-title">Print Kas & Bank</div><div class="text-[11px] text-slate-400" x-text="monthLongLabel(cashLedgerPreviewDoc.period) + ' • ' + cashLedgerPreviewDoc.accountName"></div></div>
+              </div>
+              <button class="btn btn-primary btn-sm" @click="printClosingReport()"><i data-lucide="printer" class="icon icon-sm"></i> Print A4</button>
+            </div>
+            <div class="daily-report-canvas">
+              <div class="print-area daily-report-sheet">
+                <div x-html="cashLedgerPrintHtml(cashLedgerPreviewDoc)"></div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- CLOSING REPORTS / TUTUP BUKU -->
+      <section x-show="page === 'reports' && reportTab === 'closing'">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="input-icon w-56"><i data-lucide="search" class="icon icon-sm"></i><input class="input" placeholder="Cari kode / periode..." x-model="closingReportSearch"></div>
+            <input type="month" class="input w-44" x-model="closingReportPeriodFilter" title="Filter periode">
+            <select class="select w-44" x-model="closingReportStatus"><option value="">Semua Status</option><option value="draft">Draft</option><option value="final">Final</option><option value="revised">Direvisi</option></select>
+          </div>
+          <button x-show="canManageClosingReport" class="btn btn-primary" @click="startClosingReportCreate()"><i data-lucide="plus" class="icon icon-sm"></i> Buat Tutup Buku</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" style="min-width:980px">
+            <thead><tr><th>Kode</th><th>Periode</th><th>Versi</th><th class="num">Penjualan Neto</th><th class="num">Laba Kotor</th><th class="num">Total Beban</th><th class="num">Laba Bersih</th><th class="num">Modal</th><th>Status</th><th class="actions">Aksi</th></tr></thead>
+            <tbody>
+              <template x-for="row in filteredClosingReports" :key="row.id">
+                <tr>
+                  <td><button class="font-semibold text-blue-600 hover:underline" @click="viewClosingReport(row)" x-text="row.code"></button></td>
+                  <td x-text="monthLongLabel(row.period)"></td>
+                  <td><span class="badge badge-slate" x-text="'v' + row.version"></span></td>
+                  <td class="num" x-text="rp(row.snapshot ? row.snapshot.sales.totals.netSales : 0)"></td>
+                  <td class="num" x-text="rp(row.snapshot ? row.snapshot.sales.totals.grossProfit : 0)"></td>
+                  <td class="num" x-text="rp(row.snapshot ? row.snapshot.totals.totalExpenses : 0)"></td>
+                  <td class="num font-semibold" x-text="rp(row.snapshot ? row.snapshot.totals.netProfit : 0)"></td>
+                  <td class="num" x-text="rp(row.snapshot ? row.snapshot.balance.capital : 0)"></td>
+                  <td><span class="badge" :class="closingReportStatusBadge(row.status)" x-text="closingReportStatusLabel(row.status)"></span></td>
+                  <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'closing-reports', row)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td>
+                </tr>
+              </template>
+              <tr x-show="filteredClosingReports.length === 0"><td colspan="10"><div class="empty"><i data-lucide="book-closed" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada laporan tutup buku</div><div class="text-xs text-slate-400">Buat laporan dari data penjualan, HPP, beban, persediaan, dan hutang.</div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CLOSING REPORT CREATE / DETAIL -->
+      <section x-show="['closing-report-create','closing-report-detail'].includes(page)">
+        <template x-if="closingReportForm">
+          <div>
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <button class="icon-btn" @click="reportTab = 'closing'; go('reports')"><i data-lucide="chevron-left" class="icon"></i></button>
+                <div><div class="section-title" x-text="closingReportForm.code || 'Buat Tutup Buku'"></div><div class="text-[11px] text-slate-400" x-text="monthLongLabel(closingReportForm.period) + ' • v' + closingReportForm.version"></div></div>
+                <span class="badge" :class="closingReportStatusBadge(closingReportForm.status)" x-text="closingReportStatusLabel(closingReportForm.status)"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button x-show="!closingReportReadOnly" class="btn btn-outline btn-sm" @click="refreshClosingReport()"><i data-lucide="refresh-cw" class="icon icon-sm"></i> Tarik Data</button>
+                <button x-show="canManageClosingReport && closingReportReadOnly && closingReportForm.status === 'draft'" class="btn btn-outline btn-sm" @click="editClosingReport(closingReportForm)"><i data-lucide="pencil" class="icon icon-sm"></i> Edit Draft</button>
+                <button class="btn btn-outline btn-sm" @click="openClosingReportPreview(closingReportForm)"><i data-lucide="printer" class="icon icon-sm"></i> Print</button>
+                <button class="btn btn-outline btn-sm" @click="exportClosingReportExcel(closingReportForm)"><i data-lucide="file-spreadsheet" class="icon icon-sm"></i> Export Excel</button>
+                <button x-show="canManageClosingReport && !closingReportReadOnly" class="btn btn-outline btn-sm" @click="saveClosingReportDraft()">Simpan Draft</button>
+                <button x-show="canManageClosingReport && !closingReportReadOnly && closingReportForm.status === 'draft'" class="btn btn-primary btn-sm" @click="askFinalizeClosingReport()">Finalisasi</button>
+                <button x-show="canManageClosingReport && closingReportForm.status === 'final'" class="btn btn-outline btn-sm" @click="openClosingReportRevision(closingReportForm)">Revisi</button>
+              </div>
+            </div>
+
+            <div class="no-print card p-4 mb-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div><label class="label">Periode <span class="req">*</span></label><input type="month" class="input" x-model="closingReportForm.period" @change="onClosingReportPeriodChange()" :disabled="closingReportReadOnly"></div>
+                <div class="md:col-span-2"><label class="label">Catatan</label><input class="input" x-model="closingReportForm.note" placeholder="Catatan tutup buku" :disabled="closingReportReadOnly"></div>
+              </div>
+              <div class="mt-3 space-y-1.5">
+                <template x-for="item in (closingReportForm.checklist || [])" :key="item.key">
+                  <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="badge" :class="item.ok ? 'badge-green' : 'badge-yellow'" x-text="item.ok ? 'OK' : 'Perlu dicek'"></span>
+                    <span class="font-medium" x-text="item.label"></span>
+                    <span class="text-slate-400" x-text="'• ' + item.note"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="print-area" x-show="closingReportForm.snapshot">
+              <div class="hidden print:block mb-4 border-b border-slate-300 pb-3">
+                <div class="font-bold text-lg">LAPORAN TUTUP BUKU</div>
+                <div class="text-sm">CV TOU MASAGENA MINERAL</div>
+                <div class="text-xs text-slate-500" x-text="monthLongLabel(closingReportForm.period) + ' • ' + closingReportForm.code"></div>
+              </div>
+
+              <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+                <div class="card kpi"><div class="kpi-label">Penjualan Neto</div><div class="kpi-value text-lg" x-text="rp(closingReportForm.snapshot.sales.totals.netSales)"></div></div>
+                <div class="card kpi"><div class="kpi-label">Laba Kotor</div><div class="kpi-value text-lg" x-text="rp(closingReportForm.snapshot.sales.totals.grossProfit)"></div></div>
+                <div class="card kpi"><div class="kpi-label">Total Beban</div><div class="kpi-value text-lg" x-text="rp(closingReportForm.snapshot.totals.totalExpenses)"></div></div>
+                <div class="card kpi"><div class="kpi-label">Laba Bersih</div><div class="kpi-value text-lg" :class="closingReportForm.snapshot.totals.netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'" x-text="rp(closingReportForm.snapshot.totals.netProfit)"></div></div>
+                <div class="card kpi"><div class="kpi-label">Modal</div><div class="kpi-value text-lg" x-text="rp(closingReportForm.snapshot.balance.capital)"></div></div>
+              </div>
+
+              <div class="card mb-4">
+                <div class="card-header"><div class="section-title">Pendapatan & Laba</div></div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Sales</th><th class="num">Penjualan</th><th class="num">Retur</th><th class="num">Neto</th><th class="num">HPP</th><th class="num">Laba Kotor</th></tr></thead><tbody>
+                  <template x-for="row in closingReportForm.snapshot.sales.rows" :key="row.name">
+                    <tr><td class="font-semibold" x-text="row.name"></td><td class="num" x-text="rp(row.gross)"></td><td class="num" x-text="rp(row.returns)"></td><td class="num" x-text="rp(row.netSales)"></td><td class="num" x-text="rp(row.cogs)"></td><td class="num font-semibold" x-text="rp(row.grossProfit)"></td></tr>
+                  </template>
+                  <tr class="bg-slate-50 font-bold"><td>Total</td><td class="num" x-text="rp(closingReportForm.snapshot.sales.totals.gross)"></td><td class="num" x-text="rp(closingReportForm.snapshot.sales.totals.returns)"></td><td class="num" x-text="rp(closingReportForm.snapshot.sales.totals.netSales)"></td><td class="num" x-text="rp(closingReportForm.snapshot.sales.totals.cogs)"></td><td class="num" x-text="rp(closingReportForm.snapshot.sales.totals.grossProfit)"></td></tr>
+                </tbody></table></div>
+              </div>
+
+              <div class="card mb-4">
+                <div class="card-header"><div class="section-title">Beban Karyawan</div><div class="text-[11px] text-slate-400" x-text="closingReportForm.snapshot.payroll.payrollCode || 'Payroll belum posted'"></div></div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Kelompok</th><th class="num">Karyawan</th><th class="num">Gaji</th><th class="num">Uang Makan</th><th class="num">BPJS TK</th><th class="num">BPJS Kes</th><th class="num">Total</th></tr></thead><tbody>
+                  <template x-for="row in closingReportForm.snapshot.payroll.groups" :key="row.group">
+                    <tr><td class="font-semibold" x-text="row.group"></td><td class="num" x-text="row.employees"></td><td class="num" x-text="rp(row.gaji)"></td><td class="num" x-text="rp(row.makan)"></td><td class="num" x-text="rp(row.bpjsKet)"></td><td class="num" x-text="rp(row.bpjsKes)"></td><td class="num font-semibold" x-text="rp(row.total)"></td></tr>
+                  </template>
+                  <tr class="bg-slate-50 font-bold"><td>Total</td><td class="num" x-text="closingReportForm.snapshot.payroll.total.employees"></td><td class="num" x-text="rp(closingReportForm.snapshot.payroll.total.gaji)"></td><td class="num" x-text="rp(closingReportForm.snapshot.payroll.total.makan)"></td><td class="num" x-text="rp(closingReportForm.snapshot.payroll.total.bpjsKet)"></td><td class="num" x-text="rp(closingReportForm.snapshot.payroll.total.bpjsKes)"></td><td class="num" x-text="rp(closingReportForm.snapshot.payroll.total.total)"></td></tr>
+                </tbody></table></div>
+              </div>
+
+              <div class="card mb-4">
+                <div class="card-header"><div class="section-title">Bonus & Reject</div></div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Komponen</th><th class="num">Nilai</th></tr></thead><tbody>
+                  <tr><td>Bonus / Sampel</td><td class="num" x-text="rp(closingReportForm.snapshot.bonusReject.bonus + closingReportForm.snapshot.bonusReject.sample)"></td></tr>
+                  <tr><td>Barang Reject</td><td class="num" x-text="rp(closingReportForm.snapshot.bonusReject.reject)"></td></tr>
+                  <tr class="bg-slate-50 font-bold"><td>Total</td><td class="num" x-text="rp(closingReportForm.snapshot.bonusReject.total)"></td></tr>
+                </tbody></table></div>
+              </div>
+
+              <div class="card mb-4">
+                <div class="card-header"><div class="section-title">Beban per Kategori</div><div class="text-[11px] text-slate-400" x-text="closingReportForm.snapshot.expenses.unclassified ? closingReportForm.snapshot.expenses.unclassified + ' transaksi belum berkategori' : 'Semua transaksi berkategori'"></div></div>
+                <div class="space-y-3">
+                  <template x-for="category in closingReportForm.snapshot.expenses.categories" :key="category.key">
+                    <div class="rounded-xl border border-slate-200">
+                      <div class="flex items-center justify-between px-3 py-2 bg-slate-50"><div class="font-semibold text-sm" x-text="category.label"></div><div class="font-bold" x-text="rp(category.total)"></div></div>
+                      <div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="num">Nominal</th></tr></thead><tbody>
+                        <template x-for="row in category.rows" :key="row.id">
+                          <tr><td x-text="dateShort(row.date)"></td><td x-text="row.description"></td><td class="text-slate-500" x-text="row.account"></td><td class="num" x-text="rp(row.amount)"></td></tr>
+                        </template>
+                      </tbody></table></div>
+                    </div>
+                  </template>
+                  <div class="flex justify-between border-t border-slate-200 pt-2 font-bold"><span>Total Beban Kategori</span><span x-text="rp(closingReportForm.snapshot.expenses.total)"></span></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-4">
+                <div class="card">
+                  <div class="card-header"><div class="section-title">Persediaan</div></div>
+                  <div class="table-wrap"><table class="data-table"><thead><tr><th>Jenis</th><th class="num">Nilai</th></tr></thead><tbody>
+                    <tr><td>Bahan Baku</td><td class="num" x-text="rp(closingReportForm.snapshot.inventory.rawTotal)"></td></tr>
+                    <tr><td>Barang Jadi</td><td class="num" x-text="rp(closingReportForm.snapshot.inventory.finishedTotal)"></td></tr>
+                    <tr class="bg-slate-50 font-bold"><td>Total Persediaan</td><td class="num" x-text="rp(closingReportForm.snapshot.inventory.total)"></td></tr>
+                  </tbody></table></div>
+                  <details class="history-details mt-2">
+                    <summary class="history-summary"><span>Rincian Bahan Baku</span><span class="badge badge-slate" x-text="closingReportForm.snapshot.inventory.rawRows.length"></span></summary>
+                    <div class="history-body"><div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Nama</th><th class="num">Qty</th><th class="num">Nilai</th></tr></thead><tbody>
+                      <template x-for="row in closingReportForm.snapshot.inventory.rawRows" :key="row.code"><tr><td x-text="row.code"></td><td x-text="row.name"></td><td class="num" x-text="fmt(row.qty)"></td><td class="num" x-text="rp(row.value)"></td></tr></template>
+                    </tbody></table></div></div>
+                  </details>
+                  <details class="history-details mt-2">
+                    <summary class="history-summary"><span>Rincian Barang Jadi</span><span class="badge badge-slate" x-text="closingReportForm.snapshot.inventory.finishedRows.length"></span></summary>
+                    <div class="history-body"><div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Nama</th><th class="num">Qty</th><th class="num">Nilai</th></tr></thead><tbody>
+                      <template x-for="row in closingReportForm.snapshot.inventory.finishedRows" :key="row.code"><tr><td x-text="row.code"></td><td x-text="row.name"></td><td class="num" x-text="fmt(row.qty)"></td><td class="num" x-text="rp(row.value)"></td></tr></template>
+                    </tbody></table></div></div>
+                  </details>
+                </div>
+                <div class="card">
+                  <div class="card-header"><div class="section-title">Neraca & Modal</div></div>
+                  <div class="table-wrap"><table class="data-table"><thead><tr><th>Komponen</th><th class="num">Nilai</th></tr></thead><tbody>
+                    <tr><td>Total Aset</td><td class="num" x-text="rp(closingReportForm.snapshot.balance.totalAssets)"></td></tr>
+                    <tr><td>Total Hutang</td><td class="num" x-text="rp(closingReportForm.snapshot.balance.totalLiabilities)"></td></tr>
+                    <tr class="bg-slate-50 font-bold"><td>Modal (Aset − Hutang)</td><td class="num" x-text="rp(closingReportForm.snapshot.balance.capital)"></td></tr>
+                    <tr><td>Kas/Bank</td><td class="num" x-text="rp(closingReportForm.snapshot.cash.total)"></td></tr>
+                  </tbody></table></div>
+                  <details class="history-details mt-2">
+                    <summary class="history-summary"><span>Rincian Aset</span><span class="badge badge-slate" x-text="closingReportForm.snapshot.balance.assets.length"></span></summary>
+                    <div class="history-body"><div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Akun</th><th class="num">Saldo</th></tr></thead><tbody>
+                      <template x-for="row in closingReportForm.snapshot.balance.assets" :key="row.code"><tr><td x-text="row.code"></td><td x-text="row.name"></td><td class="num" x-text="rp(row.balance)"></td></tr></template>
+                    </tbody></table></div></div>
+                  </details>
+                  <details class="history-details mt-2">
+                    <summary class="history-summary"><span>Rincian Hutang</span><span class="badge badge-slate" x-text="closingReportForm.snapshot.balance.liabilities.length"></span></summary>
+                    <div class="history-body"><div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Akun</th><th class="num">Saldo</th></tr></thead><tbody>
+                      <template x-for="row in closingReportForm.snapshot.balance.liabilities" :key="row.code"><tr><td x-text="row.code"></td><td x-text="row.name"></td><td class="num" x-text="rp(row.balance)"></td></tr></template>
+                    </tbody></table></div></div>
+                  </details>
+                </div>
+              </div>
+
+              <div class="card mb-4">
+                <div class="card-header"><div class="section-title">Hutang Supplier</div><div class="text-[11px] text-slate-400" x-text="closingReportForm.snapshot.payables.rows.length + ' dokumen'"></div></div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>No. Utang</th><th>Supplier</th><th>Jatuh Tempo</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th></tr></thead><tbody>
+                  <template x-for="row in closingReportForm.snapshot.payables.rows" :key="row.id">
+                    <tr><td class="font-semibold" x-text="row.code"></td><td x-text="row.supplier"></td><td x-text="dateShort(row.dueDate)"></td><td class="num" x-text="rp(row.total)"></td><td class="num" x-text="rp(row.paid)"></td><td class="num font-semibold text-amber-600" x-text="rp(row.unpaid)"></td></tr>
+                  </template>
+                  <tr class="bg-slate-50 font-bold"><td colspan="3">Total</td><td class="num" x-text="rp(closingReportForm.snapshot.payables.total)"></td><td class="num" x-text="rp(closingReportForm.snapshot.payables.paid)"></td><td class="num" x-text="rp(closingReportForm.snapshot.payables.unpaid)"></td></tr>
+                </tbody></table></div>
+              </div>
+
+              <div class="card mb-4">
+                <div class="card-header"><div class="section-title">Rekonsiliasi</div></div>
+                <div class="p-3 space-y-3">
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-slate-400">Total Otomatis</div><div class="font-semibold" x-text="rp(closingReportForm.snapshot.reconciliation.autoTotal)"></div></div>
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-slate-400">Koreksi Manual</div><div class="font-semibold" x-text="rp(closingReportForm.snapshot.reconciliation.manualTotal)"></div></div>
+                    <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2"><div class="text-slate-500">Total Final</div><div class="font-bold" x-text="rp(closingReportForm.snapshot.reconciliation.finalTotal)"></div></div>
+                  </div>
+                  <div x-show="!closingReportReadOnly" class="no-print grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
+                    <div><label class="label">Kategori</label><select class="select input-sm" x-model="closingManualLineForm.category"><template x-for="cat in closingCategories" :key="cat.key"><option :value="cat.key" x-text="cat.label"></option></template></select></div>
+                    <div class="md:col-span-2"><label class="label">Keterangan</label><input class="input input-sm" x-model="closingManualLineForm.description" placeholder="Koreksi manual"></div>
+                    <div><label class="label">Nominal</label><input type="text" inputmode="numeric" class="input input-sm text-right" x-money="closingManualLineForm.amount"></div>
+                    <button class="btn btn-outline btn-sm" @click="addClosingManualLine()">Tambah</button>
+                  </div>
+                  <div class="table-wrap" x-show="(closingReportForm.manualLines || []).length"><table class="data-table"><thead><tr><th>Kategori</th><th>Keterangan</th><th class="num">Nominal</th><th class="actions" x-show="!closingReportReadOnly">Aksi</th></tr></thead><tbody>
+                    <template x-for="line in closingReportForm.manualLines" :key="line.id">
+                      <tr><td x-text="closingCategoryLabel(line.category)"></td><td x-text="line.description"></td><td class="num" x-text="rp(line.amount)"></td><td class="actions" x-show="!closingReportReadOnly"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removeClosingManualLine(line.id)"><i data-lucide="trash-2" class="icon icon-sm"></i></button></td></tr>
+                    </template>
+                  </tbody></table></div>
+                  <div class="text-[11px] text-slate-500">Total beban final: <b x-text="rp(closingReportForm.snapshot.totals.totalExpenses)"></b> • Laba bersih: <b x-text="rp(closingReportForm.snapshot.totals.netProfit)"></b></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
+
+
+      <!-- CLOSING REPORT PRINT PREVIEW -->
+      <section x-show="page === 'closing-report-preview'">
+        <template x-if="closingReportPreviewDoc && closingReportPreviewDoc.snapshot">
+          <div>
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <button class="icon-btn" @click="closeClosingReportPreview()"><i data-lucide="chevron-left" class="icon"></i></button>
+                <div>
+                  <div class="section-title">Print Tutup Buku</div>
+                  <div class="text-[11px] text-slate-400" x-text="monthLongLabel(closingReportPreviewDoc.period) + ' • ' + (closingReportPreviewDoc.code || 'Draft')"></div>
+                </div>
+                <span class="badge" :class="closingReportStatusBadge(closingReportPreviewDoc.status)" x-text="closingReportStatusLabel(closingReportPreviewDoc.status)"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button class="btn btn-outline btn-sm" @click="exportClosingReportExcel(closingReportPreviewDoc)"><i data-lucide="file-spreadsheet" class="icon icon-sm"></i> Export Excel</button>
+                <button class="btn btn-primary btn-sm" @click="printClosingReport()"><i data-lucide="printer" class="icon icon-sm"></i> Print A4</button>
+              </div>
+            </div>
+            <div class="daily-report-canvas">
+              <div class="print-area daily-report-sheet">
+                <div x-html="closingReportPrintHtml(closingReportPreviewDoc)"></div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
+
       <!-- FINANCE TRANSACTIONS -->
       <section x-show="page === 'finance-income' || page === 'finance-expense'">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -5510,7 +5805,7 @@
                   <td class="num font-medium" x-text="rp(f.amount)"></td>
                   <td><div class="font-medium" x-text="accountName(f.accountId)"></div><span class="sub" x-text="accountCode(f.accountId)"></span></td>
                   <td x-text="accountName(f.cashAccountId)"></td>
-                  <td class="max-w-[240px] whitespace-normal" x-text="f.description"></td>
+                  <td class="max-w-[240px] whitespace-normal"><div x-text="f.description"></div><span x-show="financeTab === 'expense'" class="sub" x-text="closingCategoryLabel(f.closingCategory || 'lainnya')"></span></td>
                   <td><button x-show="f.proof" class="btn btn-outline btn-xs" @click="notify('Preview bukti pembayaran (demo)')"><i data-lucide="image" class="icon icon-xs"></i> Lihat</button><span x-show="!f.proof" class="text-slate-400">-</span></td>
                   <td><span class="flex items-center gap-2"><span class="avatar" x-text="initials(f.by)"></span><span x-text="f.by"></span></span></td>
                   <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'finance', f)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td>
@@ -6232,6 +6527,7 @@
           <div><label class="label">Akun <span class="req">*</span></label><select class="select" x-model="financeForm.accountId"><template x-for="account in financeAccountsFor(financeTab)" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
           <div><label class="label">Kas/Bank <span class="req">*</span></label><select class="select" x-model="financeForm.cashAccountId"><template x-for="account in cashAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
         </div>
+        <div x-show="financeTab === 'expense'"><label class="label">Kategori Tutup Buku</label><select class="select" x-model="financeForm.closingCategory"><template x-for="cat in closingCategories" :key="cat.key"><option :value="cat.key" x-text="cat.label"></option></template></select></div>
         <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">Transaksi ini otomatis membuat jurnal posted: <b x-text="financeTab === 'income' ? 'Dr Kas/Bank / Cr Akun Pendapatan' : 'Dr Akun Beban / Cr Kas/Bank'"></b>.</div>
         <div><label class="label">Nominal <span class="req">*</span></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="financeForm.amount" placeholder="0"><span class="addon">Rp</span></div></div>
         <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="financeForm.date"></div>
@@ -7324,7 +7620,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/vendor/lucide.min.js"></script>
-<script src="assets/app.js?v=20261208a"></script>
+<script src="assets/app.js?v=20261214i"></script>
 <script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>
