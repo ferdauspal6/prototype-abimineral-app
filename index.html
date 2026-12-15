@@ -6189,6 +6189,18 @@
     </div>
   </nav>
 
+  <!-- LOADING OVERLAY -->
+  <div x-show="loadingOverlay.open" x-cloak x-transition.opacity class="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm no-print" role="status" aria-live="polite">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
+      <span class="mx-auto inline-block h-11 w-11 rounded-full border-4 border-slate-200 border-t-blue-600 animate-spin"></span>
+      <div class="mt-4 text-base font-bold text-slate-900" x-text="loadingOverlay.title || 'Mengisi data dummy...'"></div>
+      <div class="mt-1 min-h-[1rem] text-xs text-slate-500" x-text="loadingOverlay.message"></div>
+      <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div class="h-full rounded-full bg-blue-600 transition-all duration-300" :style="'width:' + (Number(loadingOverlay.progress) || 0) + '%'"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div x-show="toast.show" x-transition.opacity class="toast no-print" :class="toast.type">
     <span x-show="toast.type === 'success'" class="inline-flex"><i data-lucide="circle-check" class="icon icon-sm"></i></span>
@@ -7620,7 +7632,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/vendor/lucide.min.js"></script>
-<script src="assets/app.js?v=20261214i"></script>
+<script src="assets/app.js?v=20261214j"></script>
 <script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>

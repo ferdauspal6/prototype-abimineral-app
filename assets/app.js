@@ -523,6 +523,7 @@ function app() {
     pendingImport: null,
     syncing: false,
     toast: { show: false, message: '', type: 'success' },
+    dummyLoading: false, loadingOverlay: { open:false, title:'', message:'', progress:0 },
     toastTimer: null,
     confirm: { open: false, title: '', message: '', action: '', id: null, danger: true, confirmLabel: 'Lanjutkan', cancelLabel: 'Kembali' },
     actionMenu: { open: false, kind: '', id: null, top: 0, left: 0, items: [] },
@@ -2127,7 +2128,7 @@ function app() {
       this.persist();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    ensureCanvasData() {
+    async ensureCanvasData() {
       if (!this.canvasMode) return;
       const hasTransactions = this.orders.length || this.purchaseRequests.length || this.purchaseOrders.length;
       if (hasTransactions) return;
@@ -2144,7 +2145,7 @@ function app() {
         }
       } catch (error) {}
       try {
-        this.seedDummyData();
+        await this.seedDummyData();
         this.toast.show = false;
         sessionStorage.setItem(cacheKey, JSON.stringify(Object.assign({}, this.snapshot(), { permissions:this.permissions })));
       } catch (error) {
@@ -2164,7 +2165,7 @@ function app() {
       setTimeout(start, 2500);
     },
     async initCanvasScreen() {
-      this.ensureCanvasData();
+      await this.ensureCanvasData();
       try {
         let response = await fetch('canvas-screens.json', { cache:'no-store' });
         if (!response.ok) response = await fetch('canvas-screens.json', { cache:'reload' });
@@ -2844,6 +2845,40 @@ function app() {
       document.head.appendChild(style);
       window.print();
       setTimeout(() => style.remove(), 1200);
+    },
+    yieldToUI() {
+      return new Promise(resolve => setTimeout(resolve, 0));
+    },
+    showLoadingOverlay(title, message = '', progress = 0) {
+      this.loadingOverlay = { open:true, title, message, progress };
+    },
+    updateLoadingOverlay(message, progress) {
+      this.loadingOverlay = { ...(this.loadingOverlay || {}), open:true, message: message || this.loadingOverlay.message || '', progress: progress != null ? progress : (this.loadingOverlay.progress || 0) };
+    },
+    hideLoadingOverlay() {
+      this.loadingOverlay = { open:false, title:'', message:'', progress:0 };
+      this.dummyLoading = false;
+    },
+    async runSeedDummyData() {
+      if (this.dummyLoading) return;
+      this.closeModals();
+      this.dummyLoading = true;
+      this.showLoadingOverlay('Mengisi data dummy...', 'Menyiapkan data demo...', 2);
+      await this.yieldToUI();
+      try {
+        const ok = await this.seedDummyData();
+        if (ok === false) { this.hideLoadingOverlay(); return; }
+        this.updateLoadingOverlay('Menyimpan data demo...', 99);
+        await this.yieldToUI();
+        if (!this.canvasMode) this.saveStore();
+        this.hideLoadingOverlay();
+        this.notify('Data dummy berhasil diisi. Silakan jelajahi modul aplikasi.');
+        this.go('dashboard');
+      } catch (error) {
+        console.error('Gagal mengisi data dummy:', error);
+        this.hideLoadingOverlay();
+        this.notify('Gagal mengisi data dummy: ' + (error && error.message ? error.message : error), 'error');
+      }
     },
     notify(message, type = 'success') {
       this.toast = { show: true, message, type };
@@ -3869,7 +3904,7 @@ function app() {
       }
       if (action === 'seed-dummy') {
         this.closeModals();
-        this.seedDummyData();
+        this.runSeedDummyData();
       }
       if (action === 'clear-transactions') {
         this.closeModals();
@@ -18228,7 +18263,7 @@ function app() {
       this.hppLog.unshift({ id:'hlog' + Date.now() + 'dummy', hppId:payload.id, action:'final', by:'Yanto', byRole:'Manager', at:now, note:'Finalisasi HPP hari ini dan terapkan harga modal' });
       return payload;
     },
-    seedDummyData() {
+    async seedDummyData() {
       const requiredMaterials = ['mat1','mat2','mat3','mat4','mat5','mat6','mat7'];
       const requiredProducts = ['p1','p2','p3'];
       const requiredCustomers = ['c1','c2','c3','c4','c5','c6','c7'];
@@ -18237,11 +18272,15 @@ function app() {
         || !requiredCustomers.every(id => this.customer(id).id)
         || !this.warehouses.some(w => w.id === 'wh1')) {
         this.notify('Master data demo belum lengkap. Gunakan Reset Data Demo terlebih dahulu.', 'error');
-        return;
+        return false;
       }
       const now = todayISO();
       const d = (n) => shiftISO(now, n);
       const actor = (name, role) => ({ by:name, byRole:role });
+      const tick = async (message, progress) => {
+        this.updateLoadingOverlay(message, progress);
+        await this.yieldToUI();
+      };
       const seq = {};
       const code = (prefix, iso) => {
         const key = prefix + '|' + String(iso || now).slice(0, 7);
@@ -18272,6 +18311,7 @@ function app() {
       const dummyInitialStock = { p1:1200, p2:1100, p3:1300 };
       this.products.forEach(product => { if (dummyInitialStock[product.id]) product.stock = dummyInitialStock[product.id]; });
       this.seedDummyHrData();
+      await tick('Menyiapkan data HR...', 15);
       this.materials.filter(material => (material.itemType || 'material') === 'tool').forEach(tool => {
         const qty = Number(tool.stock) || 0;
         if (qty <= 0) return;
@@ -18317,6 +18357,7 @@ function app() {
       });
       this.products.forEach((product, index) => { product.stock = index === 0 ? 800 : 300; product.costHistory = []; });
       this.seedDummyMonthlyPeriods();
+      await tick('Menyiapkan data pembelian...', 25);
       const addMaterialStock = (materialId, warehouseId, qty, value, type, refType, refId, refNumber, date, unitCost) => {
         const material = this.material(materialId);
         if (!material.id) return;
@@ -18946,7 +18987,9 @@ function app() {
       const prodToday = makeProduction(now, 1200, {}, 'Produksi hari ini', 'p1');
       const prodTodayB = makeProduction(now, 1150, {}, 'Produksi hari ini', 'p2');
       const prodTodayC = makeProduction(now, 1300, {}, 'Produksi hari ini', 'p3');
+      await tick('Menyiapkan HPP bulanan...', 55);
       this.seedDummyHppBulanan();
+      await tick('Menyiapkan pesanan & pengiriman...', 65);
       const histMonth = previousMonthKey(now.slice(0, 7));
       const sepOrder1 = makeExcelOrder('c1', 'p1', 38288, 799001314, histMonth + '-15', 'Fahri');
       const sepOrder2 = makeExcelOrder('c2', 'p2', 423, 16111000, histMonth + '-20', 'Zainudin');
@@ -19016,6 +19059,7 @@ function app() {
           { accountId:accId('1-1200'), debit:0, credit:146791770, memo:'Bank keluar' }
         ]);
       }
+      await tick('Menyiapkan HPP harian...', 75);
       this.seedDummyHppHarian();
       makeDelivery([order3], 'shipping', d(-3), 'Yanto');
       const dummyReturnDelivery = makeDelivery([order4, order5], 'success', d(-1), 'Sari');
@@ -19163,12 +19207,14 @@ function app() {
       this.productionSelectedId = prod1.id;
       this.stockTab = 'production';
       this.materialStockTab = 'active';
+      await tick('Menyiapkan persediaan...', 85);
       this.rebuildAllMaterialCosts();
       this.ensureAttendanceRecaps();
       this.ensureSalesReturnData();
       this.stockLedgerMigrated = false;
       this.ensureProductStockLedger();
       this.ensureDailyReportData();
+      await tick('Menyiapkan laporan harian & dana...', 92);
       this.seedDummyDailyReports();
       this.seedDummyDailyFunds();
       this.ensureHppBulananPerProduct();
@@ -19177,9 +19223,8 @@ function app() {
       this.ensureSalesNameMigration();
       this.ensureExpenseClosingCategories();
       this.closingReports = [];
-      this.persist();
-      if (!this.canvasMode) this.notify('Data dummy berhasil diisi. Silakan jelajahi modul aplikasi.');
-      this.go('dashboard');
+      await tick('Menyelesaikan data demo...', 98);
+      return true;
     },
     resetDemo() {
       this.askConfirm('reset-data', null, 'Reset data demo?', 'Semua perubahan (order, pembayaran, stok, pengguna) akan dikembalikan ke data awal.');
