@@ -496,7 +496,9 @@ notify('Stok tidak cukup', 'error');
 
 ### Master
 - **Master Produk** → barang jadi untuk Sales Order (`ABI-xxxx`).
-- **Master Barang** → bahan mentah/kemasan untuk purchasing (`BRG-xxxx`).
+- **Master Barang** → bahan mentah/kemasan, alat, atau jasa/non-stok untuk purchasing (`BRG-xxxx`).
+  - Jenis item: Bahan Baku (`badge-cyan`), Alat (`badge-purple`), Jasa / Non-Stok (`badge-amber`).
+  - Jenis Jasa menampilkan field **Akun Beban / Aset Tujuan** dan menyembunyikan Stok / Stok Minimum.
 - **Kategori** → tab di masing-masing master, memiliki `type` (`product`/`material`).
 - **Satuan** → master global (`units`), bisa ditambah dari form.
 - **Supplier** → pemasok purchasing.
@@ -568,7 +570,8 @@ Jangan memakai `@page` A4 secara global jika ada dokumen lain yang memakai ukura
 - Harga awal = `materials.purchasePrice`, boleh diubah.
 - **Biaya Tambahan** memakai baris keterangan + nominal + qty; total PO adalah subtotal barang + biaya tambahan.
 - Biaya tambahan dialokasikan proporsional ke AP saat penerimaan dan dicatat sebagai beban tambahan pada jurnal penerimaan.
-- Tombol **Tambah Baris** tersedia di atas dan di bawah tabel Rincian Barang; PO juga memiliki **Tambah Biaya** di bawah tabel.
+- Tombol **Tambah Baris** tersedia di atas dan di bawah tabel Rincian Barang / Jasa; PO juga memiliki **Tambah Biaya** di bawah tabel.
+- Picker item PO menampilkan barang, alat, dan jasa. Untuk item jasa, label kanan menampilkan `jasa / non-stok`, bukan jumlah stok.
 - Harga master diperbarui **saat PO approved**, bukan saat draft/submit.
 - Approval hanya Manager; Admin/Developer tidak approve; Manager tidak approve PO sendiri.
 - Status:
@@ -587,6 +590,7 @@ Jangan memakai `@page` A4 secara global jika ada dokumen lain yang memakai ukura
 
 Chart of Accounts:
 - Akun dikelompokkan per tipe: Aset, Kewajiban, Ekuitas, Pendapatan, Beban.
+- Form Tambah/Edit Akun menempatkan **Tipe** di baris paling awal. Kode akun terisi otomatis saat form dibuka dan dibuat ulang saat tipe diubah; input kode tetap editable.
 - Tabel menampilkan kode, nama, saldo normal, saldo, status, aksi.
 - Akun **Sistem** diberi badge dan tidak boleh diedit/dihapus.
 - Akun Kas/Bank diberi badge.
@@ -630,18 +634,24 @@ Neraca Saldo:
 - Sediakan export CSV.
 - Jangan menulis saldo manual; semua dihitung dari jurnal.
 
-### 12.5 Penerimaan Barang
+### 12.5 Penerimaan Barang / Jasa
 
 - Dibuat dari PO approved/sent/partially_received.
-- Satu penerimaan = satu gudang.
+- Satu penerimaan = satu gudang; untuk PO jasa/non-stok murni field gudang disembunyikan dan diganti **Jenis Penerimaan: Jasa / Non-Stok**.
 - Qty ≤ sisa PO; partial receipt diperbolehkan.
 - Status `draft → posted`; draft editable, posted immutable.
-- Posting wajib menghasilkan:
+- Posting barang/alat menghasilkan:
   - stock movement per gudang,
   - stok total + nilai persediaan + moving average,
-  - jurnal otomatis `Dr Persediaan / Cr Utang Usaha`,
+  - jurnal otomatis `Dr Persediaan / Cr Utang Usaha` (alat ke `Dr Peralatan`),
   - payable/AP otomatis,
   - update `receivedQty` dan status PO.
+- Posting jasa/non-stok menghasilkan:
+  - tidak ada stock movement dan tidak menambah stok,
+  - jurnal `Dr akun beban/aset tujuan jasa / Cr Utang Usaha`,
+  - payable/AP otomatis (DP/Lunas di Awal tetap memotong utang),
+  - update `receivedQty` dan status PO.
+- Preview/cetak PO jasa memakai judul **PENERIMAAN JASA**, label **BAST / Dokumen**, dan kolom **Nama Barang / Jasa**.
 - Dokumen penerimaan memakai halaman preview A4 + Print/Export PDF.
 - Daftar penerimaan menampilkan **Nilai Diterima** (qty diterima × harga) dan **Total PO**.
 - Action **Riwayat** membuka modal riwayat draft/posted dengan aktor `Nama (Role)`.

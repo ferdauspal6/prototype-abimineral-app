@@ -80,6 +80,9 @@ Prototype sekarang memisahkan dua master:
 
 - **Master Produk** — barang jadi yang dipakai Sales Order, promo, surat jalan, dan piutang (kode `ABI-xxxx`).
 - **Master Barang** — bahan mentah/kemasan yang dipakai purchasing (kode `BRG-xxxx`).
+  - **Jenis Barang** (`itemType`): `material` (Bahan Baku), `tool` (Alat), dan `service` (Jasa / Non-Stok).
+  - Item **Jasa / Non-Stok** tidak memiliki stok dan tidak muncul di resep produksi, produksi, stock opname, return pembelian, atau peringatan stok minimum.
+  - Item jasa menyimpan **Akun Beban / Aset Tujuan** (`serviceAccountId`) yang dipilih dari akun beban tidak terkunci (misal `5-1500 Beban Pemeliharaan`) atau akun aset tidak terkunci (`1-1600 Peralatan`, `1-2000 Aset Tak Berwujud – Software`, `1-2100 Renovasi Bangunan`).
 - **Kategori** dikelola sebagai tab di masing-masing master (`Kategori Produk` dan `Kategori Barang`).
 - **Supplier** menyimpan data pemasok, kontak, alamat, dan termin.
 
@@ -117,6 +120,7 @@ Purchase Order (L3):
 - PR detail menampilkan semua PO terkait beserta supplier dan statusnya.
 - **Biaya Tambahan** mendukung keterangan, nominal, dan qty; total PO = subtotal barang + biaya tambahan.
 - Setiap baris PO memiliki field **Catatan**; tampil di form, detail, preview, dan cetak PO.
+- Baris PO dapat berupa barang, alat, atau **jasa / non-stok**. Pilihan item jasa menampilkan label `jasa / non-stok` alih-alih stok. Skema pembayaran (Tempo, DP, Lunas di Awal) berlaku sama untuk item jasa.
 - Saat penerimaan, biaya tambahan dialokasikan proporsional ke AP; jurnal mencatat beban tambahan dan utang supplier.
 - **Skema pembayaran PO**:
   - **Tempo** — utang penuh terbentuk saat penerimaan.
@@ -149,6 +153,7 @@ Purchase Order (L3):
 
 Chart of Accounts:
 - Akun awal mencakup aset, kewajiban, ekuitas, pendapatan, dan beban.
+- Form Tambah Akun meletakkan **Tipe** di paling awal. Saat tipe dipilih atau diubah, **Kode Akun** dibuat ulang otomatis mengikuti prefix tipe (`1-` Aset, `2-` Kewajiban, `3-` Ekuitas, `4-` Pendapatan, `5-` Beban) dan nomor urut berikutnya. Kode tetap dapat diedit manual sebelum disimpan.
 - Saldo normal debit/kredit, akun induk, penanda Kas/Bank.
 - Akun kontrol (Piutang Usaha, Persediaan, Utang Usaha, Piutang Supplier, **Barang Ganti Supplier**, **Uang Muka Pembelian**) bertanda **Sistem** dan terkunci dari jurnal manual.
 - Akun sistem tidak dapat diedit/dihapus.
@@ -345,16 +350,16 @@ Permission: `Stock`.
 
 
 - Penerimaan dibuat dari PO `approved`, `sent`, atau `partially_received`.
-- Satu penerimaan memiliki satu gudang; qty tidak boleh melebihi sisa PO.
+- Satu penerimaan memiliki satu gudang; qty tidak boleh melebihi sisa PO. Untuk **PO jasa / non-stok murni**, pilihan gudang diganti informasi **Jenis Penerimaan: Jasa / Non-Stok**, label dokumen menjadi **BAST / Dokumen Supplier**, dan judul cetak menjadi **PENERIMAAN JASA**.
 - Status `draft → posted`; draft bisa diedit/dihapus, posted immutable.
 - Saat posting:
   - `receivedQty` PO bertambah,
-  - stok material bertambah,
-  - `stockValue`, `avgCost`, dan `stockMovements` diperbarui,
-  - jurnal otomatis `Dr Persediaan / Cr Utang Usaha`,
-  - jika PO memiliki DP/Lunas di Awal, uang muka dipotongkan ke utang dan jurnal `Dr Utang Usaha / Cr Uang Muka Pembelian` dibuat,
-  - payable/AP otomatis dengan jatuh tempo dari termin supplier; `paid` berisi DP yang diterapkan dan `unpaid` adalah sisanya,
+  - untuk barang/alat: stok material bertambah, `stockValue`, `avgCost`, dan `stockMovements` diperbarui, jurnal `Dr Persediaan / Cr Utang Usaha` (alat ke `Dr Peralatan`);
+  - untuk jasa/non-stok: **tidak ada perubahan stok dan stock movement**; nilai jasa dijurnal ke akun tujuan masing-masing item (`Dr akun beban/aset tujuan / Cr Utang Usaha`),
+  - jika PO memiliki DP/Lunas di Awal, uang muka dipotongkan ke utang dan jurnal `Dr Utang Usaha / Cr Uang Muka Pembelian` dibuat untuk semua jenis item termasuk jasa,
+  - payable/AP otomatis dengan jatuh tempo dari termin supplier; `paid` berisi DP yang diterapkan dan `unpaid` adalah sisanya, termasuk untuk jasa,
   - status PO menjadi `partially_received` / `fully_received`.
+- Jasa/non-stok tidak dapat diretur melalui modul Return Pembelian.
 - Stok per gudang dihitung dari `stockMovements` dan ditampilkan di **Stock → Barang**.
 - Harga beli master memakai **moving average global perusahaan**:
   `rata-rata baru = (nilai stok lama + nilai penerimaan) ÷ (qty stok lama + qty penerimaan)`.

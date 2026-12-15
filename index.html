@@ -2056,7 +2056,7 @@
                     <td x-text="dateShort(mv.date)"></td>
                     <td><span class="badge badge-slate" x-text="materialMovementLabel(mv.type)"></span></td>
                     <td class="font-semibold" x-text="materialName(mv.materialId)"></td>
-                    <td><span class="badge" :class="(material(mv.materialId).itemType || 'material') === 'tool' ? 'badge-purple' : 'badge-cyan'" x-text="(material(mv.materialId).itemType || 'material') === 'tool' ? 'Alat' : 'Bahan Baku'"></span></td>
+                    <td><span class="badge" :class="materialTypeBadgeClass(material(mv.materialId).itemType)" x-text="materialTypeLabel(material(mv.materialId).itemType)"></span></td>
                     <td x-text="warehouseName(mv.warehouseId)"></td>
                     <td class="num font-semibold" :class="mv.qty < 0 ? 'text-red-600' : 'text-emerald-600'" x-text="(mv.qty > 0 ? '+' : '') + fmt(mv.qty)"></td>
                     <td class="num" x-text="rp(mv.value)"></td>
@@ -2445,7 +2445,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <div class="input-icon w-56"><i data-lucide="search" class="icon icon-sm"></i><input class="input" placeholder="Cari barang..." x-model="materialSearch"></div>
               <select class="select w-40" x-model="materialCategory"><option value="">Semua Kategori</option><template x-for="c in materialCategories" :key="c.id"><option :value="c.id" x-text="c.name"></option></template></select>
-              <select class="select w-40" x-model="materialItemType"><option value="">Semua Jenis</option><option value="material">Bahan Baku</option><option value="tool">Alat</option></select>
+              <select class="select w-40" x-model="materialItemType"><option value="">Semua Jenis</option><option value="material">Bahan Baku</option><option value="tool">Alat</option><option value="service">Jasa / Non-Stok</option></select>
               <select class="select w-40" x-model="materialStatus"><option value="">Semua Status</option><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
             </div>
             <button class="btn btn-primary" @click="openMaterial()"><i data-lucide="plus" class="icon icon-sm"></i> Tambah Barang</button>
@@ -2457,7 +2457,7 @@
                 <template x-for="(m, i) in filteredMaterials" :key="m.id">
                   <tr>
                     <td x-text="i + 1"></td><td class="font-semibold" x-text="m.code"></td><td x-text="m.name"></td>
-                    <td><span class="badge" :class="(m.itemType || 'material') === 'tool' ? 'badge-purple' : 'badge-cyan'" x-text="(m.itemType || 'material') === 'tool' ? 'Alat' : 'Bahan Baku'"></span></td>
+                    <td><span class="badge" :class="materialTypeBadgeClass(m.itemType)" x-text="materialTypeLabel(m.itemType)"></span></td>
                     <td><span class="badge badge-slate" x-text="categoryName(m.categoryId)"></span></td><td x-text="m.unit"></td>
                     <td class="num" x-text="rp(materialBuyPrice(m))"></td>
                     <td><span class="badge" :class="productsUsingMaterial(m.id).length ? 'badge-blue' : 'badge-slate'" x-text="productsUsingMaterial(m.id).length ? productsUsingMaterial(m.id).length + ' produk' : '-'"></span></td>
@@ -2465,7 +2465,7 @@
                     <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'materials', m)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td>
                   </tr>
                 </template>
-                <tr x-show="filteredMaterials.length === 0"><td colspan="10"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada barang</div><div class="text-xs text-slate-400">Tambahkan bahan mentah, kemasan, atau alat untuk purchasing.</div></div></td></tr>
+                <tr x-show="filteredMaterials.length === 0"><td colspan="10"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada barang</div><div class="text-xs text-slate-400">Tambahkan bahan mentah, kemasan, alat, atau jasa untuk purchasing.</div></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -2569,9 +2569,9 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div class="text-sm font-semibold">Rincian Barang</div>
+          <div class="text-sm font-semibold">Rincian Barang / Jasa</div>
           <div class="flex flex-wrap items-center gap-2">
-            <button class="btn btn-outline btn-sm" @click="openMaterialForPR(null)"><i data-lucide="box" class="icon icon-sm"></i> Tambah Barang</button>
+            <button class="btn btn-outline btn-sm" @click="openMaterialForPR(null)"><i data-lucide="box" class="icon icon-sm"></i> Tambah Barang / Jasa</button>
             <button class="btn btn-outline btn-sm" @click="addPRLine()"><i data-lucide="plus" class="icon icon-sm"></i> Tambah Baris</button>
           </div>
         </div>
@@ -2585,13 +2585,13 @@
                   <td>
                     <div class="relative" @click.outside="item.materialOpen = false">
                       <button type="button" class="input input-sm w-full flex items-center justify-between gap-2 text-left" :class="item.materialId ? 'text-slate-800' : 'text-slate-400'" @click="item.materialOpen = !item.materialOpen">
-                        <span class="truncate" x-text="item.materialId ? materialLabel(item.materialId) : 'Pilih barang'"></span>
+                        <span class="truncate" x-text="item.materialId ? materialLabel(item.materialId) : 'Pilih barang / jasa'"></span>
                         <i data-lucide="chevron-down" class="icon icon-xs text-slate-400"></i>
                       </button>
                       <div x-show="item.materialOpen" x-cloak class="absolute left-0 right-0 z-40 mt-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                         <div class="input-icon mb-2">
                           <i data-lucide="search" class="icon icon-sm"></i>
-                          <input class="input input-sm" placeholder="Cari kode / nama barang..." x-model="item.materialSearch" @click.stop>
+                          <input class="input input-sm" placeholder="Cari kode / nama barang / jasa..." x-model="item.materialSearch" @click.stop>
                         </div>
                         <div class="max-h-56 overflow-y-auto space-y-0.5">
                           <template x-for="material in materialOptionsFor(index)" :key="material.id">
@@ -2615,7 +2615,7 @@
                   <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removePRLine(index)" title="Hapus baris"><i data-lucide="trash-2" class="icon icon-sm"></i></button></td>
                 </tr>
               </template>
-              <tr x-show="prForm.items.length === 0"><td colspan="5"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada barang</div><div class="text-xs text-slate-400">Klik Tambah Baris untuk memilih barang.</div></div></td></tr>
+              <tr x-show="prForm.items.length === 0"><td colspan="5"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada barang / jasa</div><div class="text-xs text-slate-400">Klik Tambah Baris untuk memilih barang atau jasa.</div></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -2855,7 +2855,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div class="text-sm font-semibold">Rincian Barang</div>
+          <div class="text-sm font-semibold">Rincian Barang / Jasa</div>
           <div class="flex flex-wrap items-center gap-2">
             <button x-show="!poForm.prId" class="btn btn-outline btn-sm" @click="addPOLine()"><i data-lucide="plus" class="icon icon-sm"></i> Tambah Baris</button>
             <button x-show="poForm.prId" class="btn btn-outline btn-sm" @click="openPoPrPicker(poForm.prId)">Ubah Pilihan Barang PR</button>
@@ -2872,7 +2872,7 @@
         </div>
         <div class="table-wrap po-items-wrap" style="overflow: visible">
           <table class="data-table">
-            <thead><tr><th style="width:40px;min-width:40px;max-width:40px" class="text-center">#</th><th style="width:auto">Barang</th><th class="num" style="width:90px">Qty</th><th class="num" style="width:140px">Harga</th><th class="num" style="width:140px">Subtotal</th><th style="width:180px">Catatan</th><th class="actions" style="width:70px">Action</th></tr></thead>
+            <thead><tr><th style="width:40px;min-width:40px;max-width:40px" class="text-center">#</th><th style="width:auto">Barang / Jasa</th><th class="num" style="width:90px">Qty</th><th class="num" style="width:140px">Harga</th><th class="num" style="width:140px">Subtotal</th><th style="width:180px">Catatan</th><th class="actions" style="width:70px">Action</th></tr></thead>
             <tbody>
               <template x-for="(item, index) in poForm.items" :key="index">
                 <tr>
@@ -2880,19 +2880,19 @@
                   <td>
                     <div class="relative" @click.outside="item.materialOpen = false">
                       <button type="button" class="input input-sm w-full flex items-center justify-between gap-2 text-left" :class="item.materialId ? 'text-slate-800' : 'text-slate-400'" @click="item.materialOpen = !item.materialOpen">
-                        <span class="truncate" x-text="item.materialId ? materialLabel(item.materialId) : 'Pilih barang'"></span>
+                        <span class="truncate" x-text="item.materialId ? materialLabel(item.materialId) : 'Pilih barang / jasa'"></span>
                         <i data-lucide="chevron-down" class="icon icon-xs text-slate-400"></i>
                       </button>
                       <div x-show="item.materialOpen" x-cloak class="absolute left-0 right-0 z-40 mt-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-                        <div class="input-icon mb-2"><i data-lucide="search" class="icon icon-sm"></i><input class="input input-sm" placeholder="Cari kode / nama barang..." x-model="item.materialSearch" @click.stop></div>
+                        <div class="input-icon mb-2"><i data-lucide="search" class="icon icon-sm"></i><input class="input input-sm" placeholder="Cari kode / nama barang / jasa..." x-model="item.materialSearch" @click.stop></div>
                         <div class="max-h-56 overflow-y-auto space-y-0.5">
                           <template x-for="material in poMaterialOptionsFor(index)" :key="material.id">
                             <button type="button" class="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-slate-50 flex items-start justify-between gap-3" @click="selectPOMaterial(index, material)">
                               <span class="min-w-0"><b class="block truncate" x-text="material.name"></b><span class="text-[10px] text-slate-400" x-text="material.code + ' • ' + material.unit"></span></span>
-                              <span class="text-[10px] text-slate-400 whitespace-nowrap" x-text="'stok ' + fmt(material.stock)"></span>
+                              <span class="text-[10px] text-slate-400 whitespace-nowrap" x-text="isServiceMaterial(material) ? 'jasa / non-stok' : ('stok ' + fmt(material.stock))"></span>
                             </button>
                           </template>
-                          <div x-show="poMaterialOptionsFor(index).length === 0" class="px-2 py-3 text-center text-xs text-slate-400">Barang tidak ditemukan</div>
+                          <div x-show="poMaterialOptionsFor(index).length === 0" class="px-2 py-3 text-center text-xs text-slate-400">Barang / jasa tidak ditemukan</div>
                         </div>
                       </div>
                     </div>
@@ -2905,7 +2905,7 @@
                   <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removePOLine(index)" title="Hapus baris"><i data-lucide="trash-2" class="icon icon-sm"></i></button></td>
                 </tr>
               </template>
-              <tr x-show="poForm.items.length === 0"><td colspan="7"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada barang</div></div></td></tr>
+              <tr x-show="poForm.items.length === 0"><td colspan="7"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada barang / jasa</div></div></td></tr>
               <tr class="bg-slate-50 font-bold">
                 <td colspan="4" class="text-right">Subtotal Barang</td>
                 <td class="num" x-text="rp(poSubtotal)"></td>
@@ -3011,7 +3011,7 @@
             </div>
 
             <table class="w-full text-xs border border-slate-900" style="border-collapse:collapse">
-              <thead><tr class="bg-slate-100"><th class="border border-slate-900 px-2 py-1.5 text-left">No</th><th class="border border-slate-900 px-2 py-1.5 text-left">Kode</th><th class="border border-slate-900 px-2 py-1.5 text-left">Nama Barang</th><th class="border border-slate-900 px-2 py-1.5 text-left">Satuan</th><th class="border border-slate-900 px-2 py-1.5 text-right">Qty</th><th class="border border-slate-900 px-2 py-1.5 text-right">Harga</th><th class="border border-slate-900 px-2 py-1.5 text-right">Subtotal</th><th class="border border-slate-900 px-2 py-1.5 text-left">Catatan</th></tr></thead>
+              <thead><tr class="bg-slate-100"><th class="border border-slate-900 px-2 py-1.5 text-left">No</th><th class="border border-slate-900 px-2 py-1.5 text-left">Kode</th><th class="border border-slate-900 px-2 py-1.5 text-left">Nama Barang / Jasa</th><th class="border border-slate-900 px-2 py-1.5 text-left">Satuan</th><th class="border border-slate-900 px-2 py-1.5 text-right">Qty</th><th class="border border-slate-900 px-2 py-1.5 text-right">Harga</th><th class="border border-slate-900 px-2 py-1.5 text-right">Subtotal</th><th class="border border-slate-900 px-2 py-1.5 text-left">Catatan</th></tr></thead>
               <tbody>
                 <template x-for="(item, index) in (selectedPO.items || [])" :key="index">
                   <tr><td class="border border-slate-900 px-2 py-1.5" x-text="index + 1"></td><td class="border border-slate-900 px-2 py-1.5" x-text="(materials.find(m => m.id === item.materialId) || {}).code || '-'"></td><td class="border border-slate-900 px-2 py-1.5" x-text="materialName(item.materialId)"></td><td class="border border-slate-900 px-2 py-1.5" x-text="(materials.find(m => m.id === item.materialId) || {}).unit || '-'"></td><td class="border border-slate-900 px-2 py-1.5 text-right" x-text="fmt(item.qty)"></td><td class="border border-slate-900 px-2 py-1.5 text-right" x-text="rp(item.price)"></td><td class="border border-slate-900 px-2 py-1.5 text-right" x-text="rp(item.qty * item.price)"></td><td class="border border-slate-900 px-2 py-1.5 text-[10px] leading-snug" x-text="item.note || '-'"></td></tr>
@@ -5135,7 +5135,7 @@
                   <td x-text="dateShort(receipt.date)"></td>
                   <td x-text="receipt.poCode"></td>
                   <td x-text="supplierName(receipt.supplierId)"></td>
-                  <td x-text="warehouseName(receipt.warehouseId)"></td>
+                  <td x-text="receiptWarehouseLabel(receipt)"></td>
                   <td class="num" x-text="(receipt.items || []).length"></td>
                   <td class="num font-semibold" x-text="rp(receipt.total)"></td>
                   <td class="num text-slate-500" x-text="rp(poTotal(receipt.poId))"></td>
@@ -5164,8 +5164,9 @@
           <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div><label class="label">Purchase Order <span class="req">*</span></label><select class="select" x-model="receiptForm.poId" @change="onReceiptPOChange()"><option value="">Pilih PO</option><template x-for="po in receiptPOOptions" :key="po.id"><option :value="po.id" x-text="po.code + ' — ' + supplierName(po.supplierId)"></option></template></select></div>
             <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="receiptForm.date"></div>
-            <div><label class="label">Gudang <span class="req">*</span></label><select class="select" x-model="receiptForm.warehouseId"><template x-for="w in warehouses" :key="w.id"><option :value="w.id" x-text="w.name"></option></template></select></div>
-            <div><label class="label">Surat Jalan Supplier</label><input class="input" x-model="receiptForm.deliveryNote" placeholder="Nomor surat jalan"></div>
+            <div x-show="!receiptSourceIsServiceOnly"><label class="label">Gudang <span class="req">*</span></label><select class="select" x-model="receiptForm.warehouseId"><template x-for="w in warehouses" :key="w.id"><option :value="w.id" x-text="w.name"></option></template></select></div>
+            <div x-show="receiptSourceIsServiceOnly"><label class="label">Jenis Penerimaan</label><div class="input bg-slate-50 text-slate-600">Jasa / Non-Stok</div></div>
+            <div><label class="label" x-text="receiptSourceIsServiceOnly ? 'BAST / Dokumen Supplier' : 'Surat Jalan Supplier'"></label><input class="input" x-model="receiptForm.deliveryNote" :placeholder="receiptSourceIsServiceOnly ? 'Nomor BAST / dokumen' : 'Nomor surat jalan'"></div>
           </div>
           <div class="mt-3 flex flex-wrap gap-4 text-xs text-slate-500"><span>Supplier: <b class="text-slate-800" x-text="receiptSourcePO ? supplierName(receiptSourcePO.supplierId) : '-'"></b></span><span>Termin: <b class="text-slate-800" x-text="receiptSourcePO ? (receiptSourcePO.paymentTerms || '-') : '-'"></b></span><span>Nilai Diterima: <b class="text-slate-800" x-text="rp(receiptTotal)"></b></span><span>Total PO: <b class="text-slate-800" x-text="rp(receiptSourcePO ? receiptSourcePO.total : 0)"></b></span></div>
           <div x-show="receiptSourcePO && poAdvanceRemaining(receiptSourcePO) > 0" class="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">
@@ -5177,7 +5178,7 @@
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>#</th><th>Barang</th><th class="num">Sisa PO</th><th class="num">Qty Diterima</th><th class="num">Harga</th><th class="num">Subtotal</th></tr></thead>
+            <thead><tr><th>#</th><th>Barang / Jasa</th><th class="num">Sisa PO</th><th class="num">Qty Diterima</th><th class="num">Harga</th><th class="num">Subtotal</th></tr></thead>
             <tbody>
               <template x-for="(item, index) in receiptForm.items" :key="index">
                 <tr>
@@ -5209,14 +5210,14 @@
           <div class="pr-sheet border border-slate-200 shadow-sm text-slate-900">
             <div class="flex items-start justify-between gap-4 border-b border-slate-300 pb-4">
               <div class="flex items-center gap-3"><img src="assets/logo.png" alt="ABI Mineral" class="h-11 w-11 object-contain"><div><div class="font-bold text-base">CV TOU MASAGENA MINERAL</div><div class="text-xs text-slate-500">Jl. Dharma Praja, Kersik Putih</div><div class="text-xs text-slate-500">Sistem Distributor — ABI Mineral</div></div></div>
-              <div class="text-right"><div class="text-lg font-bold tracking-widest">PENERIMAAN BARANG</div><div class="text-xs text-slate-500" x-text="selectedReceipt.code || '-'"></div><div class="text-xs mt-1 font-semibold" x-text="receiptStatusLabel(selectedReceipt.status)"></div></div>
+              <div class="text-right"><div class="text-lg font-bold tracking-widest" x-text="receiptPrintTitle(selectedReceipt)"></div><div class="text-xs text-slate-500" x-text="selectedReceipt.code || '-'"></div><div class="text-xs mt-1 font-semibold" x-text="receiptStatusLabel(selectedReceipt.status)"></div></div>
             </div>
             <div class="grid grid-cols-2 gap-4 py-4 text-xs">
               <div class="space-y-1.5"><div><span class="inline-block w-28 text-slate-500">Tanggal</span><b x-text="dateShort(selectedReceipt.date)"></b></div><div><span class="inline-block w-28 text-slate-500">PO</span><b x-text="selectedReceipt.poCode || '-'"></b></div><div><span class="inline-block w-28 text-slate-500">Supplier</span><b x-text="supplierName(selectedReceipt.supplierId)"></b></div></div>
-              <div class="space-y-1.5"><div><span class="inline-block w-28 text-slate-500">Gudang</span><b x-text="warehouseName(selectedReceipt.warehouseId)"></b></div><div><span class="inline-block w-28 text-slate-500">Total PO</span><b x-text="rp(poTotal(selectedReceipt.poId))"></b></div><div><span class="inline-block w-28 text-slate-500">Surat Jalan</span><b x-text="selectedReceipt.deliveryNote || '-'"></b></div><div><span class="inline-block w-28 text-slate-500">Diterima oleh</span><b x-text="selectedReceipt.createdBy || '-'"></b></div></div>
+              <div class="space-y-1.5"><div><span class="inline-block w-28 text-slate-500" x-text="receiptIsServiceOnly(selectedReceipt) ? 'Jenis' : 'Gudang'"></span><b x-text="receiptWarehouseLabel(selectedReceipt)"></b></div><div><span class="inline-block w-28 text-slate-500">Total PO</span><b x-text="rp(poTotal(selectedReceipt.poId))"></b></div><div><span class="inline-block w-28 text-slate-500" x-text="receiptIsServiceOnly(selectedReceipt) ? 'BAST / Dokumen' : 'Surat Jalan'"></span><b x-text="selectedReceipt.deliveryNote || '-'"></b></div><div><span class="inline-block w-28 text-slate-500">Diterima oleh</span><b x-text="selectedReceipt.createdBy || '-'"></b></div></div>
             </div>
             <table class="w-full text-xs border border-slate-900" style="border-collapse:collapse">
-              <thead><tr class="bg-slate-100"><th class="border border-slate-900 px-2 py-1.5 text-left">No</th><th class="border border-slate-900 px-2 py-1.5 text-left">Kode</th><th class="border border-slate-900 px-2 py-1.5 text-left">Nama Barang</th><th class="border border-slate-900 px-2 py-1.5 text-left">Satuan</th><th class="border border-slate-900 px-2 py-1.5 text-right">Qty</th><th class="border border-slate-900 px-2 py-1.5 text-right">Harga</th><th class="border border-slate-900 px-2 py-1.5 text-right">Subtotal</th></tr></thead>
+              <thead><tr class="bg-slate-100"><th class="border border-slate-900 px-2 py-1.5 text-left">No</th><th class="border border-slate-900 px-2 py-1.5 text-left">Kode</th><th class="border border-slate-900 px-2 py-1.5 text-left">Nama Barang / Jasa</th><th class="border border-slate-900 px-2 py-1.5 text-left">Satuan</th><th class="border border-slate-900 px-2 py-1.5 text-right">Qty</th><th class="border border-slate-900 px-2 py-1.5 text-right">Harga</th><th class="border border-slate-900 px-2 py-1.5 text-right">Subtotal</th></tr></thead>
               <tbody>
                 <template x-for="(item, index) in (selectedReceipt.items || [])" :key="index">
                   <tr><td class="border border-slate-900 px-2 py-1.5" x-text="index + 1"></td><td class="border border-slate-900 px-2 py-1.5" x-text="material(item.materialId).code || '-'"></td><td class="border border-slate-900 px-2 py-1.5" x-text="materialName(item.materialId)"></td><td class="border border-slate-900 px-2 py-1.5" x-text="material(item.materialId).unit || '-'"></td><td class="border border-slate-900 px-2 py-1.5 text-right" x-text="fmt(item.qty)"></td><td class="border border-slate-900 px-2 py-1.5 text-right" x-text="rp(item.price)"></td><td class="border border-slate-900 px-2 py-1.5 text-right" x-text="rp(item.qty * item.price)"></td></tr>
@@ -5224,7 +5225,7 @@
                 <tr class="bg-slate-50 font-bold"><td colspan="6" class="border border-slate-900 px-2 py-1.5 text-right">Nilai Diterima</td><td class="border border-slate-900 px-2 py-1.5 text-right" x-text="rp(selectedReceipt.total)"></td></tr>
               </tbody>
             </table>
-            <div class="grid grid-cols-3 gap-4 mt-14 text-center text-xs"><div><div class="text-slate-500 mb-14">Dibuat oleh</div><div class="border-t border-slate-500 pt-1" x-text="selectedReceipt.createdBy || '................'"></div></div><div><div class="text-slate-500 mb-14">Diperiksa oleh</div><div class="border-t border-slate-500 pt-1">Gudang</div></div><div><div class="text-slate-500 mb-14">Diterima oleh</div><div class="border-t border-slate-500 pt-1">Supplier</div></div></div>
+            <div class="grid grid-cols-3 gap-4 mt-14 text-center text-xs"><div><div class="text-slate-500 mb-14">Dibuat oleh</div><div class="border-t border-slate-500 pt-1" x-text="selectedReceipt.createdBy || '................'"></div></div><div><div class="text-slate-500 mb-14">Diperiksa oleh</div><div class="border-t border-slate-500 pt-1" x-text="receiptIsServiceOnly(selectedReceipt) ? 'PIC' : 'Gudang'"></div></div><div><div class="text-slate-500 mb-14">Diterima oleh</div><div class="border-t border-slate-500 pt-1">Supplier</div></div></div>
             <div class="mt-8 border-t border-slate-200 pt-2 text-[10px] text-slate-400">Dicetak dari ABI Mineral System • <span x-text="todayLabel"></span></div>
           </div>
         </div>
@@ -6421,12 +6422,20 @@
   <!-- MATERIAL MODAL -->
   <div x-show="materialModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
-      <div class="modal-head"><div><div class="modal-title" x-text="materialEditId ? 'Edit Barang' : 'Tambah Barang'"></div><div class="modal-desc">Bahan baku, kemasan, atau alat untuk purchasing.</div></div><button class="icon-btn" @click="materialModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
+      <div class="modal-head"><div><div class="modal-title" x-text="materialEditId ? 'Edit Barang' : 'Tambah Barang'"></div><div class="modal-desc">Bahan baku, kemasan, alat, atau jasa/non-stok untuk purchasing.</div></div><button class="icon-btn" @click="materialModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
         <div><label class="label">Status Barang <span class="req">*</span></label><div class="flex gap-4 text-sm"><label class="flex items-center gap-2"><input type="radio" class="radio" :value="true" x-model="materialForm.status"> Aktif</label><label class="flex items-center gap-2"><input type="radio" class="radio" :value="false" x-model="materialForm.status"> Nonaktif</label></div></div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="label">Jenis Barang <span class="req">*</span></label><select class="select" x-model="materialForm.itemType"><option value="material">Bahan Baku</option><option value="tool">Alat</option></select><div class="mt-1 text-[10px] text-slate-400">Alat tidak dipakai di resep produksi dan masuk ke akun Peralatan saat pembelian.</div></div>
-          <div><label class="label">Nama Barang <span class="req">*</span></label><input class="input" x-model="materialForm.name" placeholder="Contoh: Botol PET 600 ml"></div>
+          <div><label class="label">Jenis Barang <span class="req">*</span></label><select class="select" x-model="materialForm.itemType" @change="onMaterialTypeChange()"><option value="material">Bahan Baku</option><option value="tool">Alat</option><option value="service">Jasa / Non-Stok</option></select><div class="mt-1 text-[10px] text-slate-400" x-text="materialForm.itemType === 'service' ? 'Jasa tidak menambah stok. Saat diterima, nilai jasa dijurnal ke akun beban atau aset yang dipilih.' : (materialForm.itemType === 'tool' ? 'Alat tidak dipakai di resep produksi dan masuk ke akun Peralatan saat pembelian.' : 'Bahan baku dan kemasan dipakai di resep produksi serta menambah stok saat penerimaan.')"></div></div>
+          <div><label class="label">Nama Barang / Jasa <span class="req">*</span></label><input class="input" x-model="materialForm.name" :placeholder="materialForm.itemType === 'service' ? 'Contoh: Jasa Perbaikan AC Kantor' : 'Contoh: Botol PET 600 ml'"></div>
+        </div>
+        <div x-show="materialForm.itemType === 'service'" class="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+          <label class="label">Akun Beban / Aset Tujuan <span class="req">*</span></label>
+          <select class="select" x-model="materialForm.serviceAccountId">
+            <option value="">Pilih akun...</option>
+            <template x-for="acc in serviceAccountOptions" :key="acc.id"><option :value="acc.id" x-text="acc.code + ' — ' + acc.name + (acc.type === 'asset' ? ' (Aset)' : ' (Beban)')"></option></template>
+          </select>
+          <div class="mt-1 text-[10px] text-slate-500">Pilih Beban untuk jasa perbaikan/langganan, atau Aset untuk software/renovasi yang dikapitalisasi.</div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -6444,7 +6453,7 @@
             </button>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-3"><div><label class="label">Harga Beli Awal</label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="materialForm.purchasePrice"><span class="addon">Rp</span></div><div class="mt-1 text-[10px] leading-snug text-slate-500">Dipakai saat stok kosong atau belum ada penerimaan. Setelah ada penerimaan, harga beli mengikuti rata-rata bergerak.</div><div class="mt-1 text-[10px] text-slate-500" x-show="materialEditId">Harga beli saat ini: <b x-text="rp(materialBuyPrice(materialEditId))"></b></div></div><div><label class="label">Stok</label><input type="number" min="0" class="input" x-model.number="materialForm.stock"></div><div><label class="label">Stok Minimum</label><input type="number" min="0" class="input" x-model.number="materialForm.minStock"></div></div>
+        <div class="grid grid-cols-3 gap-3"><div><label class="label" x-text="materialForm.itemType === 'service' ? 'Harga Default' : 'Harga Beli Awal'"></label><div class="input-group"><input type="text" inputmode="numeric" class="input" x-money="materialForm.purchasePrice"><span class="addon">Rp</span></div><div class="mt-1 text-[10px] leading-snug text-slate-500" x-show="materialForm.itemType !== 'service'">Dipakai saat stok kosong atau belum ada penerimaan. Setelah ada penerimaan, harga beli mengikuti rata-rata bergerak.</div><div class="mt-1 text-[10px] leading-snug text-slate-500" x-show="materialForm.itemType === 'service'">Dipakai sebagai harga default saat memilih jasa di PO.</div><div class="mt-1 text-[10px] text-slate-500" x-show="materialEditId && materialForm.itemType !== 'service'">Harga beli saat ini: <b x-text="rp(materialBuyPrice(materialEditId))"></b></div></div><div x-show="materialForm.itemType !== 'service'"><label class="label">Stok</label><input type="number" min="0" class="input" x-model.number="materialForm.stock"></div><div x-show="materialForm.itemType !== 'service'"><label class="label">Stok Minimum</label><input type="number" min="0" class="input" x-model.number="materialForm.minStock"></div></div>
         <div><label class="label">Keterangan</label><textarea class="textarea" x-model="materialForm.description"></textarea></div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="materialModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveMaterial()">Simpan</button></div>
@@ -6516,7 +6525,7 @@
       <div class="modal-body space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <div><label class="label">Gudang <span class="req">*</span></label><select class="select" x-model="materialOpnameForm.warehouseId"><template x-for="w in warehouses" :key="w.id"><option :value="w.id" x-text="w.name"></option></template></select></div>
-          <div><label class="label">Barang <span class="req">*</span></label><select class="select" x-model="materialOpnameForm.materialId"><template x-for="m in materials" :key="m.id"><option :value="m.id" x-text="m.name"></option></template></select></div>
+          <div><label class="label">Barang <span class="req">*</span></label><select class="select" x-model="materialOpnameForm.materialId"><template x-for="m in opnameMaterialOptions" :key="m.id"><option :value="m.id" x-text="m.name"></option></template></select></div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="materialOpnameForm.date"></div>
@@ -7364,8 +7373,8 @@
     <div class="modal-panel modal-lg">
       <div class="modal-head"><div><div class="modal-title" x-text="accountEditId ? 'Edit Akun' : 'Tambah Akun'"></div><div class="modal-desc">Akun untuk Chart of Accounts dan jurnal.</div></div><button class="icon-btn" @click="accountModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
-        <div class="grid grid-cols-2 gap-3"><div><label class="label">Kode Akun <span class="req">*</span></label><input class="input" x-model="accountForm.code" placeholder="1-2100"></div><div><label class="label">Nama Akun <span class="req">*</span></label><input class="input" x-model="accountForm.name" placeholder="Nama akun"></div></div>
-        <div class="grid grid-cols-2 gap-3"><div><label class="label">Tipe <span class="req">*</span></label><select class="select" x-model="accountForm.type" @change="accountForm.normalBalance = defaultNormalBalance(accountForm.type)"><option value="asset">Aset</option><option value="liability">Kewajiban</option><option value="equity">Ekuitas</option><option value="revenue">Pendapatan</option><option value="expense">Beban</option></select></div><div><label class="label">Saldo Normal</label><select class="select" x-model="accountForm.normalBalance"><option value="debit">Debit</option><option value="credit">Kredit</option></select></div></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="label">Tipe <span class="req">*</span></label><select class="select" x-model="accountForm.type" @change="onAccountTypeChange()"><option value="asset">Aset</option><option value="liability">Kewajiban</option><option value="equity">Ekuitas</option><option value="revenue">Pendapatan</option><option value="expense">Beban</option></select></div><div><label class="label">Saldo Normal</label><select class="select" x-model="accountForm.normalBalance"><option value="debit">Debit</option><option value="credit">Kredit</option></select></div></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="label">Kode Akun <span class="req">*</span></label><input class="input" x-model="accountForm.code" placeholder="1-2200"><div class="mt-1 text-[10px] text-slate-400">Dibuat otomatis dari tipe akun, tetap bisa diedit manual.</div></div><div><label class="label">Nama Akun <span class="req">*</span></label><input class="input" x-model="accountForm.name" placeholder="Nama akun"></div></div>
         <div><label class="label">Akun Induk</label><select class="select" x-model="accountForm.parentId"><option value="">Tanpa induk</option><template x-for="account in accounts.filter(a => a.id !== accountEditId)" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
         <div><label class="label">Status <span class="req">*</span></label><div class="flex gap-4 text-sm"><label class="flex items-center gap-2"><input type="radio" class="radio" :value="true" x-model="accountForm.status"> Aktif</label><label class="flex items-center gap-2"><input type="radio" class="radio" :value="false" x-model="accountForm.status"> Nonaktif</label></div></div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" x-model="accountForm.isCashBank"> Tandai sebagai akun Kas/Bank</label>
@@ -7438,7 +7447,7 @@
     <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title" x-text="'Penerimaan ' + (selectedReceipt.code || '')"></div><div class="modal-desc" x-text="selectedReceipt.poCode || ''"></div></div><button class="icon-btn" @click="receiptDetailOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs"><div><div class="text-slate-400">Tanggal</div><div class="font-semibold mt-1" x-text="dateShort(selectedReceipt.date)"></div></div><div><div class="text-slate-400">Supplier</div><div class="font-semibold mt-1" x-text="supplierName(selectedReceipt.supplierId)"></div></div><div><div class="text-slate-400">Gudang</div><div class="font-semibold mt-1" x-text="warehouseName(selectedReceipt.warehouseId)"></div></div><div><div class="text-slate-400">Total PO</div><div class="font-semibold mt-1" x-text="rp(poTotal(selectedReceipt.poId))"></div></div><div><div class="text-slate-400">Status</div><span class="badge mt-1" :class="receiptStatusBadge(selectedReceipt.status)" x-text="receiptStatusLabel(selectedReceipt.status)"></span></div></div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs"><div><div class="text-slate-400">Tanggal</div><div class="font-semibold mt-1" x-text="dateShort(selectedReceipt.date)"></div></div><div><div class="text-slate-400">Supplier</div><div class="font-semibold mt-1" x-text="supplierName(selectedReceipt.supplierId)"></div></div><div><div class="text-slate-400" x-text="receiptIsServiceOnly(selectedReceipt) ? 'Jenis' : 'Gudang'"></div><div class="font-semibold mt-1" x-text="receiptWarehouseLabel(selectedReceipt)"></div></div><div><div class="text-slate-400">Total PO</div><div class="font-semibold mt-1" x-text="rp(poTotal(selectedReceipt.poId))"></div></div><div><div class="text-slate-400">Status</div><span class="badge mt-1" :class="receiptStatusBadge(selectedReceipt.status)" x-text="receiptStatusLabel(selectedReceipt.status)"></span></div></div>
         <div class="table-wrap"><table class="data-table"><thead><tr><th>#</th><th>Kode</th><th>Barang</th><th>Satuan</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Subtotal</th></tr></thead><tbody><template x-for="(item, index) in (selectedReceipt.items || [])" :key="index"><tr><td x-text="index + 1"></td><td x-text="material(item.materialId).code"></td><td x-text="materialName(item.materialId)"></td><td x-text="material(item.materialId).unit"></td><td class="num" x-text="fmt(item.qty)"></td><td class="num" x-text="rp(item.price)"></td><td class="num font-semibold" x-text="rp(item.qty * item.price)"></td></tr></template><tr class="bg-slate-50 font-bold"><td colspan="6" class="text-right">Nilai Diterima</td><td class="num" x-text="rp(selectedReceipt.total)"></td></tr></tbody></table></div>
         <div class="grid grid-cols-3 gap-3 text-xs">
           <div class="rounded-lg border border-slate-200 px-3 py-2"><div class="text-slate-400">Nilai Diterima</div><div class="font-semibold" x-text="rp(selectedReceipt.total)"></div></div>
@@ -7632,7 +7641,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/vendor/lucide.min.js"></script>
-<script src="assets/app.js?v=20261214j"></script>
+<script src="assets/app.js?v=20261215b"></script>
 <script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>

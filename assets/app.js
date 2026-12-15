@@ -330,6 +330,8 @@ function seedData() {
     { id:'acc5', code:'1-1500', name:'Piutang Supplier', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Kelebihan bayar / retur supplier' },
     { id:'acc33', code:'1-1550', name:'Barang Ganti Supplier', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Clearing stok barang ganti supplier (bukan piutang)' },
     { id:'acc6', code:'1-1600', name:'Peralatan', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Peralatan operasional' },
+    { id:'acc34', code:'1-2000', name:'Aset Tak Berwujud – Software', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Software dan lisensi jangka panjang yang dikapitalisasi' },
+    { id:'acc35', code:'1-2100', name:'Renovasi Bangunan', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Renovasi dan perbaikan bangunan yang dikapitalisasi' },
     { id:'acc7', code:'2-1100', name:'Utang Usaha', type:'liability', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Akun kontrol utang supplier' },
     { id:'acc8', code:'3-1000', name:'Modal', type:'equity', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Modal pemilik' },
     { id:'acc10', code:'3-3000', name:'Laba Ditahan', type:'equity', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Akumulasi laba' },
@@ -739,6 +741,7 @@ function app() {
       this.ensureAttendanceRecaps();
       this.ensurePurchasePaymentData();
       this.ensureToolOverheadAccount();
+      this.ensureServiceAccounts();
       this.ensureSalesReturnData();
       this.savedAt = parsed.savedAt || null;
       const session = parsed.session || {};
@@ -1608,6 +1611,35 @@ function app() {
         normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false,
         status:true, description:'Beban pemakaian alat dan overhead produksi'
       });
+    },
+    ensureServiceAccounts() {
+      if (!Array.isArray(this.accounts)) this.accounts = [];
+      const legacySoftware = this.accounts.find(account => account.id === 'acc34' || account.code === '1-1800');
+      if (legacySoftware) {
+        legacySoftware.code = '1-2000';
+        legacySoftware.name = 'Aset Tak Berwujud – Software';
+        legacySoftware.type = 'asset';
+        legacySoftware.normalBalance = 'debit';
+      } else {
+        this.accounts.push({
+          id:'acc34', code:'1-2000', name:'Aset Tak Berwujud – Software', type:'asset',
+          normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false,
+          status:true, description:'Software dan lisensi jangka panjang yang dikapitalisasi'
+        });
+      }
+      const legacyRenovation = this.accounts.find(account => account.id === 'acc35' || account.code === '1-1900');
+      if (legacyRenovation) {
+        legacyRenovation.code = '1-2100';
+        legacyRenovation.name = 'Renovasi Bangunan';
+        legacyRenovation.type = 'asset';
+        legacyRenovation.normalBalance = 'debit';
+      } else {
+        this.accounts.push({
+          id:'acc35', code:'1-2100', name:'Renovasi Bangunan', type:'asset',
+          normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false,
+          status:true, description:'Renovasi dan perbaikan bangunan yang dikapitalisasi'
+        });
+      }
     },
     ensureCustomerCreditAccount() {
       if (!Array.isArray(this.accounts)) this.accounts = [];
@@ -2631,6 +2663,7 @@ function app() {
         this.navCollapsedGroups = Array.isArray(savedGroups) ? savedGroups : [];
       } catch (e) { this.navCollapsedGroups = []; }
       this.ensureOpeningBalanceAccount();
+      this.ensureServiceAccounts();
       this.ensureSalesReturnData();
       this.ensureSupplierClearingAccount();
       this.ensureSupplierReceivables();
@@ -4104,7 +4137,7 @@ function app() {
     },
     get lowStockMaterials() {
       return [...this.materials]
-        .filter(material => (material.itemType || 'material') !== 'tool')
+        .filter(material => !['tool','service'].includes(material.itemType || 'material'))
         .filter(material => material.status && Number(material.stock) <= Number(material.minStock || 0))
         .sort((a, b) => a.stock - b.stock);
     },
@@ -4595,7 +4628,7 @@ function app() {
       const query = String(row.materialSearch || '').toLowerCase();
       return this.materials.filter(material => {
         if (!material.status) return false;
-        if ((material.itemType || 'material') === 'tool') return false;
+        if (['tool','service'].includes(material.itemType || 'material')) return false;
         if (selectedElsewhere.includes(material.id)) return false;
         if (!query) return true;
         return (material.code + ' ' + material.name + ' ' + material.unit).toLowerCase().includes(query);
@@ -4825,7 +4858,7 @@ function app() {
     /* ---------- MATERIAL (Master Barang) ---------- */
     materialTab: 'items', materialSearch: '', materialStatus: '', materialCategory: '', materialItemType: '',
     materialModalOpen: false, materialEditId: null,
-    materialForm: { name:'', itemType:'material', categoryId:'', unit:'Pcs', purchasePrice:0, minStock:0, stock:0, status:true, description:'' },
+    materialForm: { name:'', itemType:'material', categoryId:'', unit:'Pcs', purchasePrice:0, minStock:0, stock:0, serviceAccountId:'', status:true, description:'' },
     get filteredMaterials() {
       const q = this.materialSearch.toLowerCase();
       return this.materials.filter(m => {
@@ -4838,6 +4871,33 @@ function app() {
     },
     material(id) { return this.materials.find(m => m.id === id) || {}; },
     materialName(id) { return (this.materials.find(m => m.id === id) || {}).name || '-'; },
+    isServiceMaterial(materialOrId) {
+      const material = typeof materialOrId === 'string' ? (this.materials.find(m => m.id === materialOrId) || {}) : (materialOrId || {});
+      return (material.itemType || 'material') === 'service';
+    },
+    materialTypeLabel(itemType) { return { material:'Bahan Baku', tool:'Alat', service:'Jasa / Non-Stok' }[itemType || 'material'] || 'Bahan Baku'; },
+    materialTypeBadgeClass(itemType) { return itemType === 'tool' ? 'badge-purple' : itemType === 'service' ? 'badge-amber' : 'badge-cyan'; },
+    serviceAccountOptions() {
+      return (this.accounts || [])
+        .filter(account => account.status && !account.isCashBank && !account.isLocked && ['expense','asset'].includes(account.type))
+        .sort((a, b) => {
+          const rank = type => type === 'expense' ? 0 : 1;
+          return rank(a.type) - rank(b.type) || String(a.code).localeCompare(String(b.code));
+        });
+    },
+    serviceAccountName(id) {
+      const account = (this.accounts || []).find(item => item.id === id);
+      return account.id ? account.code + ' — ' + account.name : '-';
+    },
+    onMaterialTypeChange() {
+      if (this.materialForm.itemType === 'service') {
+        this.materialForm.stock = 0;
+        this.materialForm.minStock = 0;
+        if (!this.materialForm.serviceAccountId) {
+          this.materialForm.serviceAccountId = this.accountByCode('5-1500')?.id || this.accountByCode('5-1100')?.id || this.serviceAccountOptions[0]?.id || '';
+        }
+      }
+    },
     openMaterial(material = null, forPR = false) {
       if (!forPR) this.prMaterialTargetIndex = null;
       this.closeFormPicker();
@@ -4846,45 +4906,61 @@ function app() {
         ? {
             name:material.name, itemType:material.itemType || 'material', categoryId:material.categoryId || '', unit:material.unit,
             purchasePrice:material.purchasePrice, minStock:material.minStock, stock:material.stock,
+            serviceAccountId:material.serviceAccountId || '',
             status:material.status, description:material.description || ''
           }
         : {
             name:'', itemType:'material', categoryId:this.materialCategories[0]?.id || '', unit:'Pcs',
-            purchasePrice:0, minStock:0, stock:0, status:true, description:''
+            purchasePrice:0, minStock:0, stock:0,
+            serviceAccountId:this.accountByCode('5-1500')?.id || this.accountByCode('5-1100')?.id || '',
+            status:true, description:''
           };
       this.materialModalOpen = true;
     },
     saveMaterial() {
       if (!this.materialForm.name) { this.notify('Nama barang wajib diisi', 'error'); return; }
+      const itemType = ['material','tool','service'].includes(this.materialForm.itemType) ? this.materialForm.itemType : 'material';
+      const isService = itemType === 'service';
+      if (isService && !this.materialForm.serviceAccountId) { this.notify('Akun beban / aset tujuan jasa wajib dipilih', 'error'); return; }
       const data = {
         ...this.materialForm,
-        itemType:this.materialForm.itemType === 'tool' ? 'tool' : 'material',
+        itemType,
+        serviceAccountId:isService ? this.materialForm.serviceAccountId : '',
         categoryId:this.materialForm.categoryId || null,
         purchasePrice:Number(this.materialForm.purchasePrice) || 0,
-        minStock:Number(this.materialForm.minStock) || 0,
-        stock:Number(this.materialForm.stock) || 0,
+        minStock:isService ? 0 : (Number(this.materialForm.minStock) || 0),
+        stock:isService ? 0 : (Number(this.materialForm.stock) || 0),
         status:!!this.materialForm.status
       };
       let created = null;
       if (this.materialEditId) {
         const material = this.materials.find(m => m.id === this.materialEditId);
         if (material) {
+          const wasService = (material.itemType || 'material') === 'service';
           const oldStock = Number(material.stock) || 0;
           Object.assign(material, data);
-          const diff = (Number(data.stock) || 0) - oldStock;
-          if (diff !== 0) {
+          const diff = isService ? 0 : (Number(data.stock) || 0) - oldStock;
+          if (!wasService && !isService && diff !== 0) {
             this.recordMaterialAdjustment(material, diff, Number(material.avgCost) || Number(data.purchasePrice) || 0, 'Penyesuaian stok manual');
           }
-          this.rebuildMaterialCost(material.id);
+          if (isService) {
+            material.stock = 0;
+            material.stockValue = 0;
+            material.minStock = 0;
+          } else {
+            this.rebuildMaterialCost(material.id);
+          }
         }
         this.notify('Barang berhasil diperbarui');
       } else {
-        created = { id:'mat' + Date.now(), code:nextSimpleCode(this.materials, 'BRG-'), ...data };
+        created = { id:'mat' + Date.now() + Math.random().toString(16).slice(2, 6), code:nextSimpleCode(this.materials, 'BRG-'), ...data };
         this.materials.push(created);
-        if (Number(created.stock) > 0) {
-          this.recordMaterialAdjustment(created, Number(created.stock), created.purchasePrice, 'Stok awal barang');
+        if (!isService) {
+          if (Number(created.stock) > 0) {
+            this.recordMaterialAdjustment(created, Number(created.stock), created.purchasePrice, 'Stok awal barang');
+          }
+          this.rebuildMaterialCost(created.id);
         }
-        this.rebuildMaterialCost(created.id);
         this.notify('Barang baru berhasil ditambahkan');
       }
       if (created && this.prMaterialTargetIndex !== null) {
@@ -5291,7 +5367,13 @@ function app() {
       if (!Array.isArray(this.accounts)) this.accounts = [];
       if (!Array.isArray(this.poAdvances)) this.poAdvances = [];
       (this.materials || []).forEach(material => {
-        if (!['material','tool'].includes(material.itemType)) material.itemType = 'material';
+        if (!['material','tool','service'].includes(material.itemType)) material.itemType = 'material';
+        if (material.itemType === 'service') {
+          material.serviceAccountId = material.serviceAccountId || this.accountByCode('5-1500')?.id || this.accountByCode('5-1100')?.id || '';
+          material.stock = 0;
+          material.stockValue = 0;
+          material.minStock = 0;
+        }
       });
       if (!this.taxSettings || typeof this.taxSettings !== 'object') this.taxSettings = { ppnEnabled:true, ppnRate:11 };
       this.taxSettings.ppnEnabled = this.taxSettings.ppnEnabled !== false;
@@ -6351,6 +6433,20 @@ function app() {
       return this.receipts.find(receipt => receipt.id === this.receiptSelectedId) || this.receipts[0] || {};
     },
     get receiptSourcePO() { return this.purchaseOrders.find(po => po.id === this.receiptForm.poId) || null; },
+    get receiptSourceIsServiceOnly() {
+      const po = this.receiptSourcePO;
+      if (!po) return false;
+      const rows = (po.items || []).filter(item => Number(item.qty) - Number(item.receivedQty || 0) > 0);
+      return rows.length > 0 && rows.every(item => this.isServiceMaterial(item.materialId));
+    },
+    receiptIsServiceOnly(receipt) {
+      const rows = (receipt && receipt.items) || [];
+      return rows.length > 0 && rows.every(item => this.isServiceMaterial(item.materialId));
+    },
+    receiptWarehouseLabel(receipt) {
+      return this.receiptIsServiceOnly(receipt) ? 'Jasa / Non-Stok' : this.warehouseName(receipt && receipt.warehouseId);
+    },
+    receiptPrintTitle(receipt) { return this.receiptIsServiceOnly(receipt) ? 'PENERIMAAN JASA' : 'PENERIMAAN BARANG'; },
     get receiptTotal() {
       return (this.receiptForm.items || []).reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0), 0);
     },
@@ -6377,7 +6473,7 @@ function app() {
     openReceiptCreate(po = null) {
       const source = po || this.receiptPOOptions[0];
       if (!source) { this.notify('Tidak ada PO dengan sisa qty yang siap diterima', 'error'); return; }
-      if (!this.poLogisticsReady(source)) { this.notify('Barang belum dapat diterima karena pembayaran awal belum lunas', 'error'); return; }
+      if (!this.poLogisticsReady(source)) { this.notify('Penerimaan belum dapat dilakukan karena pembayaran awal belum lunas', 'error'); return; }
       const items = this.receiptLinesFromPO(source);
       if (!items.length) { this.notify('Semua qty PO sudah diterima', 'error'); return; }
       this.receiptEditId = null;
@@ -6421,9 +6517,10 @@ function app() {
       const po = this.purchaseOrders.find(item => item.id === poId);
       if (!po) return 'PO sumber tidak ditemukan';
       if (!['approved','sent','partially_received'].includes(po.status)) return 'PO tidak dapat diterima pada status ini';
-      if (!warehouseId) return 'Gudang wajib dipilih';
       const rows = (items || []).filter(item => Number(item.qty) > 0);
       if (!rows.length) return 'Isi minimal 1 qty penerimaan';
+      const hasPhysical = rows.some(item => !this.isServiceMaterial(item.materialId));
+      if (hasPhysical && !warehouseId) return 'Gudang wajib dipilih';
       for (const item of rows) {
         const poItem = (po.items || []).find(row => row.materialId === item.materialId);
         if (!poItem) return 'Barang tidak ada pada PO';
@@ -6446,10 +6543,11 @@ function app() {
       const po = this.purchaseOrders.find(item => item.id === this.receiptForm.poId);
       const total = items.reduce((sum, item) => sum + item.qty * item.price, 0);
       if (!confirmed) {
+        const serviceOnly = items.length > 0 && items.every(item => this.isServiceMaterial(item.materialId));
         this.askSave(
           'save-receipt-form',
           post ? 'post' : 'draft',
-          (post ? 'Penerimaan akan diposting. Stok, jurnal, dan utang supplier akan dibuat otomatis.' : 'Draft penerimaan akan disimpan.') + ' ' + po.code + ' • ' + this.warehouseName(this.receiptForm.warehouseId) + ' • nilai diterima ' + this.rp(total) + '.',
+          (post ? (serviceOnly ? 'Penerimaan jasa akan diposting. Jurnal beban/aset dan utang supplier dibuat otomatis tanpa menambah stok.' : 'Penerimaan akan diposting. Stok, jurnal, dan utang supplier akan dibuat otomatis.') : 'Draft penerimaan akan disimpan.') + ' ' + po.code + ' • ' + (serviceOnly ? 'Jasa / Non-Stok' : this.warehouseName(this.receiptForm.warehouseId)) + ' • nilai diterima ' + this.rp(total) + '.',
           post ? 'Posting' : 'Simpan'
         );
         return;
@@ -6463,7 +6561,7 @@ function app() {
         receipt.poId = this.receiptForm.poId;
         receipt.poCode = po.code;
         receipt.supplierId = po.supplierId;
-        receipt.warehouseId = this.receiptForm.warehouseId;
+        receipt.warehouseId = this.receiptForm.warehouseId || this.warehouses[0]?.id || '';
         receipt.deliveryNote = this.receiptForm.deliveryNote || '';
         receipt.items = items;
         receipt.total = total;
@@ -6476,7 +6574,7 @@ function app() {
           poId:po.id,
           poCode:po.code,
           supplierId:po.supplierId,
-          warehouseId:this.receiptForm.warehouseId,
+          warehouseId:this.receiptForm.warehouseId || this.warehouses[0]?.id || '',
           deliveryNote:this.receiptForm.deliveryNote || '',
           status:'draft',
           items,
@@ -6502,12 +6600,15 @@ function app() {
       if (!receipt || receipt.status !== 'draft') { this.notify('Hanya penerimaan draft yang dapat diposting', 'error'); return; }
       const error = this.receiptValidationError(receipt.poId, receipt.warehouseId, receipt.items);
       if (error) { this.notify(error, 'error'); return; }
-      this.askSave('post-receipt', receipt.id, 'Penerimaan ' + receipt.code + ' akan diposting. Stok, jurnal, dan utang supplier akan dibuat otomatis.', 'Posting');
+      this.askSave('post-receipt', receipt.id, 'Penerimaan ' + receipt.code + ' akan diposting. ' + (this.receiptIsServiceOnly(receipt) ? 'Jurnal beban/aset dan utang supplier dibuat otomatis tanpa menambah stok.' : 'Stok, jurnal, dan utang supplier akan dibuat otomatis.'), 'Posting');
     },
     postReceiptDocument(receipt) {
       const po = this.purchaseOrders.find(item => item.id === receipt.poId);
       if (!po) { this.notify('PO tidak ditemukan', 'error'); return; }
       const now = todayISO();
+      const serviceLines = {};
+      let hasService = false;
+      let hasPhysical = false;
       (receipt.items || []).forEach(item => {
         const poItem = (po.items || []).find(row => row.materialId === item.materialId);
         if (!poItem) return;
@@ -6515,8 +6616,15 @@ function app() {
         const qty = Math.min(Number(item.qty) || 0, remaining);
         if (qty <= 0) return;
         poItem.receivedQty = Number(poItem.receivedQty || 0) + qty;
-        const material = this.materials.find(row => row.id === item.materialId);
-        if (material) {
+        const material = this.materials.find(row => row.id === item.materialId) || {};
+        if ((material.itemType || 'material') === 'service') {
+          hasService = true;
+          const accountId = material.serviceAccountId || this.accountByCode('5-1500')?.id || this.accountByCode('5-1100')?.id || 'acc14';
+          serviceLines[accountId] = (serviceLines[accountId] || 0) + qty * (Number(item.price) || 0);
+          return;
+        }
+        hasPhysical = true;
+        if (material.id) {
           const oldQty = Number(material.stock) || 0;
           const oldValue = Number(material.stockValue) || 0;
           const newQty = oldQty + qty;
@@ -6540,7 +6648,7 @@ function app() {
           createdAt:now
         });
       });
-      this.rebuildAllMaterialCosts();
+      if (hasPhysical) this.rebuildAllMaterialCosts();
       const allReceived = (po.items || []).every(item => Number(item.receivedQty || 0) >= Number(item.qty));
       const anyReceived = (po.items || []).some(item => Number(item.receivedQty || 0) > 0);
       po.status = allReceived ? 'fully_received' : anyReceived ? 'partially_received' : po.status;
@@ -6585,10 +6693,14 @@ function app() {
         const material = this.material(item.materialId);
         return (material.itemType || 'material') === 'tool' ? sum + (Number(item.qty) || 0) * (Number(item.price) || 0) : sum;
       }, 0);
-      const materialReceiptTotal = Math.max(0, (Number(receipt.total) || 0) - toolReceiptTotal);
+      const serviceReceiptTotal = Object.values(serviceLines).reduce((sum, value) => sum + value, 0);
+      const materialReceiptTotal = Math.max(0, (Number(receipt.total) || 0) - toolReceiptTotal - serviceReceiptTotal);
       const journalLines = [];
       if (materialReceiptTotal > 0) journalLines.push({ accountId:'acc4', debit:materialReceiptTotal, credit:0, memo:'Persediaan ' + receipt.code });
       if (toolReceiptTotal > 0) journalLines.push({ accountId:'acc6', debit:toolReceiptTotal, credit:0, memo:'Peralatan ' + receipt.code });
+      Object.entries(serviceLines).forEach(([accountId, amount]) => {
+        if (amount > 0) journalLines.push({ accountId, debit:amount, credit:0, memo:'Jasa / non-stok ' + receipt.code });
+      });
       if (additionalCost > 0) {
         journalLines.push({ accountId:'acc14', debit:additionalCost, credit:0, memo:'Biaya tambahan PO ' + receipt.code });
       }
@@ -6599,7 +6711,7 @@ function app() {
       }
       const journal = this.createSystemJournal({
         date:receipt.date,
-        description:'Penerimaan barang ' + receipt.code,
+        description:(hasService && !hasPhysical ? 'Penerimaan jasa ' : 'Penerimaan barang ') + receipt.code,
         source:'receipt',
         sourceId:receipt.id,
         lines:journalLines
@@ -6744,7 +6856,7 @@ function app() {
     get purchaseReturnPOOptions() {
       return this.purchaseOrders.filter(po => {
         if (!['partially_received','fully_received','closed'].includes(po.status)) return false;
-        return (po.items || []).some(item => this.purchaseReturnRemainingQty(item) > 0);
+        return (po.items || []).some(item => this.purchaseReturnRemainingQty(item) > 0 && !this.isServiceMaterial(item.materialId));
       });
     },
     get purchaseReturnFormQty() {
@@ -6800,7 +6912,7 @@ function app() {
       const receipts = this.purchaseReturnReceiptsFor(po?.id);
       this.purchaseReturnForm.warehouseId = receipts[0]?.warehouseId || this.warehouses[0]?.id || '';
       this.purchaseReturnForm.items = (po?.items || [])
-        .filter(item => this.purchaseReturnRemainingQty(item) > 0)
+        .filter(item => this.purchaseReturnRemainingQty(item) > 0 && !this.isServiceMaterial(item.materialId))
         .map(item => ({
           materialId:item.materialId,
           qty:0,
@@ -7268,6 +7380,27 @@ function app() {
     defaultNormalBalance(type) {
       return ['liability','equity','revenue'].includes(type) ? 'credit' : 'debit';
     },
+    nextAccountCode(type, excludeId = null) {
+      const prefix = { asset:'1', liability:'2', equity:'3', revenue:'4', expense:'5' }[type] || '1';
+      const numbers = (this.accounts || [])
+        .filter(account => account.id !== excludeId && String(account.code || '').startsWith(prefix + '-'))
+        .map(account => {
+          const tail = String(account.code).slice(prefix.length + 1);
+          return /^\d+$/.test(tail) ? Number(tail) : null;
+        })
+        .filter(value => value !== null);
+      let next = numbers.length ? Math.floor(Math.max(...numbers) / 100) * 100 + 100 : 1000;
+      let code = prefix + '-' + String(next);
+      while ((this.accounts || []).some(account => account.id !== excludeId && String(account.code).toLowerCase() === code.toLowerCase())) {
+        next += 100;
+        code = prefix + '-' + String(next);
+      }
+      return code;
+    },
+    onAccountTypeChange() {
+      this.accountForm.normalBalance = this.defaultNormalBalance(this.accountForm.type);
+      this.accountForm.code = this.nextAccountCode(this.accountForm.type, this.accountEditId);
+    },
     get filteredAccounts() {
       const q = this.coaSearch.toLowerCase();
       return this.accounts.filter(account => {
@@ -7305,7 +7438,7 @@ function app() {
             normalBalance:account.normalBalance, parentId:account.parentId || '',
             isCashBank:account.isCashBank, status:account.status, description:account.description || ''
           }
-        : { code:'', name:'', type:'asset', normalBalance:'debit', parentId:'', isCashBank:false, status:true, description:'' };
+        : { code:this.nextAccountCode('asset'), name:'', type:'asset', normalBalance:'debit', parentId:'', isCashBank:false, status:true, description:'' };
       this.accountModalOpen = true;
     },
     saveAccount() {
@@ -15178,8 +15311,11 @@ function app() {
       this.opnameForm = { productId:'p1', warehouseId:'wh1', date:todayISO(), qty:1, description:'' };
       this.opnameModalOpen = true;
     },
+    get opnameMaterialOptions() {
+      return this.materials.filter(material => material.status && (material.itemType || 'material') !== 'service');
+    },
     openMaterialOpname() {
-      this.materialOpnameForm = { materialId:'mat1', warehouseId:'wh1', date:todayISO(), qty:0, description:'' };
+      this.materialOpnameForm = { materialId:this.opnameMaterialOptions[0]?.id || 'mat1', warehouseId:'wh1', date:todayISO(), qty:0, description:'' };
       this.materialOpnameModalOpen = true;
     },
     get productOpnames() { return this.opnames.filter(row => !row.materialId); },
@@ -15520,7 +15656,7 @@ function app() {
       const query = String(row.materialSearch || '').toLowerCase();
       return this.materials.filter(material => {
         if (!material.status) return false;
-        if ((material.itemType || 'material') === 'tool') return false;
+        if (['tool','service'].includes(material.itemType || 'material')) return false;
         if (selectedElsewhere.includes(material.id)) return false;
         if (!query) return true;
         return (material.code + ' ' + material.name + ' ' + material.unit).toLowerCase().includes(query);
