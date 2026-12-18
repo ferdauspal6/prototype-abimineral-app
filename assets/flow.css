@@ -173,8 +173,8 @@ body.flow-page {
   flex-direction: column;
   justify-content: center;
 }
-.flow-lane-head b { font-size: 13px; font-weight: 800; letter-spacing: -.01em; }
-.flow-lane-head span { font-size: 10px; color: #94a3b8; margin-top: 1px; }
+.flow-lane-head b { font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+.flow-lane-head span { font-size: 11px; color: #94a3b8; margin-top: 1px; }
 
 .flow-node {
   position: absolute;
@@ -182,7 +182,7 @@ body.flow-page {
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 12px 28px -24px rgba(15,23,42,.35);
-  padding: 12px 14px 12px 16px;
+  padding: 13px 15px 13px 17px;
   cursor: pointer;
   transition: box-shadow .16s, border-color .16s, opacity .16s, transform .16s;
   user-select: none;
@@ -223,8 +223,8 @@ body.flow-page {
 .flow-node[data-type="account"] .flow-node-icon { background: #d1fae5; color: #047857; }
 
 .flow-node-title { min-width: 0; flex: 1; }
-.flow-node-title .kicker { font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #94a3b8; }
-.flow-node-title h3 { margin: 2px 0 0; font-size: 13px; line-height: 1.24; font-weight: 800; letter-spacing: -.01em; }
+.flow-node-title .kicker { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8; }
+.flow-node-title h3 { margin: 2px 0 0; font-size: 15px; line-height: 1.28; font-weight: 800; letter-spacing: -.01em; }
 
 .flow-role {
   display: inline-flex;
@@ -234,7 +234,7 @@ body.flow-page {
   border-radius: 999px;
   background: #f1f5f9;
   color: #475569;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -247,15 +247,15 @@ body.flow-page {
 
 .flow-summary {
   margin: 8px 0 0;
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.48;
   color: #64748b;
 }
 .flow-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .flow-tag {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: #f8fafc;
   color: #64748b;
@@ -265,8 +265,8 @@ body.flow-page {
   margin-top: 8px;
   border-top: 1px dashed #e2e8f0;
   padding-top: 7px;
-  font-size: 10px;
-  line-height: 1.4;
+  font-size: 11px;
+  line-height: 1.42;
   color: #475569;
 }
 .flow-formula-mini b { color: #0f172a; }
@@ -274,7 +274,7 @@ body.flow-page {
   display: inline-block;
   margin-top: 3px;
   font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 9.5px;
+  font-size: 10.5px;
   color: #b45309;
   background: rgba(251,191,36,.12);
   border-radius: 4px;
@@ -282,9 +282,9 @@ body.flow-page {
 }
 .flow-node .flow-coa-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
 .flow-coa-chip {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 5px;
   background: #ecfdf5;
   color: #047857;
@@ -294,14 +294,13 @@ body.flow-page {
 .flow-account-side {
   display: inline-flex;
   margin-top: 7px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: .06em;
   color: #047857;
 }
 
-.flow-world.zoom-far .flow-summary,
 .flow-world.zoom-far .flow-tags,
 .flow-world.zoom-far .flow-formula-mini,
 .flow-world.zoom-far .flow-node .flow-coa-chips,
@@ -327,7 +326,7 @@ body.flow-page {
 .flow-edge[data-type="formula"] { stroke: #fbbf24; stroke-dasharray: 4 4; }
 .flow-edge[data-type="journal"] { stroke: #c4b5fd; }
 .flow-edge-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   fill: #64748b;
   paint-order: stroke;

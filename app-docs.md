@@ -70,7 +70,7 @@ Prototype ini bukan sekadar mockup statis. Seluruh perubahan data disimpan di **
 - Data terikat pada browser/perangkat. Gunakan Export/Import untuk memindahkan state demo.
 - Nomor dokumen dan tanggal dibuat relatif terhadap tanggal hari ini, sehingga demo selalu terlihat baru.
 - **Master barang awal** hanya berisi 3 produk ABI Mineral: ABI-0001 (220 ml cup), ABI-0002 (330 ml botol), dan ABI-0003 (600 ml botol), masing-masing dengan stok awal 100 Krt.
-- **Panduan alur:** buka `flow/` untuk memilih canvas alur; flow penjualan lengkap ada di `flow/main/` (order → invoice → surat jalan → pembayaran → piutang → penagihan → return). Kartu dapat digeser, di-zoom, dicari, dan difilter; toggle **Tampilkan Jurnal** menampilkan relasi ke COA. Klik kartu untuk melihat rumus, contoh, dan mapping akun.
+- **Panduan alur:** buka `flow/` untuk memilih canvas alur: Flow Utama penjualan (`flow/main/`), Return Penjualan (`flow/penjualan/`), Return Pembelian (`flow/pembelian/`), Flow Pembelian (`flow/purchasing/`), dan Keuangan & Laporan (`flow/keuangan/`). Kartu dapat digeser, di-zoom, dicari, dan difilter; area kanvas dapat digeser dengan drag kiri atau klik tengah (middle click), toggle **Tampilkan Jurnal** menampilkan relasi ke COA, dan tampilan default **Alur Utama** merangkum langkah inti. Klik kartu untuk melihat rumus, contoh, dan mapping akun.
 - **Design canvas:** halaman yang memiliki rumus relasi dapat diberi **Cheat Sheet** di kanan frame-nya, lengkap dengan ringkasan, rumus, dan tombol langsung ke kartu Flow terkait. Contoh pertama: Master Barang → moving average harga beli.
 - **Design guideline:** `design-guideline.md` berisi standar shell, header, tombol, form, searchable select + quick-add, tabel, status, modal vs halaman, konvensi Alpine, dan checklist modul baru.
 
@@ -93,6 +93,7 @@ Purchase Request (L2):
 - PR menjadi `completed` ketika semua PO terkait sudah fully received/closed.
 - Jika seluruh PO terkait dibatalkan/ditolak, PR kembali ke `approved`.
 - Hanya memilih Master Barang, tidak bisa memilih produk jadi.
+- Kolom item pada tabel form PR dan PO berlabel **Item**. Di dropdown pemilih item tersedia aksi **Tambah Barang** yang membuka popup Tambah Barang; setelah disimpan, item baru langsung mengisi baris tersebut (pada PO, harga default ikut terisi). Pada PO yang bersumber dari PR, aksi ini disembunyikan karena item dibatasi item PR.
 - **Satu PR dapat menghasilkan beberapa PO**, karena item PR bisa berasal dari supplier berbeda. Setiap PO tetap hanya untuk satu supplier.
 - Tidak membuat jurnal, utang, atau perubahan stok.
 - Approve/reject oleh **Admin atau Manager**.
@@ -155,6 +156,7 @@ Chart of Accounts:
 - Akun awal mencakup aset, kewajiban, ekuitas, pendapatan, dan beban.
 - Form Tambah Akun meletakkan **Tipe** di paling awal. Saat tipe dipilih atau diubah, **Kode Akun** dibuat ulang otomatis mengikuti prefix tipe (`1-` Aset, `2-` Kewajiban, `3-` Ekuitas, `4-` Pendapatan, `5-` Beban) dan nomor urut berikutnya. Kode tetap dapat diedit manual sebelum disimpan.
 - Saldo normal debit/kredit, akun induk, penanda Kas/Bank.
+- Akun induk **`5-1590 Beban Listrik`** menaungi `5-1600 Beban Listrik Produksi`, `5-1610 Beban Listrik Kantor`, dan akun listrik tambahan buatan user dengan **Akun Induk = Beban Listrik**. Akun anak ditampilkan berindentasi di daftar CoA.
 - Akun kontrol (Piutang Usaha, Persediaan, Utang Usaha, Piutang Supplier, **Barang Ganti Supplier**, **Uang Muka Pembelian**) bertanda **Sistem** dan terkunci dari jurnal manual.
 - Akun sistem tidak dapat diedit/dihapus.
 - Akun yang sudah dipakai jurnal tidak dapat dihapus.
@@ -270,10 +272,11 @@ Aturan utama:
 - Default form baru: Payroll jika ada payroll Posted, selain itu Manual.
 - **Penyesuaian HPP / Krt** adalah nominal opsional, boleh positif atau negatif, dan langsung menambah/mengurangi HPP akhir.
 - Nilai reject produksi ditampilkan sebagai bagian biaya bahan; HPP Bulanan mengambil **Rincian Reject otomatis dan read-only** dari selisih bahan baku periode produksi.
-- **Listrik Produksi** memakai dropdown dari **Pengeluaran Lainnya**:
-  - **Listrik Produksi** (`5-1600`),
-  - **Listrik Operasional** (`5-1610`),
-  - **Semua Listrik** (gabungan keduanya).
+- **Listrik Produksi** memilih akun dari pohon **Beban Listrik** (akun induk = semua sub-akun, atau akun anak tertentu); nilai dari **Pengeluaran Lainnya** pada periode biaya. Akun listrik baru buatan user otomatis tersedia bila berinduk Beban Listrik.
+- Pemetaan data HPP lama:
+  - `produksi` → **Beban Listrik Produksi** (`5-1600`),
+  - `operasional` → **Beban Listrik Kantor** (`5-1610`),
+  - `semua` → akun induk **Beban Listrik**.
   Nominal tiap pilihan ditampilkan dari total transaksi pada periode biaya dan nilainya read-only.
 - **Air** dihitung dari **Pemakaian Air/Krt** × **Harga Air/m³** yang diisi di form HPP. **Overhead** dapat manual per Krt atau diambil dari tab **Overhead** (Stock Barang) kategori `Operasional Produksi` pada periode biaya. **Penyusutan** diisi manual sebagai total per dokumen.
 - Biaya produksi per Krt = `(nilai bulanan ÷ hari kerja ÷ hasil produksi) × alokasi%`.
@@ -308,6 +311,7 @@ Aturan utama:
   - Gaji/Uang Makan/BPJS memakai toggle **Payroll/Manual** dengan checklist departemen, default **Produksi**.
   - **Rincian Reject** otomatis dan read-only dari selisih bahan baku (pemakaian aktual di atas standar) pada periode produksi.
   - **Overhead** dapat manual atau diambil dari tab Overhead (Stock Barang) kategori `Operasional Produksi` pada bulan produksi.
+  - **Listrik** dapat manual atau dipilih dari pohon akun **Beban Listrik** (nilai dari Pengeluaran Lainnya bulan produksi).
   - Tarif per Krt = pool ÷ total Krt seluruh produk.
   - HPP per Krt = bahan baku per Krt + tarif per Krt + **penyesuaian per Krt**.
   - HPP per pcs = HPP per Krt ÷ pcs per Krt produk.

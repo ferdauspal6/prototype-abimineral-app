@@ -2569,15 +2569,15 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div class="text-sm font-semibold">Rincian Barang / Jasa</div>
+          <div class="text-sm font-semibold">Rincian Item</div>
           <div class="flex flex-wrap items-center gap-2">
-            <button class="btn btn-outline btn-sm" @click="openMaterialForPR(null)"><i data-lucide="box" class="icon icon-sm"></i> Tambah Barang / Jasa</button>
+            <button class="btn btn-outline btn-sm" @click="openMaterialForPR(null)"><i data-lucide="box" class="icon icon-sm"></i> Tambah Barang</button>
             <button class="btn btn-outline btn-sm" @click="addPRLine()"><i data-lucide="plus" class="icon icon-sm"></i> Tambah Baris</button>
           </div>
         </div>
         <div class="table-wrap" style="overflow: visible">
           <table class="data-table">
-            <thead><tr><th>#</th><th style="width:42%">Barang</th><th class="num" style="width:14%">Qty</th><th>Catatan</th><th class="actions" style="width:70px">Action</th></tr></thead>
+            <thead><tr><th>#</th><th style="width:42%">Item</th><th class="num" style="width:14%">Qty</th><th>Catatan</th><th class="actions" style="width:70px">Action</th></tr></thead>
             <tbody>
               <template x-for="(item, index) in prForm.items" :key="index">
                 <tr>
@@ -2585,13 +2585,13 @@
                   <td>
                     <div class="relative" @click.outside="item.materialOpen = false">
                       <button type="button" class="input input-sm w-full flex items-center justify-between gap-2 text-left" :class="item.materialId ? 'text-slate-800' : 'text-slate-400'" @click="item.materialOpen = !item.materialOpen">
-                        <span class="truncate" x-text="item.materialId ? materialLabel(item.materialId) : 'Pilih barang / jasa'"></span>
+                        <span class="truncate" x-text="item.materialId ? materialLabel(item.materialId) : 'Pilih Item'"></span>
                         <i data-lucide="chevron-down" class="icon icon-xs text-slate-400"></i>
                       </button>
                       <div x-show="item.materialOpen" x-cloak class="absolute left-0 right-0 z-40 mt-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                         <div class="input-icon mb-2">
                           <i data-lucide="search" class="icon icon-sm"></i>
-                          <input class="input input-sm" placeholder="Cari kode / nama barang / jasa..." x-model="item.materialSearch" @click.stop>
+                          <input class="input input-sm" placeholder="Cari kode / nama item..." x-model="item.materialSearch" @click.stop>
                         </div>
                         <div class="max-h-56 overflow-y-auto space-y-0.5">
                           <template x-for="material in materialOptionsFor(index)" :key="material.id">
@@ -2603,10 +2603,10 @@
                               <span class="text-[10px] text-slate-400 whitespace-nowrap" x-text="'stok ' + fmt(material.stock)"></span>
                             </button>
                           </template>
-                          <div x-show="materialOptionsFor(index).length === 0" class="px-2 py-3 text-center text-xs text-slate-400">Barang tidak ditemukan</div>
+                          <div x-show="materialOptionsFor(index).length === 0" class="px-2 py-3 text-center text-xs text-slate-400">Item tidak ditemukan</div>
                         </div>
                         <div class="divider my-1.5"></div>
-                        <button type="button" class="w-full rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-blue-600 hover:bg-blue-50" @click="openMaterialForPR(index)">+ Tambah barang baru</button>
+                        <button type="button" class="w-full rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-blue-600 hover:bg-blue-50 flex items-center gap-1.5" @click="openMaterialForPR(index)"><i data-lucide="plus" class="icon icon-xs"></i> Tambah Barang</button>
                       </div>
                     </div>
                   </td>
@@ -2615,7 +2615,7 @@
                   <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removePRLine(index)" title="Hapus baris"><i data-lucide="trash-2" class="icon icon-sm"></i></button></td>
                 </tr>
               </template>
-              <tr x-show="prForm.items.length === 0"><td colspan="5"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada barang / jasa</div><div class="text-xs text-slate-400">Klik Tambah Baris untuk memilih barang atau jasa.</div></div></td></tr>
+              <tr x-show="prForm.items.length === 0"><td colspan="5"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada item</div><div class="text-xs text-slate-400">Klik Tambah Baris untuk memilih item.</div></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -2855,7 +2855,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div class="text-sm font-semibold">Rincian Barang / Jasa</div>
+          <div class="text-sm font-semibold">Rincian Item</div>
           <div class="flex flex-wrap items-center gap-2">
             <button x-show="!poForm.prId" class="btn btn-outline btn-sm" @click="addPOLine()"><i data-lucide="plus" class="icon icon-sm"></i> Tambah Baris</button>
             <button x-show="poForm.prId" class="btn btn-outline btn-sm" @click="openPoPrPicker(poForm.prId)">Ubah Pilihan Barang PR</button>
@@ -2872,7 +2872,7 @@
         </div>
         <div class="table-wrap po-items-wrap" style="overflow: visible">
           <table class="data-table">
-            <thead><tr><th style="width:40px;min-width:40px;max-width:40px" class="text-center">#</th><th style="width:auto">Barang / Jasa</th><th class="num" style="width:90px">Qty</th><th class="num" style="width:140px">Harga</th><th class="num" style="width:140px">Subtotal</th><th style="width:180px">Catatan</th><th class="actions" style="width:70px">Action</th></tr></thead>
+            <thead><tr><th style="width:40px;min-width:40px;max-width:40px" class="text-center">#</th><th style="width:auto">Item</th><th class="num" style="width:90px">Qty</th><th class="num" style="width:140px">Harga</th><th class="num" style="width:140px">Subtotal</th><th style="width:180px">Catatan</th><th class="actions" style="width:70px">Action</th></tr></thead>
             <tbody>
               <template x-for="(item, index) in poForm.items" :key="index">
                 <tr>
@@ -2880,11 +2880,11 @@
                   <td>
                     <div class="relative" @click.outside="item.materialOpen = false">
                       <button type="button" class="input input-sm w-full flex items-center justify-between gap-2 text-left" :class="item.materialId ? 'text-slate-800' : 'text-slate-400'" @click="item.materialOpen = !item.materialOpen">
-                        <span class="truncate" x-text="item.materialId ? materialLabel(item.materialId) : 'Pilih barang / jasa'"></span>
+                        <span class="truncate" x-text="item.materialId ? materialLabel(item.materialId) : 'Pilih Item'"></span>
                         <i data-lucide="chevron-down" class="icon icon-xs text-slate-400"></i>
                       </button>
                       <div x-show="item.materialOpen" x-cloak class="absolute left-0 right-0 z-40 mt-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-                        <div class="input-icon mb-2"><i data-lucide="search" class="icon icon-sm"></i><input class="input input-sm" placeholder="Cari kode / nama barang / jasa..." x-model="item.materialSearch" @click.stop></div>
+                        <div class="input-icon mb-2"><i data-lucide="search" class="icon icon-sm"></i><input class="input input-sm" placeholder="Cari kode / nama item..." x-model="item.materialSearch" @click.stop></div>
                         <div class="max-h-56 overflow-y-auto space-y-0.5">
                           <template x-for="material in poMaterialOptionsFor(index)" :key="material.id">
                             <button type="button" class="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-slate-50 flex items-start justify-between gap-3" @click="selectPOMaterial(index, material)">
@@ -2892,7 +2892,11 @@
                               <span class="text-[10px] text-slate-400 whitespace-nowrap" x-text="isServiceMaterial(material) ? 'jasa / non-stok' : ('stok ' + fmt(material.stock))"></span>
                             </button>
                           </template>
-                          <div x-show="poMaterialOptionsFor(index).length === 0" class="px-2 py-3 text-center text-xs text-slate-400">Barang / jasa tidak ditemukan</div>
+                          <div x-show="poMaterialOptionsFor(index).length === 0" class="px-2 py-3 text-center text-xs text-slate-400">Item tidak ditemukan</div>
+                        </div>
+                        <div x-show="!poForm.prId">
+                          <div class="divider my-1.5"></div>
+                          <button type="button" class="w-full rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-blue-600 hover:bg-blue-50 flex items-center gap-1.5" @click="openMaterialForPO(index)"><i data-lucide="plus" class="icon icon-xs"></i> Tambah Barang</button>
                         </div>
                       </div>
                     </div>
@@ -2905,9 +2909,9 @@
                   <td class="actions"><button class="icon-btn icon-btn-sm icon-btn-danger" @click="removePOLine(index)" title="Hapus baris"><i data-lucide="trash-2" class="icon icon-sm"></i></button></td>
                 </tr>
               </template>
-              <tr x-show="poForm.items.length === 0"><td colspan="7"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada barang / jasa</div></div></td></tr>
+              <tr x-show="poForm.items.length === 0"><td colspan="7"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada item</div></div></td></tr>
               <tr class="bg-slate-50 font-bold">
-                <td colspan="4" class="text-right">Subtotal Barang</td>
+                <td colspan="4" class="text-right">Subtotal Item</td>
                 <td class="num" x-text="rp(poSubtotal)"></td>
                 <td></td>
                 <td></td>
@@ -3067,7 +3071,7 @@
                   <template x-for="account in accountsByType(type)" :key="account.id">
                     <tr>
                       <td class="font-semibold" x-text="account.code"></td>
-                      <td><span x-text="account.name"></span><span x-show="account.isLocked" class="badge badge-stone ml-2">Sistem</span><span x-show="account.isCashBank" class="badge badge-cyan ml-2">Kas/Bank</span></td>
+                      <td><div class="flex items-center gap-2" :class="account.parentId ? 'pl-5' : ''"><span x-show="account.parentId" class="text-slate-300">└</span><span x-text="account.name"></span><span x-show="account.isLocked" class="badge badge-stone ml-2">Sistem</span><span x-show="account.isCashBank" class="badge badge-cyan ml-2">Kas/Bank</span><span x-show="accountHasChildren(account.id)" class="badge badge-blue ml-2">Induk</span></div></td>
                       <td><span class="badge badge-slate" x-text="accountNormalLabel(account.normalBalance)"></span></td>
                       <td class="num font-semibold" x-text="rp(accountBalance(account.id))"></td>
                       <td><span class="badge" :class="account.status ? 'badge-green' : 'badge-stone'" x-text="account.status ? 'Aktif' : 'Nonaktif'"></span></td>
@@ -3376,7 +3380,7 @@
                             <span class="badge" :class="hppForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppForm.payrollPeriod) : 'Manual'"></span>
                           </template>
                           <template x-if="row.component === 'listrik'">
-                            <select class="select input-sm w-60" x-model="hppForm.listrikSource" @change="setHppListrikSource($event.target.value)">
+                            <select class="select input-sm w-72" x-model="hppForm.listrikSource" @change="setHppListrikSource($event.target.value)">
                               <template x-for="opt in hppListrikOptions" :key="opt.key"><option :value="opt.key" x-text="opt.label + ' — ' + rp(opt.value)"></option></template>
                             </select>
                           </template>
@@ -3555,7 +3559,7 @@
                     <tr><td>BPJS Ketenagakerjaan</td><td><span class="badge" :class="hppBulananForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppBulananForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppBulananForm.costPeriod) : 'Manual'"></span></td><td class="num"><div x-show="hppBulananForm.payrollSource === 'payroll'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.bpjs)"></div><input x-show="hppBulananForm.payrollSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.bpjs"></td></tr>
                     <tr><td>BPJS Kesehatan</td><td><span class="badge" :class="hppBulananForm.payrollSource === 'payroll' ? 'badge-blue' : 'badge-slate'" x-text="hppBulananForm.payrollSource === 'payroll' ? 'Payroll ' + monthLongLabel(hppBulananForm.costPeriod) : 'Manual'"></span></td><td class="num"><div x-show="hppBulananForm.payrollSource === 'payroll'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.bpjs_kes)"></div><input x-show="hppBulananForm.payrollSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.bpjs_kes"><div x-show="hppBulananForm.payrollSource === 'payroll' && !(Number(hppBulananForm.pool.bpjs_kes) > 0)" class="text-[10px] text-slate-400 mt-1">Tidak berlaku</div></td></tr>
                     <tr><td>Air</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('air', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.air"></td></tr>
-                    <tr><td>Listrik</td><td><span class="badge badge-slate" x-text="hppBulananSourceLabel('listrik', true)"></span></td><td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.listrik"></td></tr>
+                    <tr><td>Listrik</td><td><select class="select input-sm w-72" x-model="hppBulananForm.listrikSource" @change="setHppBulananListrikSource($event.target.value)"><option value="manual">Manual</option><template x-for="opt in hppBulananListrikOptions" :key="opt.key"><option :value="opt.key" x-text="opt.label + ' — ' + rp(opt.value)"></option></template></select></td><td class="num"><div x-show="hppBulananForm.listrikSource !== 'manual'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.listrik)"></div><input x-show="hppBulananForm.listrikSource === 'manual'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.listrik"></td></tr>
                     <tr><td>Overhead</td><td><select class="select input-sm w-52" x-model="hppBulananForm.overheadSource" @change="setHppBulananOverheadSource($event.target.value)"><option value="manual">Manual</option><option value="alat">Overhead Operasional Produksi</option></select></td><td class="num"><div x-show="hppBulananForm.overheadSource === 'alat'" class="flex h-8 items-center justify-end px-2 text-xs font-medium" x-text="rp(hppBulananForm.pool.overhead)"></div><input x-show="hppBulananForm.overheadSource !== 'alat'" type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="hppBulananForm.pool.overhead"></td></tr>
                     <tr>
                       <td>Bonusan</td>
@@ -7375,7 +7379,7 @@
       <div class="modal-body space-y-4">
         <div class="grid grid-cols-2 gap-3"><div><label class="label">Tipe <span class="req">*</span></label><select class="select" x-model="accountForm.type" @change="onAccountTypeChange()"><option value="asset">Aset</option><option value="liability">Kewajiban</option><option value="equity">Ekuitas</option><option value="revenue">Pendapatan</option><option value="expense">Beban</option></select></div><div><label class="label">Saldo Normal</label><select class="select" x-model="accountForm.normalBalance"><option value="debit">Debit</option><option value="credit">Kredit</option></select></div></div>
         <div class="grid grid-cols-2 gap-3"><div><label class="label">Kode Akun <span class="req">*</span></label><input class="input" x-model="accountForm.code" placeholder="1-2200"><div class="mt-1 text-[10px] text-slate-400">Dibuat otomatis dari tipe akun, tetap bisa diedit manual.</div></div><div><label class="label">Nama Akun <span class="req">*</span></label><input class="input" x-model="accountForm.name" placeholder="Nama akun"></div></div>
-        <div><label class="label">Akun Induk</label><select class="select" x-model="accountForm.parentId"><option value="">Tanpa induk</option><template x-for="account in accounts.filter(a => a.id !== accountEditId)" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
+        <div><label class="label">Akun Induk</label><select class="select" x-model="accountForm.parentId"><option value="">Tanpa induk</option><template x-for="account in accountParentCandidates(accountEditId)" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select><div class="mt-1 text-[10px] text-slate-400">Pilih <b>Beban Listrik</b> untuk akun listrik baru agar otomatis masuk pilihan HPP.</div></div>
         <div><label class="label">Status <span class="req">*</span></label><div class="flex gap-4 text-sm"><label class="flex items-center gap-2"><input type="radio" class="radio" :value="true" x-model="accountForm.status"> Aktif</label><label class="flex items-center gap-2"><input type="radio" class="radio" :value="false" x-model="accountForm.status"> Nonaktif</label></div></div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" x-model="accountForm.isCashBank"> Tandai sebagai akun Kas/Bank</label>
         <div><label class="label">Deskripsi</label><textarea class="textarea" x-model="accountForm.description"></textarea></div>
@@ -7641,7 +7645,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/vendor/lucide.min.js"></script>
-<script src="assets/app.js?v=20261215b"></script>
+<script src="assets/app.js?v=20261218a"></script>
 <script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>

@@ -4,9 +4,12 @@ window.FLOW_DATA = {
   meta: {
     title: 'Alur Penjualan',
     subtitle: 'Order → invoice → pengiriman → pembayaran → piutang → return',
-    version: '2026.11'
+    version: '2026.12',
+    defaultView: 'ringkas',
+    ringkas: ['pick-customer', 'create-order', 'order-formula', 'approval', 'invoice', 'delivery', 'delivery-confirm', 'payment-split', 'receivable', 'collection', 'paid']
   },
   views: [
+    { id: 'ringkas', label: 'Alur Utama' },
     { id: 'all', label: 'Semua Penjualan' },
     { id: 'order', label: 'Order', lanes: ['master', 'order', 'invoice'] },
     { id: 'delivery', label: 'Pengiriman', lanes: ['order', 'invoice', 'delivery'] },
@@ -37,7 +40,8 @@ window.FLOW_DATA = {
         notes: [
           'Syarat kredit default 3 order dan menurun otomatis.',
           'Jika sisa order 0, metode Kredit aktif.',
-          'PPN hanya dikenakan ke pelanggan dengan checkbox Kena PPN.'
+          'PPN hanya dikenakan ke pelanggan dengan checkbox Kena PPN.',
+          'Nama sales di aplikasi: Amriadi, Fahri, dan Office/Taufik (channel Sales Kantor).'
         ]
       }
     },
@@ -97,11 +101,12 @@ window.FLOW_DATA = {
     {
       id: 'product-cost', lane: 'master', x: 70, y: 1100, w: 300, type: 'formula', icon: 'calculator',
       title: 'HPP Produk', kicker: 'Dasar HPP penjualan', role: 'Sistem',
-      summary: 'HPP per Krt berasal dari HPP Harian, termasuk bahan, biaya produksi, dan penyesuaian.',
-      tags: ['HPP Harian', 'Moving average', 'Biaya produksi'],
+      summary: 'HPP per Krt berasal dari HPP Harian dan HPP Bulanan per produk: bahan, biaya produksi (Payroll/Manual), listrik, dan overhead.',
+      tags: ['HPP Harian', 'HPP Bulanan', 'Moving average', 'BPJS'],
       formulas: [
         { label: 'HPP penjualan', expr: 'qty × HPP / Krt' },
-        { label: 'HPP Harian', expr: 'bahan/Krt + biaya produksi/Krt + penyesuaian/Krt' }
+        { label: 'HPP Harian', expr: 'bahan/Krt + biaya produksi/Krt + penyesuaian/Krt' },
+        { label: 'HPP Bulanan', expr: 'pool biaya ÷ produksi bulanan per produk' }
       ],
       coa: [{ side: 'Dr', code: '5-1000', name: 'HPP' }],
       simulation: 'moving-average',
@@ -109,7 +114,9 @@ window.FLOW_DATA = {
         notes: [
           'HPP bahan memakai rata-rata bergerak global perusahaan.',
           'Pemakaian dinilai pada rata-rata saat itu dan tidak mengubah rata-rata.',
-          'Rata-rata berubah hanya saat penerimaan barang atau penyesuaian masuk.'
+          'Rata-rata berubah hanya saat penerimaan barang atau penyesuaian masuk.',
+          'Gaji, uang makan, dan BPJS di HPP dapat diambil dari Payroll Posted atau diisi manual.',
+          'BPJS di Payroll hanya potongan karyawan; BPJS Kesehatan juga dipakai di HPP dan HPP Bulanan per produk.'
         ]
       }
     },
@@ -136,7 +143,11 @@ window.FLOW_DATA = {
       coa: [],
       detail: {
         fields: ['Produk', 'Qty', 'Harga', 'Promo', 'Metode bayar', 'Diskon khusus (Admin)', 'PPN'],
-        notes: ['Metode Kredit dikunci jika syarat kredit belum terpenuhi.', 'Stok dicek sebelum preview.']
+        notes: [
+          'Metode Kredit dikunci jika syarat kredit belum terpenuhi.',
+          'Stok dicek sebelum preview.',
+          'Sample gratis hanya untuk Admin, Manager, Supervisor, dan Sales Kantor (salesType kantor).'
+        ]
       }
     },
     {

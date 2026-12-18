@@ -5,9 +5,22 @@ window.FLOW_DATA = {
     eyebrow: 'ABI Mineral System',
     subtitle: 'Invoice → return → approval → penjemputan → inspeksi → penyelesaian → jurnal',
     version: '2026.12',
-    defaultView: 'all'
+    defaultView: 'ringkas',
+    ringkas: [
+      'delivery-check',
+      'return-create',
+      'return-approval',
+      'return-pickup',
+      'return-receive',
+      'return-inspect',
+      'settle-restock',
+      'settle-credit',
+      'settle-replace',
+      'settle-done',
+    ]
   },
   views: [
+    { id: 'ringkas', label: 'Alur Utama' },
     { id: 'all', label: 'Semua Alur' },
     { id: 'return', label: 'Alur Return', lanes: ['delivery', 'returns', 'settlement', 'reporting'] },
     { id: 'finance', label: 'Keuangan', lanes: ['returns', 'settlement', 'accounting'] },
@@ -81,7 +94,7 @@ window.FLOW_DATA = {
       formulas: [], coa: [],
       detail: {
         fields: ['Order', 'Item', 'Qty', 'Alasan', 'Penyelesaian', 'Catatan'],
-        notes: ['Qty tidak boleh melebihi sisa yang sudah dikirim.', 'Return sample memakai penyelesaian stock_only.']
+        notes: ['Qty tidak boleh melebihi sisa yang sudah dikirim.', 'Return sample memakai penyelesaian stock_only.', 'Sample gratis hanya untuk Admin, Manager, Supervisor, dan Sales Kantor (salesType kantor).']
       }
     },
     {

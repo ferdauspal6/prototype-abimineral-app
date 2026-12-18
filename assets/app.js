@@ -348,8 +348,9 @@ function seedData() {
     { id:'acc17', code:'5-1400', name:'Beban Selisih Persediaan', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Selisih stock opname' },
     { id:'acc21', code:'5-1500', name:'Beban Pemeliharaan', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Perawatan gudang dan kendaraan' },
     { id:'acc22', code:'3-1100', name:'Saldo Awal', type:'equity', normalBalance:'credit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'Akun penyeimbang saldo awal' },
-    { id:'acc25', code:'5-1600', name:'Beban Listrik Produksi', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Listrik untuk kegiatan produksi' },
-    { id:'acc26', code:'5-1610', name:'Beban Listrik Kantor', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Listrik untuk kegiatan kantor' },
+    { id:'accListrik', code:'5-1590', name:'Beban Listrik', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Akun induk untuk seluruh beban listrik' },
+    { id:'acc25', code:'5-1600', name:'Beban Listrik Produksi', type:'expense', normalBalance:'debit', parentId:'accListrik', isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Listrik untuk kegiatan produksi' },
+    { id:'acc26', code:'5-1610', name:'Beban Listrik Kantor', type:'expense', normalBalance:'debit', parentId:'accListrik', isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Listrik untuk kegiatan kantor' },
     { id:'acc27', code:'5-1700', name:'Beban Leasing', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Biaya leasing kendaraan dan peralatan' },
     { id:'acc30', code:'5-1800', name:'Beban Overhead Produksi', type:'expense', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false, status:true, description:'Beban pemakaian alat dan overhead produksi' },
     { id:'acc28', code:'1-1700', name:'Uang Muka Pembelian', type:'asset', normalBalance:'debit', parentId:null, isCashBank:false, isSystem:true, isLocked:true, status:true, description:'DP dan pembayaran di awal ke supplier' },
@@ -742,6 +743,8 @@ function app() {
       this.ensurePurchasePaymentData();
       this.ensureToolOverheadAccount();
       this.ensureServiceAccounts();
+      this.ensureListrikParentAccount();
+      this.linkListrikAccountsToParent();
       this.ensureSalesReturnData();
       this.savedAt = parsed.savedAt || null;
       const session = parsed.session || {};
@@ -1640,6 +1643,32 @@ function app() {
           status:true, description:'Renovasi dan perbaikan bangunan yang dikapitalisasi'
         });
       }
+    },
+    ensureListrikParentAccount() {
+      if (!Array.isArray(this.accounts)) this.accounts = [];
+      if (this.accounts.some(account => account.id === 'accListrik' || (account.code === '5-1590' && account.type === 'expense'))) return;
+      if (this.accounts.some(account => account.type === 'expense' && String(account.name || '').trim().toLowerCase() === 'beban listrik')) return;
+      const usedCodes = new Set(this.accounts.map(account => String(account.code || '')));
+      const code = usedCodes.has('5-1590') ? this.nextAccountCode('expense') : '5-1590';
+      this.accounts.push({
+        id:'accListrik', code, name:'Beban Listrik', type:'expense',
+        normalBalance:'debit', parentId:null, isCashBank:false, isSystem:false, isLocked:false,
+        status:true, description:'Akun induk untuk seluruh beban listrik'
+      });
+    },
+    linkListrikAccountsToParent() {
+      if (!Array.isArray(this.accounts)) this.accounts = [];
+      const root = this.listrikRootAccount();
+      if (!root) return;
+      const production = this.accounts.find(account => account.code === '5-1600');
+      const office = this.accounts.find(account => account.code === '5-1610');
+      [production, office].forEach(account => {
+        if (account && account.id !== root.id) account.parentId = root.id;
+      });
+      this.accounts.forEach(account => {
+        if (account.id === root.id || account.type !== 'expense' || account.parentId) return;
+        if (/^beban listrik\s+/i.test(String(account.name || '').trim())) account.parentId = root.id;
+      });
     },
     ensureCustomerCreditAccount() {
       if (!Array.isArray(this.accounts)) this.accounts = [];
@@ -2664,6 +2693,8 @@ function app() {
       } catch (e) { this.navCollapsedGroups = []; }
       this.ensureOpeningBalanceAccount();
       this.ensureServiceAccounts();
+      this.ensureListrikParentAccount();
+      this.linkListrikAccountsToParent();
       this.ensureSalesReturnData();
       this.ensureSupplierClearingAccount();
       this.ensureSupplierReceivables();
@@ -4898,8 +4929,9 @@ function app() {
         }
       }
     },
-    openMaterial(material = null, forPR = false) {
+    openMaterial(material = null, forPR = false, forPO = false) {
       if (!forPR) this.prMaterialTargetIndex = null;
+      if (!forPO) this.poMaterialTargetIndex = null;
       this.closeFormPicker();
       this.materialEditId = material ? material.id : null;
       this.materialForm = material
@@ -4973,6 +5005,22 @@ function app() {
           this.prForm.items[target].materialSearch = '';
         }
         this.prMaterialTargetIndex = null;
+      }
+      if (created && this.poMaterialTargetIndex !== null) {
+        const target = this.poMaterialTargetIndex;
+        const price = this.materialBuyPrice(created);
+        if (target === 'new' || !this.poForm.items[target]) {
+          this.poForm.items.push({ materialId:created.id, qty:1, price, include:true, note:'', materialOpen:false, materialSearch:'' });
+        } else {
+          const row = this.poForm.items[target];
+          row.materialId = created.id;
+          row.price = price;
+          if (!(Number(row.qty) > 0)) row.qty = 1;
+          if (row.include === undefined) row.include = true;
+          row.materialOpen = false;
+          row.materialSearch = '';
+        }
+        this.poMaterialTargetIndex = null;
       }
       this.materialModalOpen = false;
       this.persist();
@@ -5138,7 +5186,12 @@ function app() {
     openMaterialForPR(index = null) {
       if (index !== null && this.prForm.items[index]) this.prForm.items[index].materialOpen = false;
       this.prMaterialTargetIndex = index === null ? 'new' : index;
-      this.openMaterial(null, true);
+      this.openMaterial(null, true, false);
+    },
+    openMaterialForPO(index = null) {
+      if (index !== null && this.poForm.items[index]) this.poForm.items[index].materialOpen = false;
+      this.poMaterialTargetIndex = index === null ? 'new' : index;
+      this.openMaterial(null, false, true);
     },
     savePR(submit = false, confirmed = false) {
       if (!this.prForm.purpose.trim()) { this.notify('Keperluan PR wajib diisi', 'error'); return; }
@@ -5331,6 +5384,7 @@ function app() {
     poEditId: null,
     poPrSelectValue: '', poPrPickerOpen: false, poPrPickerPrId: null, poPrPickerRows: [],
     poForm: { date:todayISO(), supplierId:'', prId:'', paymentScheme:'credit', paymentDays:30, dpAmount:0, paymentTerms:'', notes:'', items:[{ materialId:'', qty:1, price:0, include:true, note:'', materialOpen:false, materialSearch:'' }], additionalCosts:[] },
+    poMaterialTargetIndex: null,
     canvasAdvancePO() {
       const po = {
         id:'pocanvas' + Date.now(),
@@ -7401,6 +7455,31 @@ function app() {
       this.accountForm.normalBalance = this.defaultNormalBalance(this.accountForm.type);
       this.accountForm.code = this.nextAccountCode(this.accountForm.type, this.accountEditId);
     },
+    accountHasChildren(id) {
+      return (this.accounts || []).some(account => account.parentId === id);
+    },
+    accountParentCandidates(accountId) {
+      if (!accountId) return (this.accounts || []).slice();
+      const excluded = new Set([accountId]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        (this.accounts || []).forEach(account => {
+          if (account.parentId && excluded.has(account.parentId) && !excluded.has(account.id)) {
+            excluded.add(account.id);
+            changed = true;
+          }
+        });
+      }
+      return (this.accounts || []).filter(account => !excluded.has(account.id));
+    },
+    listrikRootAccount() {
+      const accounts = this.accounts || [];
+      return accounts.find(account => account.id === 'accListrik')
+        || accounts.find(account => account.type === 'expense' && String(account.name || '').trim().toLowerCase() === 'beban listrik')
+        || accounts.find(account => account.code === '5-1590' && account.type === 'expense')
+        || null;
+    },
     get filteredAccounts() {
       const q = this.coaSearch.toLowerCase();
       return this.accounts.filter(account => {
@@ -8079,7 +8158,7 @@ function app() {
     hppMonthlyForm: {},
     hppSourcePeriod: '',
     hppSettingsForm: { workingDays: 26, waterLitersPerKrt: 10.5, waterPricePerM3: 7000, roundingMode:'none' },
-    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'produksi', overheadSource:'manual' },
+    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'', overheadSource:'manual' },
     hppFinalizeOpen: false,
     hppEditId: null,
     hppDetailId: null,
@@ -8458,8 +8537,7 @@ function app() {
       }
       if (form.payrollSource === 'payroll' && !form.payrollPeriod) form.payrollSource = 'manual';
       if (!Array.isArray(form.payrollGroups) || !form.payrollGroups.length) form.payrollGroups = [...(this.hrSettings.hppGroups || ['Produksi'])];
-      const listrikAllowed = ['produksi','operasional','semua'];
-      if (!listrikAllowed.includes(form.listrikSource)) form.listrikSource = 'produksi';
+      form.listrikSource = this.normalizeListrikSource(form.listrikSource);
       if (form.payrollSource === 'payroll' && form.payrollPeriod) this.applyHppPayrollSource(form.payrollPeriod, { notify:false });
       form.monthlyCosts.listrik = this.listrikExpenseTotal(period, form.listrikSource);
       if (options.notify) this.notify('Biaya produksi ' + monthLongLabel(period) + ' dimuat');
@@ -8521,28 +8599,108 @@ function app() {
         this.applyHppPayrollSource(this.hppForm.payrollPeriod, { notify:false });
       }
     },
-    listrikExpenseTotal(period, mode = 'produksi') {
-      const codes = mode === 'operasional' ? ['5-1610'] : (mode === 'semua' ? ['5-1600','5-1610'] : ['5-1600']);
-      const ids = (this.accounts || []).filter(account => codes.includes(account.code)).map(account => account.id);
+    listrikDescendantIds(accountId) {
+      const ids = new Set(accountId ? [accountId] : []);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        (this.accounts || []).forEach(account => {
+          if (account.type === 'expense' && account.parentId && ids.has(account.parentId) && !ids.has(account.id)) {
+            ids.add(account.id);
+            changed = true;
+          }
+        });
+      }
+      return [...ids];
+    },
+    listrikTreeAccounts() {
+      const root = this.listrikRootAccount();
+      if (!root) return [];
+      const rows = [];
+      const walk = (parentId, depth) => {
+        (this.accounts || [])
+          .filter(account => account.type === 'expense' && account.parentId === parentId)
+          .sort((a, b) => String(a.code).localeCompare(String(b.code)))
+          .forEach(account => {
+            rows.push({ account, depth });
+            walk(account.id, depth + 1);
+          });
+      };
+      walk(root.id, 0);
+      return rows;
+    },
+    listrikLegacySourceId(source) {
+      if (source === 'produksi') return (this.accountByCode('5-1600') || {}).id || '';
+      if (source === 'operasional') return (this.accountByCode('5-1610') || {}).id || '';
+      if (source === 'semua') return (this.listrikRootAccount() || {}).id || '';
+      return '';
+    },
+    defaultListrikSource() {
+      const production = this.accountByCode('5-1600');
+      if (production && production.id) return production.id;
+      const root = this.listrikRootAccount();
+      return root ? root.id : '';
+    },
+    normalizeListrikSource(source) {
+      if (['produksi','operasional','semua'].includes(source)) {
+        return this.listrikLegacySourceId(source) || this.defaultListrikSource();
+      }
+      if (source && (this.accounts || []).some(account => account.id === source && account.type === 'expense')) return source;
+      return this.defaultListrikSource();
+    },
+    listrikAccountIdsForSource(source) {
+      if (!source) return [];
+      const legacy = this.listrikLegacySourceId(source);
+      if (legacy) return this.listrikDescendantIds(legacy);
+      if ((this.accounts || []).some(account => account.id === source)) return this.listrikDescendantIds(source);
+      return [];
+    },
+    listrikExpenseTotal(period, source = null) {
+      const resolved = source == null ? this.defaultListrikSource() : this.normalizeListrikSource(source);
+      const ids = this.listrikAccountIdsForSource(resolved);
       return (this.expenses || [])
         .filter(item => String(item.date || '').slice(0, 7) === period && ids.includes(item.accountId))
         .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
     },
+    listrikJournalValue(period, source = null) {
+      const resolved = source == null ? this.defaultListrikSource() : this.normalizeListrikSource(source);
+      const ids = this.listrikAccountIdsForSource(resolved);
+      if (!ids.length || !period) return 0;
+      return (this.journals || [])
+        .filter(journal => journal.status === 'posted' && String(journal.date || '').slice(0, 7) === period)
+        .reduce((total, journal) => total + (journal.lines || [])
+          .filter(line => ids.includes(line.accountId))
+          .reduce((sum, line) => sum + (Number(line.debit) || 0), 0), 0);
+    },
+    listrikOptionsForPeriod(period) {
+      const root = this.listrikRootAccount();
+      const options = [];
+      if (root) options.push({ key:root.id, label:'Beban Listrik (semua sub-akun)', value:this.listrikExpenseTotal(period, root.id) });
+      this.listrikTreeAccounts().forEach(({ account, depth }) => {
+        options.push({
+          key:account.id,
+          label:(depth > 0 ? '— '.repeat(depth) : '') + account.code + ' — ' + account.name,
+          value:this.listrikExpenseTotal(period, account.id)
+        });
+      });
+      if (!options.length) options.push({ key:this.defaultListrikSource(), label:'Listrik', value:0 });
+      return options;
+    },
     get hppListrikOptions() {
       const period = this.hppForm ? this.hppForm.costPeriod : '';
-      return [
-        { key:'produksi', label:'Listrik Produksi', value:this.listrikExpenseTotal(period, 'produksi') },
-        { key:'operasional', label:'Listrik Operasional', value:this.listrikExpenseTotal(period, 'operasional') },
-        { key:'semua', label:'Semua Listrik', value:this.listrikExpenseTotal(period, 'semua') }
-      ];
+      return this.listrikOptionsForPeriod(period);
     },
-    hppListrikOptionLabel(mode) {
-      return { produksi:'Listrik Produksi', operasional:'Listrik Operasional', semua:'Semua Listrik' }[mode] || 'Listrik Produksi';
+    hppListrikOptionLabel(source) {
+      const resolved = this.normalizeListrikSource(source);
+      const account = this.accountById(resolved);
+      if (!account.id) return 'Listrik';
+      const root = this.listrikRootAccount();
+      if (root && account.id === root.id) return 'Beban Listrik (semua sub-akun)';
+      return account.code + ' — ' + account.name;
     },
     setHppListrikSource(source) {
       if (!this.hppForm) return;
-      const allowed = ['produksi','operasional','semua'];
-      this.hppForm.listrikSource = allowed.includes(source) ? source : 'produksi';
+      this.hppForm.listrikSource = this.normalizeListrikSource(source);
       this.hppForm.monthlyCosts.listrik = this.listrikExpenseTotal(this.hppForm.costPeriod, this.hppForm.listrikSource);
     },
     get hppOverheadToolTotal() {
@@ -8593,7 +8751,7 @@ function app() {
         waterLitersPerKrt:Number(this.hppSettings.waterLitersPerKrt) || 10.5,
         waterPricePerM3:Number(this.hppSettings.waterPricePerM3) || 7000,
         airPerDus:this.hppDefaultAirRate(), overheadPerDus:0,
-        payrollSource:'manual', payrollPeriod:'', payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:'produksi', overheadSource:'manual'
+        payrollSource:'manual', payrollPeriod:'', payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:this.defaultListrikSource(), overheadSource:'manual'
       };
       const initialPayrollPeriods = this.hppPayrollPeriodsFor();
       if (initialPayrollPeriods.length) {
@@ -8671,7 +8829,7 @@ function app() {
         payrollPeriod:gajiCost && gajiCost.sourceType === 'payroll' ? (gajiCost.sourcePeriod || '') : (row.payrollPeriod || ''),
         payrollGroups:Array.isArray(row.payrollGroups) ? [...row.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollEmployeeCount:Number(row.payrollEmployeeCount) || 0,
-        listrikSource:['produksi','operasional','semua'].includes(row.listrikSource) ? row.listrikSource : 'produksi',
+        listrikSource:this.normalizeListrikSource(row.listrikSource || 'produksi'),
         overheadSource:row.overheadSource === 'alat' ? 'alat' : 'manual'
       };
       this.go('hpp-create');
@@ -9281,7 +9439,7 @@ function app() {
         payrollPeriod:gajiCost && gajiCost.sourceType === 'payroll' ? (gajiCost.sourcePeriod || '') : (next.payrollPeriod || ''),
         payrollGroups:Array.isArray(next.payrollGroups) ? [...next.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollEmployeeCount:Number(next.payrollEmployeeCount) || 0,
-        listrikSource:['produksi','operasional','semua'].includes(next.listrikSource) ? next.listrikSource : 'produksi',
+        listrikSource:this.normalizeListrikSource(next.listrikSource || 'produksi'),
         overheadSource:next.overheadSource === 'alat' ? 'alat' : 'manual'
       };
       this.persist();
@@ -9509,6 +9667,7 @@ function app() {
         payrollGroups:previous && Array.isArray(previous.payrollGroups) && previous.payrollGroups.length ? [...previous.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollHeadcount:previous ? Number(previous.payrollHeadcount) || 0 : 0,
         overheadSource:previous ? (previous.overheadSource === 'alat' ? 'alat' : 'manual') : 'manual',
+        listrikSource:previous && previous.listrikSource && previous.listrikSource !== 'manual' && this.accountById(previous.listrikSource).id ? this.normalizeListrikSource(previous.listrikSource) : 'manual',
         adjustmentPerDus:previous ? Number(previous.adjustmentPerDus) || 0 : 0,
         bonusMode:previous ? (previous.bonusMode || 'auto') : 'auto',
         bonusTotal:previous ? Number(previous.bonusTotal) || 0 : Number(pool.bonusan) || 0,
@@ -9521,6 +9680,7 @@ function app() {
       };
       if (this.hppBulananForm.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       if (this.hppBulananForm.overheadSource === 'alat') this.refreshHppBulananOverhead();
+      if (this.hppBulananForm.listrikSource !== 'manual') this.hppBulananForm.pool.listrik = this.listrikExpenseTotal(period, this.hppBulananForm.listrikSource);
       if (this.hppBulananForm.bonusMode === 'auto') this.refreshHppBulananBonusRows();
       this.go('hpp-bulanan-create');
       this.syncHppBulananProductSelect();
@@ -9544,6 +9704,7 @@ function app() {
       const form = this.hppBulananForm;
       const pool = this.defaultHppBulananPool(form.period, form.costPeriod);
       form.pool = { ...form.pool, ...pool };
+      if (form.listrikSource && form.listrikSource !== 'manual') form.pool.listrik = this.listrikExpenseTotal(form.period, form.listrikSource);
       if (form.bonusMode === 'total') form.bonusTotal = pool.bonusan;
       const rejectRows = this.hppBulananVarianceRejectRows(form.period);
       form.rejectRows = rejectRows;
@@ -9606,6 +9767,17 @@ function app() {
       if (!form) return;
       form.overheadSource = source === 'alat' ? 'alat' : 'manual';
       if (form.overheadSource === 'alat') form.pool.overhead = this.toolSpendingPeriodTotal(form.period, 'Operasional Produksi');
+    },
+    get hppBulananListrikOptions() {
+      const form = this.hppBulananForm;
+      return this.listrikOptionsForPeriod(form ? form.period : '');
+    },
+    setHppBulananListrikSource(source) {
+      const form = this.hppBulananForm;
+      if (!form) return;
+      if (!source || source === 'manual') { form.listrikSource = 'manual'; return; }
+      form.listrikSource = this.normalizeListrikSource(source);
+      form.pool.listrik = this.listrikExpenseTotal(form.period, form.listrikSource);
     },
     refreshHppBulananOverhead() {
       const form = this.hppBulananForm;
@@ -10008,6 +10180,7 @@ function app() {
         payrollGroups:[...(form.payrollGroups || [])],
         payrollHeadcount:Number(form.payrollHeadcount) || 0,
         overheadSource:form.overheadSource === 'alat' ? 'alat' : 'manual',
+        listrikSource:form.listrikSource === 'manual' ? 'manual' : form.listrikSource,
         adjustmentPerDus:this.hppBulananAdjustmentPerDus,
         pool,
         bonusanRows:bonusRows,
@@ -10107,6 +10280,7 @@ function app() {
         payrollGroups:Array.isArray(row.payrollGroups) && row.payrollGroups.length ? [...row.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollHeadcount:Number(row.payrollHeadcount) || 0,
         overheadSource:row.overheadSource === 'alat' ? 'alat' : 'manual',
+        listrikSource:row.listrikSource && row.listrikSource !== 'manual' && this.accountById(row.listrikSource).id ? this.normalizeListrikSource(row.listrikSource) : 'manual',
         adjustmentPerDus:Number(row.adjustmentPerDus) || 0,
         bonusMode:row.bonusMode || ((row.bonusanRows || []).length ? 'detail' : 'total'),
         bonusTotal:Number(row.pool && row.pool.bonusan) || 0,
@@ -10122,6 +10296,7 @@ function app() {
       this.hppBulananForm.rejectTotal = this.hppBulananForm.rejectRows.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0), 0);
       if (this.hppBulananForm.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       if (this.hppBulananForm.overheadSource === 'alat') this.refreshHppBulananOverhead();
+      if (this.hppBulananForm.listrikSource !== 'manual') this.hppBulananForm.pool.listrik = this.listrikExpenseTotal(this.hppBulananForm.period, this.hppBulananForm.listrikSource);
       this.hppTab = 'bulanan';
       this.go('hpp-bulanan-create');
       this.syncHppBulananProductSelect();
@@ -10390,6 +10565,7 @@ function app() {
         payrollGroups:Array.isArray(next.payrollGroups) && next.payrollGroups.length ? [...next.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollHeadcount:Number(next.payrollHeadcount) || 0,
         overheadSource:next.overheadSource === 'alat' ? 'alat' : 'manual',
+        listrikSource:next.listrikSource && next.listrikSource !== 'manual' && this.accountById(next.listrikSource).id ? this.normalizeListrikSource(next.listrikSource) : 'manual',
         adjustmentPerDus:Number(next.adjustmentPerDus) || 0,
         bonusMode:'auto',
         bonusTotal:Number(next.pool && next.pool.bonusan) || 0,
@@ -10405,6 +10581,7 @@ function app() {
       this.hppBulananForm.rejectTotal = this.hppBulananForm.rejectRows.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0), 0);
       if (this.hppBulananForm.payrollSource === 'payroll') this.refreshHppBulananPayroll();
       if (this.hppBulananForm.overheadSource === 'alat') this.refreshHppBulananOverhead();
+      if (this.hppBulananForm.listrikSource !== 'manual') this.hppBulananForm.pool.listrik = this.listrikExpenseTotal(this.hppBulananForm.period, this.hppBulananForm.listrikSource);
       this.refreshHppBulananBonusRows();
       this.persist();
       this.notify('Revisi HPP Bulanan dibuat. Versi lama ditandai Direvisi.');
@@ -11830,16 +12007,6 @@ function app() {
         form[key].note = 'Payroll ' + monthLongLabel(doc.period);
       });
     },
-    electricityProductionAccount() {
-      return (this.accounts || []).find(account => account.code === '5-1600' || account.name === 'Beban Listrik Produksi') || null;
-    },
-    listrikJournalValue(period) {
-      const account = this.electricityProductionAccount();
-      if (!account || !period) return 0;
-      return (this.journals || [])
-        .filter(journal => journal.status === 'posted' && String(journal.date || '').slice(0, 7) === period)
-        .reduce((total, journal) => total + (journal.lines || []).filter(line => line.accountId === account.id).reduce((sum, line) => sum + (Number(line.debit) || 0), 0), 0);
-    },
     setHppMonthlyListrikSource(source) {
       const form = this.hppMonthlyForm;
       if (!form || !form.listrik) return;
@@ -11847,7 +12014,7 @@ function app() {
       if (form.listrik.sourceType === 'jurnal') {
         form.listrik.value = this.listrikJournalValue(this.hppMonthlyPeriod);
         form.listrik.type = 'aktual';
-        form.listrik.note = 'Jurnal Beban Listrik Produksi ' + monthLongLabel(this.hppMonthlyPeriod);
+        form.listrik.note = 'Jurnal ' + this.hppListrikOptionLabel(this.defaultListrikSource()) + ' ' + monthLongLabel(this.hppMonthlyPeriod);
       }
     },
     attendanceHkFromCounts(counts) {
@@ -18377,7 +18544,7 @@ function app() {
         waterPricePerM3:Number(this.hppSettings.waterPricePerM3) || 7000,
         airPerDus:this.hppDefaultAirRate(), overheadPerDus:0,
         payrollSource:payrollSummary.headcount ? 'payroll' : 'manual', payrollPeriod:payrollSummary.headcount ? period : '',
-        payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:'produksi', overheadSource:'manual'
+        payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:this.defaultListrikSource(), overheadSource:'manual'
       };
       const payload = this.hppPayload('final');
       payload.createdBy = 'Yanto';

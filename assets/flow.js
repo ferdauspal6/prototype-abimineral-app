@@ -97,6 +97,7 @@
 
   function nodeVisible(node) {
     if (node.lane === 'accounting') return state.coa;
+    if (state.view === 'ringkas' && Array.isArray(DATA.meta.ringkas) && !DATA.meta.ringkas.includes(node.id)) return false;
     if (Array.isArray(node.views) && node.views.length && !node.views.includes(state.view)) return false;
     return laneVisible(node.lane);
   }
@@ -141,11 +142,56 @@
     `;
   }
 
+  function resolveNodeOverlaps() {
+    const gap = 18;
+    const items = DATA.nodes.map(node => {
+      const el = nodesEl.querySelector(`.flow-node[data-id="${node.id}"]`);
+      return { node, el, h: el ? el.offsetHeight : 180, w: node.w || 300 };
+    }).sort((a, b) => a.node.y - b.node.y || a.node.x - b.node.x);
+    const placed = [];
+    items.forEach(item => {
+      const node = item.node;
+      let y = node.y;
+      let guard = 0;
+      while (guard++ < 80) {
+        const hit = placed.find(rect => {
+          const ox = Math.min(node.x + item.w, rect.x + rect.w) - Math.max(node.x, rect.x);
+          if (ox <= 4) return false;
+          const oy = Math.min(y + item.h, rect.y + rect.h) - Math.max(y, rect.y);
+          return oy > -gap;
+        });
+        if (!hit) break;
+        y = hit.y + hit.h + gap;
+      }
+      node.y = Math.round(y);
+      if (item.el) item.el.style.top = node.y + 'px';
+      placed.push({ x:node.x, y:node.y, w:item.w, h:item.h });
+    });
+    DATA.nodes.forEach(node => { initialPositions[node.id] = { x: node.x, y: node.y }; });
+  }
+
+  function updateWorldSize() {
+    const laneRight = Math.max(0, ...DATA.lanes.map(lane => lane.x + lane.width));
+    const nodeRight = Math.max(0, ...DATA.nodes.map(node => node.x + (node.w || 300)));
+    const nodeBottom = Math.max(0, ...DATA.nodes.map(node => {
+      const el = nodesEl.querySelector(`.flow-node[data-id="${node.id}"]`);
+      return node.y + (el ? el.offsetHeight : 180);
+    }));
+    const width = Math.max(3660, laneRight + 80, nodeRight + 80);
+    const height = Math.max(1420, nodeBottom + 80);
+    world.style.width = width + 'px';
+    world.style.height = height + 'px';
+    edgesEl.style.width = width + 'px';
+    edgesEl.style.height = height + 'px';
+  }
+
   function renderNodes() {
     nodesEl.innerHTML = DATA.nodes.map(nodeMarkup).join('');
     $$('.flow-node', nodesEl).forEach(el => {
       el.addEventListener('pointerdown', onNodePointerDown);
     });
+    resolveNodeOverlaps();
+    updateWorldSize();
     applyVisibility();
     refreshFlowIcons();
   }
@@ -211,8 +257,39 @@
     };
   }
 
+  function rectsIntersect(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function edgeLabelPoint(edge, g, placedLabels) {
+    const text = String(edge.label || '');
+    const width = Math.max(26, text.length * 5.2 + 10);
+    const height = 13;
+    const nodeRects = DATA.nodes.filter(node => nodeVisible(node)).map(node => {
+      const el = nodesEl.querySelector(`.flow-node[data-id="${node.id}"]`);
+      return { x:node.x - 4, y:node.y - 4, w:(node.w || 300) + 8, h:(el ? el.offsetHeight : 180) + 8 };
+    });
+    const tValues = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.12, 0.88];
+    const yOffsets = [0, -10, 10, -18, 18, -26, 26];
+    let best = null;
+    tValues.forEach(t => {
+      const p = cubicPoint(g, t);
+      yOffsets.forEach(offset => {
+        const baseline = p.y - 5 + offset;
+        const box = { x:p.x - width / 2, y:baseline - 11, w:width, h:height };
+        let score = Math.abs(offset) * 0.4 + Math.abs(t - 0.5) * 12;
+        nodeRects.forEach(rect => { if (rectsIntersect(box, rect)) score += 100; });
+        placedLabels.forEach(rect => { if (rectsIntersect(box, rect)) score += 25; });
+        if (!best || score < best.score) best = { x:p.x, y:baseline, box, score };
+      });
+    });
+    placedLabels.push(best.box);
+    return best;
+  }
+
   function renderEdges() {
     const parts = [markerDefs()];
+    const placedLabels = [];
     DATA.edges.forEach(edge => {
       if (!edgeVisible(edge)) return;
       const g = edgeGeometry(edge);
@@ -220,8 +297,8 @@
       const id = `edge-${edge.from}-${edge.to}-${edge.type}`;
       parts.push(`<path id="${id}" class="flow-edge" data-type="${edge.type}" data-from="${edge.from}" data-to="${edge.to}" d="${g.path}" marker-end="url(#flow-arrow-${edge.type})"></path>`);
       if (edge.label) {
-        const p = cubicPoint(g, 0.5);
-        parts.push(`<text class="flow-edge-label" data-edge="${id}" x="${p.x}" y="${p.y - 5}" text-anchor="middle">${escapeHtml(edge.label)}</text>`);
+        const p = edgeLabelPoint(edge, g, placedLabels);
+        if (p.score < 25) parts.push(`<text class="flow-edge-label" data-edge="${id}" x="${p.x}" y="${p.y}" text-anchor="middle">${escapeHtml(edge.label)}</text>`);
       }
     });
     edgesEl.innerHTML = parts.join('');
@@ -250,9 +327,14 @@
   function applyTransform() {
     world.style.transform = `translate(${state.x}px, ${state.y}px) scale(${state.scale})`;
     zoomLabel.textContent = Math.round(state.scale * 100) + '%';
-    world.classList.toggle('zoom-far', state.scale < 0.62);
-    world.classList.toggle('zoom-mid', state.scale >= 0.62 && state.scale < 0.92);
-    world.classList.toggle('zoom-near', state.scale >= 0.92);
+    const far = state.scale < 0.55;
+    const mid = state.scale >= 0.55 && state.scale < 0.88;
+    const near = state.scale >= 0.88;
+    const changed = world.classList.contains('zoom-far') !== far || world.classList.contains('zoom-mid') !== mid || world.classList.contains('zoom-near') !== near;
+    world.classList.toggle('zoom-far', far);
+    world.classList.toggle('zoom-mid', mid);
+    world.classList.toggle('zoom-near', near);
+    if (changed && edgesEl.innerHTML) requestAnimationFrame(() => renderEdges());
   }
 
   function visibleBounds() {
@@ -335,8 +417,10 @@
   }
 
   function startPan(event) {
-    if (event.button !== 0) return;
-    if (event.target.closest('.flow-node, .flow-drawer, .flow-zoom, .flow-legend, button, a, input, select')) return;
+    const isMiddle = event.button === 1;
+    if (event.button !== 0 && !isMiddle) return;
+    if (event.target.closest('button, a, input, select, textarea, .flow-drawer, .flow-zoom, .flow-legend, .flow-header')) return;
+    if (!isMiddle && event.target.closest('.flow-node')) return;
     event.preventDefault();
     const start = { x: event.clientX, y: event.clientY, ox: state.x, oy: state.y };
     viewport.classList.add('panning');
@@ -588,8 +672,8 @@
     sizeShell();
     renderLanes();
     renderNodes();
-    if (window.innerWidth < 700) {
-      const defaultView = DATA.meta.defaultView || (DATA.views[0] && DATA.views[0].id) || 'all';
+    const defaultView = DATA.meta.defaultView || (DATA.views[0] && DATA.views[0].id) || 'all';
+    if (DATA.views.some(view => view.id === defaultView)) {
       state.view = defaultView;
       if (viewSelect) viewSelect.value = defaultView;
     }
@@ -599,6 +683,8 @@
     buildPrint();
 
     viewport.addEventListener('pointerdown', startPan);
+    viewport.addEventListener('mousedown', event => { if (event.button === 1) event.preventDefault(); });
+    viewport.addEventListener('auxclick', event => { if (event.button === 1) event.preventDefault(); });
     viewport.addEventListener('wheel', event => {
       event.preventDefault();
       const factor = event.deltaY < 0 ? 1.1 : 0.9;
@@ -657,12 +743,12 @@
       if (!state.selected) fitView();
       renderEdges();
     });
-    setTimeout(() => { sizeShell(); renderEdges(); if (!state.selected) fitView(); }, 120);
+    setTimeout(() => { sizeShell(); updateWorldSize(); renderEdges(); if (!state.selected) fitView(); }, 120);
     const headerEl = document.querySelector('.flow-header');
     if (headerEl && window.ResizeObserver) {
       new ResizeObserver(() => { sizeShell(); renderEdges(); }).observe(headerEl);
     }
-    if (document.fonts?.ready) document.fonts.ready.then(() => { sizeShell(); renderEdges(); });
+    if (document.fonts?.ready) document.fonts.ready.then(() => { sizeShell(); updateWorldSize(); renderEdges(); });
 
     const params = new URLSearchParams(location.search);
     const focus = params.get('focus');

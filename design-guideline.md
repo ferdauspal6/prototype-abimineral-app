@@ -506,7 +506,8 @@ notify('Stok tidak cukup', 'error');
 ### Purchase Request
 - Halaman penuh, bukan modal.
 - Header: Tanggal, Keperluan, Requester.
-- Baris: barang searchable, qty, catatan, hapus baris.
+- Baris: kolom **Item** searchable, qty, catatan, hapus baris.
+- Dropdown item memiliki aksi **Tambah Barang** di bagian bawah untuk membuka popup Tambah Barang dan langsung mengisi baris setelah disimpan.
 - Tombol: **Simpan Draft**, **Submit**, **Tambah Barang**, **Tambah Baris**.
 - Tombol **Tambah Baris** tersedia di atas dan di bawah tabel Rincian Barang.
 - Tidak membuat jurnal, utang, atau perubahan stok.
@@ -564,6 +565,7 @@ Jangan memakai `@page` A4 secara global jika ada dokumen lain yang memakai ukura
 ### 12.2 Purchase Order
 
 - Dibuat dari PR `approved`/`processing` atau manual.
+- Kolom item pada form PO berlabel **Item**. Dropdown item memiliki aksi **Tambah Barang** (disembunyikan jika PO bersumber dari PR) yang membuka popup Tambah Barang; item baru langsung masuk ke baris dengan harga default terisi.
 - Satu PO hanya untuk satu supplier.
 - Qty tiap baris ≤ sisa qty PR (`qty - orderedQty`).
 - Satu PR boleh dipecah ke beberapa PO.
