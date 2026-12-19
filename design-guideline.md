@@ -83,7 +83,7 @@ Token warna didefinisikan di `assets/app.css`:
 ### Sidebar
 - Desktop: 224px; collapsed 64px; mobile: drawer.
 - Logo area 56px.
-- Grup menu: Penjualan, Logistik, Pembelian, Keuangan, Pengguna.
+- Grup menu: Penjualan, Pembelian, Stok & Produksi, Keuangan, Kepegawaian (HR), Pengguna.
 - Item menu: ikon 17px, font 13px, tinggi 34px, jarak antar item 2px.
 - Label grup: 9px uppercase, dapat diklik untuk expand/collapse dengan chevron.
 - State collapse grup disimpan di localStorage; grup halaman aktif otomatis terbuka.

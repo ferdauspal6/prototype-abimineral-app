@@ -1960,36 +1960,29 @@ function app() {
           { page: 'customers', label: 'Master Pelanggan', icon: 'users', match: ['customers'] },
           { page: 'promos', label: 'Master Promo', icon: 'tag', match: ['promos'] },
           { page: this.role === 'Sales' ? 'order-customer' : 'orders', label: 'Order', icon: 'shopping-cart', match: ['order-customer','order-create','order-success','orders','order-detail','invoice','bulk-invoice','deliveries','delivery-create','delivery-check','delivery-detail','delivery-invoice','return-shipment'] },
-          { page: 'returns', label: 'Return', icon: 'rotate-ccw', match: ['returns','sales-return-create','sales-return-detail','sales-return-review'] },
+          { page: 'returns', label: 'Return Penjualan', icon: 'rotate-ccw', match: ['returns','sales-return-create','sales-return-detail','sales-return-review'] },
           { page: 'daily-report', label: 'Laporan Harian', icon: 'receipt', match: ['daily-report','daily-report-create','daily-report-detail'] }
-        ]},
-        { title: 'Logistik', items: [
-          { page: 'warehouses', label: 'Master Gudang', icon: 'warehouse', match: ['warehouses'] },
-          { page: 'products', label: 'Master Produk', icon: 'package', match: ['products','product-create'] },
-          { page: 'materials', label: 'Master Barang', icon: 'box', match: ['materials'] },
-          { page: 'stock-product', label: 'Stock Produk', icon: 'boxes', match: ['stock-product','production-create'] },
-          { page: 'stock-material', label: 'Stock Barang', icon: 'box', match: ['stock-material'] }
-        ]},
-        { title: 'HR', items: [
-          { page: 'employees', label: 'Data Pegawai', icon: 'users', match: ['employees'] },
-          { page: 'attendance', label: 'Rekap Absensi', icon: 'calendar', match: ['attendance'] },
-          { page: 'perizinan', label: 'Perizinan', icon: 'clipboard', match: ['perizinan'] },
-          { page: 'lembur', label: 'Lembur', icon: 'clock', match: ['lembur'] },
-          { page: 'payroll', label: 'Payroll', icon: 'banknote', match: ['payroll'] }
         ]},
         { title: 'Pembelian', items: [
           { page: 'suppliers', label: 'Supplier', icon: 'store', match: ['suppliers'] },
           { page: 'purchase-requests', label: 'Purchase Request', icon: 'clipboard', match: ['purchase-requests','purchase-request-create','purchase-request-preview'] },
           { page: 'purchase-orders', label: 'Purchase Order', icon: 'file', match: ['purchase-orders','purchase-order-create','purchase-order-preview'] },
           { page: 'receipts', label: 'Penerimaan Barang', icon: 'truck', match: ['receipts','receipt-create','receipt-preview'] },
-          { page: 'purchase-returns', label: 'Return', icon: 'refresh-cw', match: ['purchase-returns','purchase-return-create'] }
+          { page: 'purchase-returns', label: 'Return Pembelian', icon: 'refresh-cw', match: ['purchase-returns','purchase-return-create'] }
+        ]},
+        { title: 'Stok & Produksi', items: [
+          { page: 'warehouses', label: 'Master Gudang', icon: 'warehouse', match: ['warehouses'] },
+          { page: 'products', label: 'Master Produk', icon: 'package', match: ['products','product-create'] },
+          { page: 'materials', label: 'Master Barang', icon: 'box', match: ['materials'] },
+          { page: 'stock-product', label: 'Stock Produk', icon: 'boxes', match: ['stock-product','production-create'] },
+          { page: 'stock-material', label: 'Stock Barang', icon: 'box', match: ['stock-material'] }
         ]},
         { title: 'Keuangan', items: [
           { page: 'receivables', label: 'Piutang', icon: 'wallet', match: ['receivables','collection-create','collection-confirm'] },
           { page: 'payables', label: 'Utang', icon: 'coins', match: ['payables'] },
-          { page: 'finance-accounts', label: 'Daftar Rekening', icon: 'banknote', match: ['finance-accounts'] },
           { page: 'finance-income', label: 'Pendapatan Lainnya', icon: 'banknote', match: ['finance-income'] },
           { page: 'finance-expense', label: 'Pengeluaran Lainnya', icon: 'banknote', match: ['finance-expense'] },
+          { page: 'finance-accounts', label: 'Daftar Rekening', icon: 'banknote', match: ['finance-accounts'] },
           { page: 'coa', label: 'Chart of Accounts', icon: 'clipboard', match: ['coa'] },
           { page: 'opening-balance', label: 'Saldo Awal', icon: 'coins', match: ['opening-balance'] },
           { page: 'hpp', label: 'HPP', icon: 'calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail','hpp-print'] },
@@ -1997,6 +1990,13 @@ function app() {
           { page: 'ledger', label: 'Buku Besar', icon: 'chart-line', match: ['ledger'] },
           { page: 'reports', label: 'Laporan', icon: 'receipt', match: ['reports','closing-reports','closing-report-create','closing-report-detail','closing-report-preview','cash-ledger-preview'] },
           { page: 'tax-settings', label: 'Pengaturan Pajak', icon: 'percent', match: ['tax-settings'] }
+        ]},
+        { title: 'Kepegawaian (HR)', items: [
+          { page: 'employees', label: 'Data Pegawai', icon: 'users', match: ['employees'] },
+          { page: 'attendance', label: 'Rekap Absensi', icon: 'calendar', match: ['attendance'] },
+          { page: 'perizinan', label: 'Perizinan', icon: 'clipboard', match: ['perizinan'] },
+          { page: 'lembur', label: 'Lembur', icon: 'clock', match: ['lembur'] },
+          { page: 'payroll', label: 'Payroll', icon: 'banknote', match: ['payroll'] }
         ]},
         { title: 'Pengguna', items: [
           { page: 'settings', label: 'Akun Saya', icon: 'user', match: ['settings'] },
@@ -2048,19 +2048,19 @@ function app() {
         'sales-return-review': { title: 'Review Return', crumb: 'Penjualan / Return / Review' },
         'return-shipment': { title: 'Surat Jalan Return', crumb: 'Order / Return / Surat Jalan' },
         stock: { title: 'Stock', crumb: 'Stock' },
-        'stock-product': { title: 'Stock Produk', crumb: 'Logistik / Stock Produk' },
-        'stock-material': { title: 'Stock Barang', crumb: 'Logistik / Stock Barang' },
-        'production-create': { title: 'Buat Produksi', crumb: 'Logistik / Stock Produk / Produksi' },
+        'stock-product': { title: 'Stock Produk', crumb: 'Stok & Produksi / Stock Produk' },
+        'stock-material': { title: 'Stock Barang', crumb: 'Stok & Produksi / Stock Barang' },
+        'production-create': { title: 'Buat Produksi', crumb: 'Stok & Produksi / Stock Produk / Produksi' },
         'tax-settings': { title: 'Pengaturan Pajak', crumb: 'Keuangan / Pengaturan Pajak' },
         warehouses: { title: 'Master Gudang', crumb: 'Master Gudang' },
         products: { title: 'Master Produk', crumb: 'Master Produk' },
         'product-create': { title: 'Form Produk', crumb: 'Master Produk / Form Produk' },
         materials: { title: 'Master Barang', crumb: 'Master Barang' },
-        employees: { title: 'Data Pegawai', crumb: 'HR / Data Pegawai' },
-        attendance: { title: 'Rekap Absensi', crumb: 'HR / Rekap Absensi' },
-        perizinan: { title: 'Perizinan', crumb: 'HR / Perizinan' },
-        lembur: { title: 'Lembur', crumb: 'HR / Lembur' },
-        payroll: { title: 'Payroll', crumb: 'HR / Payroll' },
+        employees: { title: 'Data Pegawai', crumb: 'Kepegawaian (HR) / Data Pegawai' },
+        attendance: { title: 'Rekap Absensi', crumb: 'Kepegawaian (HR) / Rekap Absensi' },
+        perizinan: { title: 'Perizinan', crumb: 'Kepegawaian (HR) / Perizinan' },
+        lembur: { title: 'Lembur', crumb: 'Kepegawaian (HR) / Lembur' },
+        payroll: { title: 'Payroll', crumb: 'Kepegawaian (HR) / Payroll' },
         suppliers: { title: 'Supplier', crumb: 'Pembelian / Supplier' },        'purchase-requests': { title: 'Purchase Request', crumb: 'Pembelian / Purchase Request' },
         'purchase-request-create': { title: 'Buat Purchase Request', crumb: 'Pembelian / Purchase Request / Buat' },
         'purchase-request-preview': { title: 'Preview Purchase Request', crumb: 'Pembelian / Purchase Request / Preview' },
@@ -2689,7 +2689,8 @@ function app() {
       this.loadStore();
       try {
         const savedGroups = JSON.parse(localStorage.getItem('abi-nav-collapsed') || '[]');
-        this.navCollapsedGroups = Array.isArray(savedGroups) ? savedGroups : [];
+        const legacyGroupTitles = { HR:'Kepegawaian (HR)', Logistik:'Stok & Produksi' };
+        this.navCollapsedGroups = (Array.isArray(savedGroups) ? savedGroups : []).map(title => legacyGroupTitles[title] || title);
       } catch (e) { this.navCollapsedGroups = []; }
       this.ensureOpeningBalanceAccount();
       this.ensureServiceAccounts();

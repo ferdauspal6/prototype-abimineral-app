@@ -336,7 +336,7 @@ Aturan utama:
 
 ### 2.6.4 Overhead
 
-Menu: **Logistik → Stock Barang → tab Overhead**.
+Menu: **Stok & Produksi → Stock Barang → tab Overhead**.
 Permission: `Stock`.
 
 - Tab ini hanya berisi filter dan tabel, tanpa kartu KPI.
@@ -607,29 +607,40 @@ Urutan grup:
    - Master Pelanggan
    - Master Promo
    - Order
-3. **Logistik**
-   - Master Gudang
-   - Master Produk
-   - Master Barang
-   - Stock
-4. **Pembelian**
+   - Return Penjualan
+   - Laporan Harian
+3. **Pembelian**
    - Supplier
    - Purchase Request
    - Purchase Order
    - Penerimaan Barang
-   - Return
+   - Return Pembelian
+4. **Stok & Produksi**
+   - Master Gudang
+   - Master Produk
+   - Master Barang
+   - Stock Produk
+   - Stock Barang
 5. **Keuangan**
    - Piutang
    - Utang
    - Pendapatan Lainnya
    - Pengeluaran Lainnya
+   - Daftar Rekening
    - Chart of Accounts
    - Saldo Awal
    - HPP
    - Jurnal Umum
    - Buku Besar
    - Laporan
-6. **Pengguna**
+   - Pengaturan Pajak
+6. **Kepegawaian (HR)**
+   - Data Pegawai
+   - Rekap Absensi
+   - Perizinan
+   - Lembur
+   - Payroll
+7. **Pengguna**
    - Akun Saya
    - Kelola Pengguna
    - Kelola Role
