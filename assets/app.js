@@ -9620,11 +9620,24 @@ function app() {
             const variance = (Number(row.qty) || 0) - (Number(row.standardQty) || 0);
             if (variance <= 0.0001) return;
             const price = Number(row.price) || this.productionUnitPrice(row.materialId);
-            const entry = totals[row.materialId] || { qty:0, value:0 };
+            const entry = totals[row.materialId] || { qty:0, value:0, opname:false };
             entry.qty += variance;
             entry.value += variance * price;
             totals[row.materialId] = entry;
           });
+        });
+      (this.materialOpnames || [])
+        .filter(opname => !!opname.isReject && (Number(opname.qty) || 0) < 0 && String(opname.date || '').slice(0, 7) === period)
+        .forEach(opname => {
+          const qty = Math.abs(Number(opname.qty) || 0);
+          if (qty <= 0 || !opname.materialId) return;
+          const material = this.material(opname.materialId);
+          const price = Number(opname.unitCost) || this.materialBuyPrice(material);
+          const entry = totals[opname.materialId] || { qty:0, value:0, opname:false };
+          entry.qty += qty;
+          entry.value += qty * price;
+          entry.opname = true;
+          totals[opname.materialId] = entry;
         });
       return Object.keys(totals).map(materialId => {
         const entry = totals[materialId];
@@ -9632,7 +9645,7 @@ function app() {
           materialId,
           qty:entry.qty,
           price:entry.qty > 0 ? entry.value / entry.qty : 0,
-          note:'Selisih bahan baku'
+          note:entry.opname ? 'Selisih bahan baku / reject opname' : 'Selisih bahan baku'
         };
       }).filter(row => row.qty > 0).sort((a, b) => String(this.materialName(a.materialId)).localeCompare(String(this.materialName(b.materialId))));
     },
@@ -9956,10 +9969,10 @@ function app() {
     addHppBulananRejectFromOpname() {
       const form = this.hppBulananForm;
       if (!form) return;
-      const rows = (this.opnames || []).filter(row => row.materialId && String(row.date || '').slice(0, 7) === form.period && (Number(row.qty) || 0) > 0);
-      if (!rows.length) { this.notify('Tidak ada opname bahan positif pada periode ini', 'error'); return; }
+      const rows = (this.opnames || []).filter(row => row.materialId && String(row.date || '').slice(0, 7) === form.period && ((Number(row.qty) || 0) > 0 || (!!row.isReject && (Number(row.qty) || 0) < 0)));
+      if (!rows.length) { this.notify('Tidak ada opname bahan positif atau reject pada periode ini', 'error'); return; }
       const totals = {};
-      rows.forEach(row => { totals[row.materialId] = (totals[row.materialId] || 0) + (Number(row.qty) || 0); });
+      rows.forEach(row => { totals[row.materialId] = (totals[row.materialId] || 0) + Math.abs(Number(row.qty) || 0); });
       const end = periodEndDate(form.period);
       form.rejectMode = 'detail';
       Object.keys(totals).forEach(materialId => {
@@ -15438,7 +15451,7 @@ function app() {
     materialVarianceProductSearch: '',
     materialVarianceSelectedMaterial: '',
     materialOpnameModalOpen: false,
-    materialOpnameForm: { materialId:'mat1', warehouseId:'wh1', date:todayISO(), qty:0, description:'' },
+    materialOpnameForm: { materialId:'mat1', warehouseId:'wh1', date:todayISO(), qty:0, description:'', setReject:false },
     toolSpendingPeriod: todayISO().slice(0, 7), toolSpendingSearch: '', toolSpendingCategory: '',
     toolSpendingModalOpen: false, toolSpendingEditId: null,
     toolSpendingForm: { date:todayISO(), materialId:'', warehouseId:'wh1', qty:1, category:'Operasional Produksi', note:'' },
@@ -15482,7 +15495,7 @@ function app() {
       return this.materials.filter(material => material.status && (material.itemType || 'material') !== 'service');
     },
     openMaterialOpname() {
-      this.materialOpnameForm = { materialId:this.opnameMaterialOptions[0]?.id || 'mat1', warehouseId:'wh1', date:todayISO(), qty:0, description:'' };
+      this.materialOpnameForm = { materialId:this.opnameMaterialOptions[0]?.id || 'mat1', warehouseId:'wh1', date:todayISO(), qty:0, description:'', setReject:false };
       this.materialOpnameModalOpen = true;
     },
     get productOpnames() { return this.opnames.filter(row => !row.materialId); },
@@ -15574,6 +15587,8 @@ function app() {
           const price = Number(materialRow.price) || this.materialBuyPrice(material);
           rows.push({
             id:production.id + '-' + materialRow.materialId,
+            source:'production',
+            sourceId:production.id,
             productionId:production.id,
             productionCode:production.code,
             date:production.date,
@@ -15598,7 +15613,48 @@ function app() {
           });
         });
       });
-      return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.productionCode).localeCompare(String(a.productionCode)) || String(a.materialCode).localeCompare(String(b.materialCode)));
+      (this.materialOpnames || [])
+        .filter(opname => !!opname.isReject && (Number(opname.qty) || 0) < 0)
+        .filter(opname => !this.materialVarianceFrom || String(opname.date) >= this.materialVarianceFrom)
+        .filter(opname => !this.materialVarianceTo || String(opname.date) <= this.materialVarianceTo)
+        .filter(opname => !this.materialStockWarehouse || opname.warehouseId === this.materialStockWarehouse)
+        .forEach(opname => {
+          const material = this.material(opname.materialId);
+          if (!material.id) return;
+          const qty = Math.abs(Number(opname.qty) || 0);
+          if (qty <= 0) return;
+          if (this.materialVarianceMaterial && opname.materialId !== this.materialVarianceMaterial) return;
+          const text = (opname.code || '') + ' ' + (opname.description || '') + ' ' + (material.code || '') + ' ' + (material.name || '');
+          if (q && !text.toLowerCase().includes(q)) return;
+          const price = Number(opname.unitCost) || this.materialBuyPrice(material);
+          rows.push({
+            id:'opname-' + opname.id,
+            source:'opname',
+            sourceId:opname.id,
+            productionId:'',
+            productionCode:opname.code || '-',
+            date:opname.date,
+            productId:'',
+            productName:'Stock Opname',
+            warehouseId:opname.warehouseId,
+            warehouseName:this.warehouseName(opname.warehouseId),
+            materialId:material.id,
+            materialCode:material.code || '-',
+            materialName:material.name || '-',
+            unit:material.unit || '',
+            standardQty:0,
+            actualQty:qty,
+            varianceQty:qty,
+            variancePct:0,
+            price,
+            varianceValue:qty * price,
+            note:opname.description || 'Barang reject',
+            createdBy:opname.by || '',
+            corrected:false,
+            demo:false
+          });
+        });
+      return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(a.productionCode).localeCompare(String(b.productionCode)) || String(a.materialCode).localeCompare(String(b.materialCode)));
     },
     get materialVarianceSummary() {
       const map = new Map();
@@ -15608,7 +15664,7 @@ function app() {
           summary = { materialId:row.materialId, code:row.materialCode, name:row.materialName, unit:row.unit, productionIds:new Set(), standardQty:0, actualQty:0, varianceQty:0, actualValue:0, varianceValue:0, lastDate:'' };
           map.set(row.materialId, summary);
         }
-        summary.productionIds.add(row.productionId);
+        if (row.source !== 'opname' && row.productionId) summary.productionIds.add(row.productionId);
         summary.standardQty += row.standardQty;
         summary.actualQty += row.actualQty;
         summary.varianceQty += row.varianceQty;
@@ -15669,6 +15725,7 @@ function app() {
       if (qty === 0) { this.notify('Quantity penyesuaian tidak boleh 0', 'error'); return; }
       const currentQty = this.materialStockAt(material.id, form.warehouseId);
       if (currentQty + qty < 0) { this.notify('Penyesuaian melebihi stok yang ada (' + this.fmt(currentQty) + ' ' + (material.unit || '') + ')', 'error'); return; }
+      const isReject = qty < 0 && !!form.setReject;
       const opname = {
         id:'op' + Date.now(),
         code:this.nextCode('OP', this.opnames),
@@ -15678,6 +15735,9 @@ function app() {
         qty,
         unitCost:this.materialBuyPrice(material),
         description:form.description || 'Penyesuaian stok barang',
+        isReject,
+        rejectQty:isReject ? Math.abs(qty) : 0,
+        rejectValue:isReject ? Math.abs(qty) * this.materialBuyPrice(material) : 0,
         by:this.currentUser,
         byRole:this.role,
         kind:'material'

@@ -912,15 +912,16 @@ Tab **Produk / Barang** di dalam halaman dihapus.
 4. **Opname**: penyesuaian stok per produk/gudang; qty positif menambah, negatif mengurangi.
 5. **Stock Barang → Stock Aktif**: qty dan nilai **Bahan Baku dan Alat** per gudang, dengan kolom dan filter **Jenis**.
 6. **Stock Barang → Riwayat**: pergerakan bahan baku dan alat dari penerimaan, return, produksi, dan opname.
-7. **Stock Barang → Opname**: penyesuaian stok bahan baku/alat per gudang; qty positif menambah, negatif mengurangi; tersimpan sebagai pergerakan `opname`.
+7. **Stock Barang → Opname**: penyesuaian stok bahan baku/alat per gudang; qty positif menambah, negatif mengurangi; tersimpan sebagai pergerakan `opname`. Untuk qty negatif tersedia checklist **Set sebagai barang reject**; reject disimpan (`isReject`, `rejectQty`, `rejectValue`), diberi badge Reject di daftar opname, dan masuk ke tab **Selisih** serta HPP Bulanan per Produk sebagai reject opname.
 8. **Master Barang**: field **Jenis Barang** (Bahan Baku / Alat), status aktif/nonaktif; barang yang dipakai resep tidak dapat dihapus.
    - **Alat** tidak muncul di resep/produksi/HPP.
    - Pembelian alat lewat PO/Penerimaan dan masuk akun **Peralatan**.
    - Overhead dicatat di tab **Overhead** pada halaman **Stock Barang** dan menjadi sumber Overhead HPP.
 9. **Overhead**: tab di Stock Barang untuk input overhead alat, mengurangi stok, membuat jurnal beban overhead, dan menjadi sumber Overhead HPP.
 10. **Master Gudang**: kode otomatis `ST-0001`.
-11. **Stock Barang → Selisih**: analisis pemakaian bahan baku per tanggal, produk, bahan, dan gudang.
-    - Selisih = qty aktual dipakai − qty standar resep.
+11. **Stock Barang → Selisih**: analisis pemakaian bahan baku per tanggal, produk, bahan, dan gudang, ditambah reject dari **Stock Opname** yang ditandai.
+    - Selisih produksi = qty aktual dipakai − qty standar resep.
+    - Baris reject opname memakai sumber **Opname** dengan kode `OP/...`, qty reject, harga rata-rata, dan nilai reject; ikut ringkasan per bahan dan total nilai selisih.
     - Positif berarti lebih pakai, negatif berarti hemat.
     - Dua sub-tab: **Ringkasan per Bahan** dan **Semua Bahan**.
     - Filter checklist produk, filter bahan, gudang, pencarian, serta opsi menampilkan hanya selisih.

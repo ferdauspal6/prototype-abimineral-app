@@ -2079,7 +2079,7 @@
                     <td x-text="materialName(o.materialId)"></td>
                     <td x-text="warehouseName(o.warehouseId)"></td>
                     <td x-text="o.description"></td>
-                    <td class="num"><span :class="o.qty > 0 ? 'text-emerald-600' : (o.qty < 0 ? 'text-red-600' : 'text-slate-500')" class="font-semibold" x-text="(o.qty > 0 ? '+' : '') + fmt(o.qty)"></span> <span class="text-slate-400" x-text="material(o.materialId).unit"></span></td>
+                    <td class="num"><div class="flex items-center justify-end gap-1"><span :class="o.qty > 0 ? 'text-emerald-600' : (o.qty < 0 ? 'text-red-600' : 'text-slate-500')" class="font-semibold" x-text="(o.qty > 0 ? '+' : '') + fmt(o.qty)"></span><span class="text-slate-400" x-text="material(o.materialId).unit"></span><span x-show="o.isReject" class="badge badge-red">Reject</span></div></td>
                     <td><span class="flex items-center gap-2"><span class="avatar" x-text="initials(o.by)"></span><span x-text="o.by"></span></span></td>
                     <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'opnames', o)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td>
                   </tr>
@@ -2134,17 +2134,22 @@
               </div>
               <div class="table-wrap">
                 <table class="data-table">
-                  <thead><tr><th>Tanggal</th><th>No. Produksi</th><th>Produk</th><th>Gudang</th><th>Bahan</th><th class="num">Standar</th><th class="num">Aktual</th><th class="num">Selisih</th><th class="num">Harga</th><th class="num">Nilai</th><th>Alasan</th><th>Input by</th></tr></thead>
+                  <thead><tr><th>Tanggal</th><th>No. Produksi / Opname</th><th>Produk</th><th>Gudang</th><th>Bahan</th><th class="num">Standar</th><th class="num">Aktual</th><th class="num">Selisih</th><th class="num">Harga</th><th class="num">Nilai</th><th>Alasan</th><th>Input by</th></tr></thead>
                   <tbody>
                     <template x-for="row in filteredMaterialVarianceDetail" :key="row.id">
                       <tr>
                         <td x-text="dateShort(row.date)"></td>
-                        <td><button class="font-semibold text-blue-600 hover:underline" @click="openProductionByRef(row.productionId)" x-text="row.productionCode"></button><span x-show="row.corrected" class="badge badge-yellow ml-1">Dikoreksi</span><span x-show="row.demo" class="badge badge-slate ml-1">Demo</span></td>
+                        <td>
+                          <span x-show="row.source === 'opname'" class="badge badge-red mr-1">Opname</span>
+                          <button x-show="row.source !== 'opname'" class="font-semibold text-blue-600 hover:underline" @click="openProductionByRef(row.productionId)" x-text="row.productionCode"></button>
+                          <span x-show="row.source === 'opname'" class="font-semibold text-slate-700" x-text="row.productionCode"></span>
+                          <span x-show="row.corrected" class="badge badge-yellow ml-1">Dikoreksi</span><span x-show="row.demo" class="badge badge-slate ml-1">Demo</span>
+                        </td>
                         <td x-text="row.productName"></td>
                         <td x-text="row.warehouseName"></td>
                         <td><div class="font-semibold" x-text="row.materialName"></div><span class="sub" x-text="row.materialCode"></span></td>
-                        <td class="num" x-text="fmt(row.standardQty)"></td>
-                        <td class="num" x-text="fmt(row.actualQty)"></td>
+                        <td class="num" x-text="row.source === 'opname' ? '-' : fmt(row.standardQty)"></td>
+                        <td class="num" x-text="row.source === 'opname' ? '-' : fmt(row.actualQty)"></td>
                         <td class="num font-semibold" :class="row.varianceQty > 0 ? 'text-red-600' : (row.varianceQty < 0 ? 'text-emerald-600' : 'text-slate-500')" x-text="(row.varianceQty > 0 ? '+' : '') + fmt(row.varianceQty)"></td>
                         <td class="num" x-text="rp(row.price)"></td>
                         <td class="num font-semibold" :class="row.varianceValue > 0 ? 'text-red-600' : (row.varianceValue < 0 ? 'text-emerald-600' : 'text-slate-500')" x-text="rp(row.varianceValue)"></td>
@@ -6533,10 +6538,14 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="label">Tanggal <span class="req">*</span></label><input type="date" class="input" x-model="materialOpnameForm.date"></div>
-          <div><label class="label">Quantity Penyesuaian <span class="req">*</span></label><div class="input-group"><input type="number" class="input" x-model.number="materialOpnameForm.qty"><span class="addon" x-text="material(materialOpnameForm.materialId).unit"></span></div></div>
+          <div><label class="label">Quantity Penyesuaian <span class="req">*</span></label><div class="input-group"><input type="number" class="input" x-model.number="materialOpnameForm.qty" @input="$nextTick(() => { if (!(Number(materialOpnameForm.qty) < 0)) materialOpnameForm.setReject = false })"><span class="addon" x-text="material(materialOpnameForm.materialId).unit"></span></div></div>
         </div>
         <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs flex items-center justify-between"><span class="text-slate-500">Stok gudang saat ini</span><span class="font-semibold" x-text="fmt(materialOpnameWarehouseQty) + ' ' + material(materialOpnameForm.materialId).unit"></span></div>
         <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs flex items-center justify-between"><span class="text-slate-500">Stok setelah penyesuaian</span><span class="font-semibold" :class="materialOpnameWarehouseQty + Number(materialOpnameForm.qty) < 0 ? 'text-red-600' : 'text-emerald-600'" x-text="fmt(materialOpnameWarehouseQty + (Number(materialOpnameForm.qty) || 0)) + ' ' + material(materialOpnameForm.materialId).unit"></span></div>
+        <label x-show="Number(materialOpnameForm.qty) < 0" class="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50/60 px-3 py-2 text-xs">
+          <input type="checkbox" class="checkbox mt-0.5" x-model="materialOpnameForm.setReject">
+          <span><b class="text-slate-800">Set sebagai barang reject</b><span class="block text-slate-500 mt-0.5">Qty minus akan dicatat sebagai reject dan masuk ke tab Selisih.</span></span>
+        </label>
         <div><label class="label">Keterangan</label><textarea class="textarea" x-model="materialOpnameForm.description" placeholder="Contoh: hasil hitung fisik gudang"></textarea></div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="materialOpnameModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveMaterialOpname()">Simpan</button></div>
@@ -7645,7 +7654,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/vendor/lucide.min.js"></script>
-<script src="assets/app.js?v=20261218a"></script>
+<script src="assets/app.js?v=20261218b"></script>
 <script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>
