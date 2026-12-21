@@ -188,6 +188,9 @@
             <button class="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50" @click="go('settings'); userMenu = false">
               <i data-lucide="user" class="icon icon-sm"></i> Akun Saya
             </button>
+            <a href="guide/" target="_blank" class="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50" @click="userMenu = false">
+              <i data-lucide="book" class="icon icon-sm"></i> Panduan Penggunaan
+            </a>
             <a href="flow/" target="_blank" class="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50" @click="userMenu = false">
               <i data-lucide="file" class="icon icon-sm"></i> Alur Operasional
             </a>
@@ -337,37 +340,37 @@
             </div>
             <div class="card-body pt-0 grid grid-cols-1 md:grid-cols-2 gap-3">
               <div class="rounded-xl border border-slate-200 p-3.5">
-                <div class="flex items-center gap-2 text-sm font-semibold"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-purple-100 text-purple-600"><i data-lucide="truck" class="icon icon-sm"></i></span> Surat Jalan Pengiriman</div>
-                <div class="mt-3 space-y-2 text-xs">
-                  <div class="flex justify-between"><span class="text-slate-500">Belum diproses</span><span class="font-semibold text-amber-600" x-text="info.delivery.pending"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Selesai sebagian</span><span class="font-semibold text-blue-600" x-text="info.delivery.partial"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Selesai (Closed)</span><span class="font-semibold text-emerald-600" x-text="info.delivery.success"></span></div>
+                <button type="button" class="flex items-center gap-2 text-sm font-semibold text-left hover:text-blue-600" @click="openOperationalShortcut('delivery')"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-purple-100 text-purple-600"><i data-lucide="truck" class="icon icon-sm"></i></span> Surat Jalan Pengiriman</button>
+                <div class="mt-3 space-y-1 text-xs">
+                  <button type="button" class="w-full flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('delivery', 'pending')"><span class="text-slate-500">Belum diproses</span><span class="font-semibold text-amber-600" x-text="info.delivery.pending"></span></button>
+                  <button type="button" class="w-full flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('delivery', 'partial')"><span class="text-slate-500">Selesai sebagian</span><span class="font-semibold text-blue-600" x-text="info.delivery.partial"></span></button>
+                  <button type="button" class="w-full flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('delivery', 'success')"><span class="text-slate-500">Selesai (Closed)</span><span class="font-semibold text-emerald-600" x-text="info.delivery.success"></span></button>
                 </div>
               </div>
               <div class="rounded-xl border border-slate-200 p-3.5" x-show="dashboardAccess.receivables">
-                <div class="flex items-center gap-2 text-sm font-semibold"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-blue-600"><i data-lucide="file" class="icon icon-sm"></i></span> Surat Jalan Penagihan</div>
-                <div class="mt-3 space-y-2 text-xs">
-                  <div class="flex justify-between"><span class="text-slate-500">Belum diproses</span><span class="font-semibold text-amber-600" x-text="info.billing.pending"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Selesai (Closed)</span><span class="font-semibold text-emerald-600" x-text="info.billing.success"></span></div>
+                <button type="button" class="flex items-center gap-2 text-sm font-semibold text-left hover:text-blue-600" @click="openOperationalShortcut('billing')"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-blue-600"><i data-lucide="file" class="icon icon-sm"></i></span> Surat Jalan Penagihan</button>
+                <div class="mt-3 space-y-1 text-xs">
+                  <button type="button" class="w-full flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('billing', 'pending')"><span class="text-slate-500">Belum diproses</span><span class="font-semibold text-amber-600" x-text="info.billing.pending"></span></button>
+                  <button type="button" class="w-full flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('billing', 'success')"><span class="text-slate-500">Selesai (Closed)</span><span class="font-semibold text-emerald-600" x-text="info.billing.success"></span></button>
                 </div>
               </div>
               <div class="rounded-xl border border-slate-200 p-3.5">
-                <div class="flex items-center gap-2 text-sm font-semibold"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-sky-100 text-sky-600"><i data-lucide="receipt" class="icon icon-sm"></i></span> Invoice</div>
-                <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                  <div class="flex justify-between"><span class="text-slate-500">Pending</span><span class="font-semibold text-amber-600" x-text="info.invoice.pending"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Siap Kirim</span><span class="font-semibold text-blue-600" x-text="info.invoice.ready"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Dikirim</span><span class="font-semibold text-amber-600" x-text="info.invoice.shipping"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Parsial</span><span class="font-semibold text-blue-600" x-text="info.invoice.partial"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Selesai</span><span class="font-semibold text-emerald-600" x-text="info.invoice.success"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Batal</span><span class="font-semibold text-red-600" x-text="info.invoice.cancel"></span></div>
+                <button type="button" class="flex items-center gap-2 text-sm font-semibold text-left hover:text-blue-600" @click="openOperationalShortcut('invoice')"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-sky-100 text-sky-600"><i data-lucide="receipt" class="icon icon-sm"></i></span> Invoice</button>
+                <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                  <button type="button" class="flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('invoice', 'pending')"><span class="text-slate-500">Pending</span><span class="font-semibold text-amber-600" x-text="info.invoice.pending"></span></button>
+                  <button type="button" class="flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('invoice', 'ready')"><span class="text-slate-500">Siap Kirim</span><span class="font-semibold text-blue-600" x-text="info.invoice.ready"></span></button>
+                  <button type="button" class="flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('invoice', 'shipping')"><span class="text-slate-500">Dikirim</span><span class="font-semibold text-amber-600" x-text="info.invoice.shipping"></span></button>
+                  <button type="button" class="flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('invoice', 'partial')"><span class="text-slate-500">Parsial</span><span class="font-semibold text-blue-600" x-text="info.invoice.partial"></span></button>
+                  <button type="button" class="flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('invoice', 'success')"><span class="text-slate-500">Selesai</span><span class="font-semibold text-emerald-600" x-text="info.invoice.success"></span></button>
+                  <button type="button" class="flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('invoice', 'cancel')"><span class="text-slate-500">Batal</span><span class="font-semibold text-red-600" x-text="info.invoice.cancel"></span></button>
                 </div>
               </div>
               <div class="rounded-xl border border-slate-200 p-3.5">
-                <div class="flex items-center gap-2 text-sm font-semibold"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-rose-100 text-rose-600"><i data-lucide="refresh-cw" class="icon icon-sm"></i></span> Return</div>
-                <div class="mt-3 space-y-2 text-xs">
-                  <div class="flex justify-between"><span class="text-slate-500">Return Aktif</span><span class="font-semibold text-amber-600" x-text="info.return.pending"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Selesai</span><span class="font-semibold text-emerald-600" x-text="info.return.return"></span></div>
-                  <div class="flex justify-between"><span class="text-slate-500">Ditolak / Batal</span><span class="font-semibold text-red-600" x-text="info.return.discard"></span></div>
+                <button type="button" class="flex items-center gap-2 text-sm font-semibold text-left hover:text-blue-600" @click="openOperationalShortcut('return')"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-rose-100 text-rose-600"><i data-lucide="refresh-cw" class="icon icon-sm"></i></span> Return</button>
+                <div class="mt-3 space-y-1 text-xs">
+                  <button type="button" class="w-full flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('return', 'pending')"><span class="text-slate-500">Return Aktif</span><span class="font-semibold text-amber-600" x-text="info.return.pending"></span></button>
+                  <button type="button" class="w-full flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('return', 'return')"><span class="text-slate-500">Selesai</span><span class="font-semibold text-emerald-600" x-text="info.return.return"></span></button>
+                  <button type="button" class="w-full flex justify-between rounded-md px-1 -mx-1 py-0.5 text-left hover:bg-slate-50" @click="openOperationalShortcut('return', 'discard')"><span class="text-slate-500">Ditolak / Batal</span><span class="font-semibold text-red-600" x-text="info.return.discard"></span></button>
                 </div>
               </div>
             </div>
@@ -904,6 +907,7 @@
             </select>
             <select class="select w-40" x-model="orderPaymentFilter"><option value="">Semua Metode</option><option>Tunai</option><option>Kredit</option><option>Transfer</option><option>Sample gratis</option></select>
             <select class="select w-44" x-model="orderStatus"><option value="">Status</option><option value="pending_approval">Belum disetujui</option><option value="pending">Belum diproses</option><option value="already">Siap dikirim</option><option value="holding">Ditahan</option><option value="shipping">Dikirim</option><option value="success">Selesai</option><option value="partial">Selesai sebagian</option><option value="rejected">Ditolak</option><option value="cancel">Dibatalkan</option></select>
+            <select class="select w-40" x-model="orderPaymentStatus"><option value="">Status Bayar</option><option value="unpaid">Belum bayar</option><option value="partial">Parsial</option><option value="paid">Lunas</option></select>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs text-slate-500" x-show="selectedOrderIds.length > 0"><b x-text="selectedOrderIds.length"></b> dipilih</span>
@@ -1349,6 +1353,7 @@
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <div class="input-icon w-56"><i data-lucide="search" class="icon icon-sm"></i><input class="input" placeholder="Cari return / pelanggan..." x-model="returnSearch"></div>
           <select class="select w-52" x-model="returnStatus"><option value="">Semua Status</option><option value="pending_approval">Menunggu Persetujuan</option><option value="pickup">Perlu Dijemput</option><option value="received">Menunggu Inspeksi</option><option value="waiting_replacement">Menunggu Pengganti</option><option value="done">Selesai</option><option value="rejected">Ditolak</option><option value="cancelled">Dibatalkan</option></select>
+          <select class="select w-44" x-model="returnQuickFilter"><option value="">Semua Kelompok</option><option value="active">Return Aktif</option><option value="done">Selesai</option><option value="discard">Ditolak / Batal</option></select>
         </div>
         <div class="lg:hidden space-y-2">
           <template x-for="(r, i) in filteredReturns" :key="r.id">
@@ -5963,16 +5968,17 @@
 
         <div x-show="receivableTab === 'collections'">
           <div class="flex flex-wrap items-center justify-end gap-2 mb-3">
+            <select class="select w-44" x-model="collectionStatusFilter"><option value="">Semua Status</option><option value="pending">Belum diproses</option><option value="success">Selesai (Closed)</option></select>
             <button class="btn btn-primary" @click="startCollectionCreate()"><i data-lucide="plus" class="icon icon-sm"></i> Buat Penagihan</button>
           </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>#</th><th>Debt ID</th><th>Sales</th><th>Tanggal</th><th class="num">Nilai Utang</th><th class="num">Dibayar</th><th class="num">Sisa Utang</th><th>Status</th><th class="actions">Action</th></tr></thead>
               <tbody>
-                <template x-for="(c, i) in collections" :key="c.id">
+                <template x-for="(c, i) in filteredCollections" :key="c.id">
                   <tr><td x-text="i + 1"></td><td class="font-semibold" x-text="c.code"></td><td><span class="flex items-center gap-2"><span class="avatar" x-text="initials(c.sales)"></span><span x-text="c.sales"></span></span></td><td x-text="dateShort(c.date)"></td><td class="num" x-text="rp(c.total)"></td><td class="num" x-text="rp(c.paid)"></td><td class="num text-amber-600" x-text="rp(c.unpaid)"></td><td><span class="badge" :class="statusBadge(c.status)" x-text="statusLabel(c.status)"></span></td><td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'collections', c)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td></tr>
                 </template>
-                <tr x-show="collections.length === 0"><td colspan="9"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada penagihan</div><div class="text-xs text-slate-400">Buat penagihan dari piutang aktif untuk memulai.</div></div></td></tr>
+                <tr x-show="filteredCollections.length === 0"><td colspan="9"><div class="empty"><i data-lucide="folder-search" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada penagihan</div><div class="text-xs text-slate-400">Buat penagihan dari piutang aktif untuk memulai.</div></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -7654,7 +7660,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/vendor/lucide.min.js"></script>
-<script src="assets/app.js?v=20261218b"></script>
+<script src="assets/app.js?v=20261219d"></script>
 <script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>

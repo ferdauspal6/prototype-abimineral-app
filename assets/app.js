@@ -233,16 +233,17 @@ function seedData() {
   const customerPriceTypeMap = { c1:'pt1', c2:'pt2', c3:'pt1', c4:'pt3', c5:'pt1', c6:'pt4', c7:'pt2', c8:'pt1', c9:'pt1' };
   customers.forEach(customer => { customer.priceTypeId = customerPriceTypeMap[customer.id] || 'pt1'; });
 
-  const units = ['Pcs', 'Krt', 'Box', 'Sak', 'Kg', 'Roll', 'Liter', 'Set'];
+  const units = ['Pcs', 'Krt', 'Box', 'Sak', 'Kg', 'Roll', 'Liter', 'Set', 'Unit'];
 
   const categories = [
     { id:'cat1', code:'KAT-0001', name:'Cup', type:'product', description:'Produk kemasan cup', status:true },
     { id:'cat2', code:'KAT-0002', name:'Botol', type:'product', description:'Produk kemasan botol', status:true },
     { id:'cat3', code:'KAT-0003', name:'Botol', type:'material', description:'Bahan botol kosong', status:true },
-    { id:'cat4', code:'KAT-0004', name:'Cup', type:'material', description:'Bahan cup kosong', status:true },
-    { id:'cat5', code:'KAT-0005', name:'Label', type:'material', description:'Label dan stiker', status:true },
-    { id:'cat6', code:'KAT-0006', name:'Kemasan', type:'material', description:'Karton dan kemasan', status:true },
-    { id:'cat7', code:'KAT-0007', name:'Aksesoris', type:'material', description:'Lid, straw, dan lakban', status:true }
+    { id:'cat4', code:'KAT-0004', name:'Cup', type:'material', description:'Bahan cup dan lid kosong', status:true },
+    { id:'cat5', code:'KAT-0005', name:'Shrink', type:'material', description:'Plastik shrink kemasan', status:true },
+    { id:'cat6', code:'KAT-0006', name:'Kemasan', type:'material', description:'Karton dan box kemasan', status:true },
+    { id:'cat7', code:'KAT-0007', name:'Aksesoris', type:'material', description:'Straw, lakban, dan tutup botol', status:true },
+    { id:'cat8', code:'KAT-0008', name:'Alat', type:'material', description:'Alat dan filter operasional', status:true }
   ];
 
   const products = [
@@ -263,22 +264,24 @@ function seedData() {
   });
 
   const materials = [
-    { id:'mat1', code:'BRG-0001', name:'Botol PET 600 ml', categoryId:'cat3', unit:'Pcs', purchasePrice:800, minStock:1000, stock:0, status:true, description:'Botol kosong 600 ml' },
-    { id:'mat2', code:'BRG-0002', name:'Cup 220 ml', categoryId:'cat4', unit:'Pcs', purchasePrice:132, minStock:2000, stock:0, status:true, description:'Cup kosong 220 ml' },
-    { id:'mat3', code:'BRG-0003', name:'Label 330 ml', categoryId:'cat5', unit:'Pcs', purchasePrice:100, minStock:3000, stock:0, status:true, description:'Label botol 330 ml' },
-    { id:'mat4', code:'BRG-0004', name:'Karton Box', categoryId:'cat6', unit:'Pcs', purchasePrice:3309, minStock:300, stock:0, status:true, description:'Karton kemasan produk' },
-    { id:'mat5', code:'BRG-0005', name:'LID 220 ml', categoryId:'cat4', unit:'Pcs', purchasePrice:39, minStock:1000, stock:0, status:true, description:'Tutup cup 220 ml' },
-    { id:'mat6', code:'BRG-0006', name:'Straw', categoryId:'cat7', unit:'Pcs', purchasePrice:15, minStock:1000, stock:0, status:true, description:'Sedotan produk cup' },
-    { id:'mat7', code:'BRG-0007', name:'Lakban', categoryId:'cat7', unit:'Pcs', purchasePrice:31, minStock:20, stock:0, status:true, description:'Lakban kemasan' },
-    { id:'mat8', code:'BRG-0008', name:'Botol PET 330 ml', categoryId:'cat3', unit:'Pcs', purchasePrice:836, minStock:1000, stock:0, status:true, description:'Botol kosong 330 ml' },
-    { id:'mat9', code:'BRG-0009', name:'Tutup Botol', categoryId:'cat7', unit:'Pcs', purchasePrice:122, minStock:1000, stock:0, status:true, description:'Tutup botol 330/600 ml' },
-    { id:'mat10', code:'BRG-0010', name:'Shiring', categoryId:'cat7', unit:'Pcs', purchasePrice:46, minStock:1000, stock:0, status:true, description:'Shiring botol' },
-    { id:'mat11', code:'BRG-0011', name:'Box 600 ml', categoryId:'cat6', unit:'Pcs', purchasePrice:4667, minStock:100, stock:0, status:true, description:'Karton box botol 600 ml' },
-    { id:'mat12', code:'BRG-0012', name:'Box 330 ml', categoryId:'cat6', unit:'Pcs', purchasePrice:3314, minStock:100, stock:0, status:true, description:'Karton box botol 330 ml' },
-    { id:'mat13', code:'BRG-0013', name:'Lakban 600 ml', categoryId:'cat7', unit:'Pcs', purchasePrice:32, minStock:20, stock:0, status:true, description:'Lakban khusus kemasan 600 ml' },
-    { id:'mat14', code:'BRG-0014', name:'Mesin Filling', categoryId:'cat7', unit:'Unit', purchasePrice:15000000, minStock:1, stock:2, itemType:'tool', status:true, description:'Mesin filling produksi' },
-    { id:'mat15', code:'BRG-0015', name:'Hand Pallet', categoryId:'cat7', unit:'Unit', purchasePrice:3500000, minStock:1, stock:3, itemType:'tool', status:true, description:'Hand pallet gudang' },
-    { id:'mat16', code:'BRG-0016', name:'Kompresor', categoryId:'cat7', unit:'Unit', purchasePrice:8000000, minStock:1, stock:1, itemType:'tool', status:true, description:'Kompresor angin produksi' }
+    { id:'mat2', code:'BRG-0001', name:'Cup 220 ml', categoryId:'cat4', unit:'Pcs', purchasePrice:132, minStock:2000, stock:0, itemType:'material', status:true, description:'Cup kemasan 220 ml' },
+    { id:'mat5', code:'BRG-0002', name:'Lid Cup 220 ml', categoryId:'cat4', unit:'Pcs', purchasePrice:39, minStock:1000, stock:0, itemType:'material', status:true, description:'Tutup cup 220 ml' },
+    { id:'mat6', code:'BRG-0003', name:'Straw', categoryId:'cat7', unit:'Pcs', purchasePrice:15, minStock:1000, stock:0, itemType:'material', status:true, description:'Sedotan produk cup' },
+    { id:'mat4', code:'BRG-0004', name:'Box 220 ml', categoryId:'cat6', unit:'Pcs', purchasePrice:3309, minStock:300, stock:0, itemType:'material', status:true, description:'Karton box produk cup 220 ml' },
+    { id:'mat7', code:'BRG-0005', name:'Lakban', categoryId:'cat7', unit:'Pcs', purchasePrice:31, minStock:20, stock:0, itemType:'material', status:true, description:'Lakban kemasan' },
+    { id:'mat8', code:'BRG-0006', name:'Botol 330 ml', categoryId:'cat3', unit:'Pcs', purchasePrice:836, minStock:1000, stock:0, itemType:'material', status:true, description:'Botol kosong 330 ml' },
+    { id:'mat10', code:'BRG-0007', name:'Shrink 330 ml', categoryId:'cat5', unit:'Pcs', purchasePrice:46, minStock:1000, stock:0, itemType:'material', status:true, description:'Plastik shrink botol 330 ml' },
+    { id:'mat12', code:'BRG-0008', name:'Box 330 ml', categoryId:'cat6', unit:'Pcs', purchasePrice:3314, minStock:100, stock:0, itemType:'material', status:true, description:'Karton box botol 330 ml' },
+    { id:'mat9', code:'BRG-0009', name:'Tutup Botol', categoryId:'cat7', unit:'Pcs', purchasePrice:122, minStock:1000, stock:0, itemType:'material', status:true, description:'Tutup botol 330/600 ml' },
+    { id:'mat1', code:'BRG-0010', name:'Botol 600 ml', categoryId:'cat3', unit:'Pcs', purchasePrice:800, minStock:1000, stock:0, itemType:'material', status:true, description:'Botol kosong 600 ml' },
+    { id:'mat3', code:'BRG-0011', name:'Shrink 600 ml', categoryId:'cat5', unit:'Pcs', purchasePrice:46, minStock:1000, stock:0, itemType:'material', status:true, description:'Plastik shrink botol 600 ml' },
+    { id:'mat11', code:'BRG-0012', name:'Box 600 ml', categoryId:'cat6', unit:'Pcs', purchasePrice:4667, minStock:100, stock:0, itemType:'material', status:true, description:'Karton box botol 600 ml' },
+    { id:'mat14', code:'BRG-0013', name:'Silinder', categoryId:'cat8', unit:'Unit', purchasePrice:0, minStock:0, stock:0, itemType:'tool', status:true, description:'Alat silinder' },
+    { id:'mat15', code:'BRG-0014', name:'Filter RO', categoryId:'cat8', unit:'Unit', purchasePrice:0, minStock:0, stock:0, itemType:'tool', status:true, description:'Filter RO' },
+    { id:'mat16', code:'BRG-0015', name:'CTO', categoryId:'cat8', unit:'Unit', purchasePrice:0, minStock:0, stock:0, itemType:'tool', status:true, description:'Filter CTO' },
+    { id:'mat17', code:'BRG-0016', name:'Filter 01 CP', categoryId:'cat8', unit:'Unit', purchasePrice:0, minStock:0, stock:0, itemType:'tool', status:true, description:'Filter 01 CP' },
+    { id:'mat18', code:'BRG-0017', name:'Bioceramic', categoryId:'cat8', unit:'Unit', purchasePrice:0, minStock:0, stock:0, itemType:'tool', status:true, description:'Filter bioceramic' },
+    { id:'mat19', code:'BRG-0018', name:'Filter 01', categoryId:'cat8', unit:'Unit', purchasePrice:0, minStock:0, stock:0, itemType:'tool', status:true, description:'Filter 01' }
   ];
 
   materials.forEach(material => {
@@ -287,9 +290,10 @@ function seedData() {
   });
 
   const suppliers = [
-    { id:'sup1', code:'SUP-0001', name:'PT Sumber Kemasan', contact:'Budi Hartono', phone:'081122334455', email:'sales@sumberkemasan.co.id', address:'Kawasan Industri Blok A-12, Balikpapan', paymentTerms:'30 hari', paymentScheme:'credit', paymentDays:30, defaultDpAmount:0, status:true, notes:'Supplier botol dan cup' },
-    { id:'sup2', code:'SUP-0002', name:'CV Aneka Botol', contact:'Siti Rahma', phone:'081255667788', email:'order@anekabotol.co.id', address:'Jl. Soekarno Hatta No. 77, Balikpapan', paymentTerms:'14 hari', paymentScheme:'credit', paymentDays:14, defaultDpAmount:0, status:true, notes:'' },
-    { id:'sup3', code:'SUP-0003', name:'PT Cetak Label Nusantara', contact:'Andi Wijaya', phone:'081399887766', email:'produksi@cetaklabel.co.id', address:'Jl. Mulawarman No. 45, Samarinda', paymentTerms:'Cash', paymentScheme:'full', paymentDays:0, defaultDpAmount:0, status:true, notes:'Supplier label dan stiker' }
+    { id:'sup1', code:'SUP-0001', name:'PT. Aneka Box', contact:'', phone:'', email:'', address:'', paymentTerms:'30 hari', paymentScheme:'credit', paymentDays:30, defaultDpAmount:0, status:true, notes:'Supplier bahan baku: Cup, Lid, Straw, Lakban, Botol, Tutup Botol, Shrink, Box' },
+    { id:'sup2', code:'SUP-0002', name:'PT. Hokkan Deltapack', contact:'', phone:'', email:'', address:'', paymentTerms:'30 hari', paymentScheme:'credit', paymentDays:30, defaultDpAmount:0, status:true, notes:'Supplier bahan baku: Cup 220 ml, Straw' },
+    { id:'sup3', code:'SUP-0003', name:'CV. Wirausaha', contact:'', phone:'', email:'', address:'', paymentTerms:'30 hari', paymentScheme:'credit', paymentDays:30, defaultDpAmount:0, status:true, notes:'Supplier bahan baku: Straw' },
+    { id:'sup4', code:'SUP-0004', name:'PT. Sentral Kemasindo', contact:'', phone:'', email:'', address:'', paymentTerms:'30 hari', paymentScheme:'credit', paymentDays:30, defaultDpAmount:0, status:true, notes:'Supplier bahan baku: Box 220 ml' }
   ];
 
   const recipes = [
@@ -305,9 +309,9 @@ function seedData() {
     { id:'rec10', productId:'p2', materialId:'mat7', qtyPerUnit:2 },
     { id:'rec11', productId:'p3', materialId:'mat1', qtyPerUnit:24 },
     { id:'rec12', productId:'p3', materialId:'mat9', qtyPerUnit:24 },
-    { id:'rec13', productId:'p3', materialId:'mat10', qtyPerUnit:24 },
+    { id:'rec13', productId:'p3', materialId:'mat3', qtyPerUnit:24 },
     { id:'rec14', productId:'p3', materialId:'mat11', qtyPerUnit:1 },
-    { id:'rec15', productId:'p3', materialId:'mat13', qtyPerUnit:2 }
+    { id:'rec15', productId:'p3', materialId:'mat7', qtyPerUnit:2 }
   ];
   const productions = [];
   const productionLogs = [];
@@ -424,18 +428,44 @@ function seedData() {
   const hppBulanan = [];
 
   const employees = [
-    { id:'emp1', nip:'EMP-0001', pin:'1001', name:'Rizky Pratama', group:'Produksi', position:'Operator Mesin', joinDate:'2024-02-01', status:true, resignDate:'', basicSalary:3200000, mealPerDay:20000, bank:'BCA', accountNumber:'', note:'' },
-    { id:'emp2', nip:'EMP-0002', pin:'1002', name:'Dedi Kurniawan', group:'Produksi', position:'Helper Mesin', joinDate:'2024-05-10', status:true, resignDate:'', basicSalary:2800000, mealPerDay:20000, bank:'BCA', accountNumber:'', note:'' },
-    { id:'emp3', nip:'EMP-0003', pin:'1003', name:'Siti Aminah', group:'Produksi', position:'Pengemasan', joinDate:'2023-08-15', status:true, resignDate:'', basicSalary:3000000, mealPerDay:20000, bank:'Mandiri', accountNumber:'', note:'' },
-    { id:'emp4', nip:'EMP-0004', pin:'1004', name:'Bayu Saputra', group:'Produksi', position:'Operator Mesin', joinDate:'2025-01-06', status:true, resignDate:'', basicSalary:3100000, mealPerDay:20000, bank:'BCA', accountNumber:'', note:'' },
-    { id:'emp5', nip:'EMP-0005', pin:'1005', name:'Nadia Putri', group:'Operasional', position:'Admin', joinDate:'2023-03-01', status:true, resignDate:'', basicSalary:3000000, mealPerDay:20000, bank:'BCA', accountNumber:'', note:'' },
-    { id:'emp6', nip:'EMP-0006', pin:'1006', name:'Fajar Hidayat', group:'Operasional', position:'Akunting', joinDate:'2022-11-14', status:true, resignDate:'', basicSalary:3300000, mealPerDay:20000, bank:'BRI', accountNumber:'', note:'' },
-    { id:'emp7', nip:'EMP-0007', pin:'1007', name:'Yoga Maulana', group:'Operasional', position:'Logistik', joinDate:'2024-07-01', status:true, resignDate:'', basicSalary:2900000, mealPerDay:20000, bank:'BCA', accountNumber:'', note:'' },
-    { id:'emp8', nip:'EMP-0008', pin:'1008', name:'Intan Permata', group:'Operasional', position:'Sales', joinDate:'2024-09-02', status:true, resignDate:'', basicSalary:3100000, mealPerDay:20000, bank:'Mandiri', accountNumber:'', note:'' },
-    { id:'emp9', nip:'EMP-0009', pin:'1009', name:'Hendra Wijaya', group:'Manager', position:'Manager Operasional', joinDate:'2021-01-04', status:true, resignDate:'', basicSalary:6000000, mealPerDay:20000, bank:'BCA', accountNumber:'', note:'' },
-    { id:'emp10', nip:'EMP-0010', pin:'1010', name:'Lestari Wulandari', group:'Supervisor', position:'Supervisor Produksi', joinDate:'2022-04-11', status:true, resignDate:'', basicSalary:4500000, mealPerDay:20000, bank:'BRI', accountNumber:'', note:'' }
+    { id:'emp1', nip:'202309001', pin:'', name:'Rini Wulandari Ramli', group:'Operasional', position:'Admin', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:4000000, mealPerDay:20000, bank:'BSI', accountNumber:'8757887100', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'Baru', photo:'' },
+    { id:'emp2', nip:'202311001', pin:'2', name:'Fahri Husaini', group:'Operasional', position:'Pemasaran', contractType:'Tetap', joinDate:'2023-10-31', status:true, resignDate:'', basicSalary:4000000, mealPerDay:20000, bank:'BSI', accountNumber:'7253843106', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp3', nip:'202309003', pin:'3', name:'Rudi', group:'Produksi', position:'Kepala Teknisi', contractType:'Kontrak', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7253567079', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp4', nip:'202309005', pin:'5', name:'Irwan Kamaruddin', group:'Operasional', position:'Supir', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:3000000, mealPerDay:20000, bank:'BSI', accountNumber:'7253564754', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp5', nip:'202309006', pin:'6', name:'Badaruddin', group:'Produksi', position:'Operator Mesin', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:3000000, mealPerDay:20000, bank:'BSI', accountNumber:'6831427980', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp6', nip:'202309008', pin:'8', name:'M. Nawir', group:'Operasional', position:'Driver', contractType:'Kontrak', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp7', nip:'202407001', pin:'', name:'Taufik Maulana', group:'Supervisor', position:'Supervisor', contractType:'Tetap', joinDate:'2024-07-21', status:true, resignDate:'', basicSalary:4000000, mealPerDay:20000, bank:'BSI', accountNumber:'7279076197', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp8', nip:'202309010', pin:'10', name:'Zaki Zain', group:'Operasional', position:'Supir', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:2600000, mealPerDay:20000, bank:'BSI', accountNumber:'7253654688', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp9', nip:'202309011', pin:'11', name:'Ali Zainal Abidin', group:'Operasional', position:'Helper Supir', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:2500000, mealPerDay:20000, bank:'BSI', accountNumber:'7253421139', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp10', nip:'202309012', pin:'12', name:'Ahmad Khairani', group:'Produksi', position:'Pengemasan Lakban', contractType:'Kontrak', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7253567125', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp11', nip:'202309013', pin:'13', name:'Ahmad Sirajuddin', group:'Produksi', position:'Pengemasan Lakban', contractType:'Kontrak', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7253618749', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp12', nip:'202309014', pin:'', name:'Hairul', group:'Operasional', position:'Kepala Gudang', contractType:'Kontrak', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7253573389', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp13', nip:'202309015', pin:'15', name:'Noor Haliza', group:'Produksi', position:'Pengemasan Botol', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:1500000, mealPerDay:20000, bank:'BSI', accountNumber:'7253416135', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp14', nip:'202309016', pin:'16', name:'Linda Pratiwi', group:'Produksi', position:'Pengemasan Botol', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:1800000, mealPerDay:20000, bank:'BSI', accountNumber:'7253416178', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp15', nip:'202309017', pin:'17', name:'Miftahul Janah', group:'Produksi', position:'Pengemasan Botol', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:1500000, mealPerDay:20000, bank:'BSI', accountNumber:'7253406188', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp16', nip:'202309018', pin:'18', name:'Halimatussidikia', group:'Produksi', position:'Pengemasan Cup', contractType:'Kontrak', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7253416151', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp17', nip:'202309019', pin:'19', name:'Ria Safitri', group:'Produksi', position:'Pengemasan Cup', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:1500000, mealPerDay:20000, bank:'BSI', accountNumber:'7253567095', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp18', nip:'202309020', pin:'', name:'Syaripuddin', group:'Operasional', position:'Security & Helper Teknisi', contractType:'Tetap', joinDate:'2023-09-14', status:true, resignDate:'', basicSalary:2980000, mealPerDay:20000, bank:'BSI', accountNumber:'7253524396', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp19', nip:'202309021', pin:'21', name:'Nurul Sukma', group:'Produksi', position:'Pengemasan Cup', contractType:'Tetap', joinDate:'2023-09-17', status:true, resignDate:'', basicSalary:1500000, mealPerDay:20000, bank:'BSI', accountNumber:'7253567141', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp20', nip:'202309022', pin:'22', name:'Khairun Nisa', group:'Produksi', position:'Pengemasan Cup', contractType:'Tetap', joinDate:'2023-09-17', status:true, resignDate:'', basicSalary:1500000, mealPerDay:20000, bank:'BSI', accountNumber:'7253407055', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp21', nip:'202309023', pin:'', name:'Novy Rahmayanti', group:'Produksi', position:'Pengemasan Cup', contractType:'Kontrak', joinDate:'2023-09-18', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp22', nip:'202309024', pin:'', name:'Nor Rahmi', group:'Produksi', position:'Pengemasan Cup', contractType:'Kontrak', joinDate:'2023-09-19', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7253567109', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp23', nip:'202309025', pin:'', name:'M. Zainuddin', group:'Operasional', position:'Marketing', contractType:'Kontrak', joinDate:'2023-09-17', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'8292106650', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp24', nip:'202310001', pin:'', name:'Agus Salim', group:'Produksi', position:'Kepala Teknisi', contractType:'Tetap', joinDate:'2023-10-01', status:true, resignDate:'', basicSalary:4000000, mealPerDay:20000, bank:'BSI', accountNumber:'7253564703', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp25', nip:'202405002', pin:'', name:'Suriyanto', group:'Manager', position:'Branch Manager', contractType:'Tetap', joinDate:'2024-05-15', status:true, resignDate:'', basicSalary:6000000, mealPerDay:0, bank:'BSI', accountNumber:'7586237400', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp26', nip:'202501001', pin:'', name:'Achmad Riyanto', group:'Produksi', position:'Helper Operator Mesin', contractType:'Tetap', joinDate:'2025-01-20', status:true, resignDate:'', basicSalary:2700000, mealPerDay:20000, bank:'BSI', accountNumber:'7298980888', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp27', nip:'202406011', pin:'', name:'Andi Muh Dahlan', group:'Operasional', position:'Helper Supir', contractType:'Tetap', joinDate:'2024-06-10', status:true, resignDate:'', basicSalary:2500000, mealPerDay:20000, bank:'BSI', accountNumber:'7275394887', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp28', nip:'202504001', pin:'', name:'Darussalam', group:'Operasional', position:'Helper Supir', contractType:'Tetap', joinDate:'2025-04-27', status:true, resignDate:'', basicSalary:2700000, mealPerDay:20000, bank:'BSI', accountNumber:'7307837988', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp29', nip:'202507001', pin:'', name:'Viola Amara Valiza', group:'Produksi', position:'Pengemasan Cup', contractType:'Tetap', joinDate:'2025-07-02', status:true, resignDate:'', basicSalary:1500000, mealPerDay:20000, bank:'BSI', accountNumber:'7316385146', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
+    { id:'emp30', nip:'202508001', pin:'', name:'Rizki Sayid Fadillah', group:'Operasional', position:'Supir', contractType:'Kontrak', joinDate:'2025-08-06', status:false, resignDate:'2026-10-31', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7324447247', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF', photo:'' },
+    { id:'emp31', nip:'202510001', pin:'', name:'Muh Qadar', group:'Produksi', position:'Pengemasan Lakban', contractType:'Kontrak', joinDate:'2025-10-05', status:false, resignDate:'2026-02-05', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7330892085', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF', photo:'' },
+    { id:'emp32', nip:'202602001', pin:'', name:'Mursidi', group:'Produksi', position:'Pengemasan Lakban', contractType:'Kontrak', joinDate:'2026-02-26', status:true, resignDate:'', basicSalary:0, mealPerDay:0, bank:'BSI', accountNumber:'7330892085', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NON STAFF • Gaji belum tercantum di sheet GAJI', photo:'' },
+    { id:'emp33', nip:'202611001', pin:'', name:'Muhammad Riswan', group:'Produksi', position:'Helper Lakban', contractType:'Tetap', joinDate:'2026-10-31', status:true, resignDate:'', basicSalary:1800000, mealPerDay:20000, bank:'BSI', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NIK sumber duplikat (202611001)', photo:'' },
+    { id:'emp34', nip:'202611001-2', pin:'', name:'Muhammad Rahmanuddin', group:'Operasional', position:'Kepala Gudang', contractType:'Tetap', joinDate:'', status:true, resignDate:'', basicSalary:2800000, mealPerDay:20000, bank:'BSI', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NIK sumber duplikat (202611001)', photo:'' },
+    { id:'emp35', nip:'202611001-3', pin:'', name:'Muhammad Riduan', group:'Operasional', position:'Helper Supir', contractType:'Tetap', joinDate:'', status:true, resignDate:'', basicSalary:2300000, mealPerDay:20000, bank:'BSI', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NIK sumber duplikat (202611001)', photo:'' },
+    { id:'emp36', nip:'202611001-4', pin:'', name:'Amriadi', group:'Operasional', position:'Pemasaran', contractType:'Tetap', joinDate:'2026-04-30', status:true, resignDate:'', basicSalary:4000000, mealPerDay:20000, bank:'BSI', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'NIK sumber duplikat (202611001)', photo:'' },
+    { id:'emp37', nip:'202611002', pin:'', name:'Ridani', group:'Produksi', position:'Helper Operator Mesin', contractType:'Tetap', joinDate:'2026-11-16', status:true, resignDate:'', basicSalary:2700000, mealPerDay:20000, bank:'BSI', accountNumber:'7330892085', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' }
   ];
-
   const hrSettings = {
     hkStandar:26,
     mealDefault:20000,
@@ -2687,6 +2717,10 @@ function app() {
       this.canvasMode = params.has('canvas');
       this.canvasScreenId = params.get('canvas');
       this.loadStore();
+      const clientDataChanged = this.ensureClientMasterData();
+      const clientEmployeeChanged = this.ensureClientEmployeeData();
+      const employeePinsChanged = this.ensureEmployeePins();
+      if (clientDataChanged || clientEmployeeChanged || employeePinsChanged) this.saveStore();
       try {
         const savedGroups = JSON.parse(localStorage.getItem('abi-nav-collapsed') || '[]');
         const legacyGroupTitles = { HR:'Kepegawaian (HR)', Logistik:'Stok & Produksi' };
@@ -4233,6 +4267,45 @@ function app() {
         discard: returns.filter(r => ['rejected','cancelled'].includes(r.status)).length
       };
       return { delivery, billing, invoice, return:returnsSummary };
+    },
+    openOperationalShortcut(section, key = '') {
+      if (section === 'delivery') {
+        this.deliverySearch = '';
+        this.deliveryStatus = key === 'pending' ? 'pending' : key === 'partial' ? 'shipping' : key === 'success' ? 'success' : '';
+        this.go('deliveries');
+        return;
+      }
+      if (section === 'billing') {
+        this.receivableSearch = '';
+        this.collectionStatusFilter = key === 'pending' ? 'pending' : key === 'success' ? 'success' : '';
+        this.receivableTab = 'collections';
+        this.go('receivables');
+        return;
+      }
+      if (section === 'invoice') {
+        this.orderSearch = '';
+        this.orderDate = '';
+        this.orderCustomerIds = [];
+        this.orderSales = this.role === 'Sales' ? this.currentUser : '';
+        this.orderPaymentFilter = '';
+        this.orderPaymentStatus = '';
+        this.orderStatus = '';
+        this.orderListView = 'all';
+        if (key === 'pending') this.orderStatus = 'pending';
+        else if (key === 'ready') this.orderStatus = 'already';
+        else if (key === 'shipping') this.orderStatus = 'shipping';
+        else if (key === 'partial') this.orderPaymentStatus = 'partial';
+        else if (key === 'success') this.orderStatus = 'success';
+        else if (key === 'cancel') this.orderStatus = 'cancel';
+        this.go('orders');
+        return;
+      }
+      if (section === 'return') {
+        this.returnSearch = '';
+        this.returnStatus = '';
+        this.returnQuickFilter = key === 'pending' ? 'active' : key === 'return' ? 'done' : key === 'discard' ? 'discard' : '';
+        this.go('returns');
+      }
     },
     get dashboardAccess() {
       return {
@@ -10770,6 +10843,11 @@ function app() {
     employee(id) { return (this.employees || []).find(item => item.id === id) || {}; },
     employeeName(id) { return this.employee(id).name || '-'; },
     get employeesActive() { return (this.employees || []).filter(employee => employee.status).sort((a, b) => String(a.nip).localeCompare(String(b.nip))); },
+    employeeMealRate(employee) {
+      const value = employee && employee.mealPerDay;
+      if (value !== undefined && value !== null && value !== '') return Number(value) || 0;
+      return Number(this.hrSettings.mealDefault) || 20000;
+    },
     get filteredEmployees() {
       const q = String(this.employeeSearch || '').toLowerCase();
       return (this.employees || []).filter(employee => {
@@ -10816,7 +10894,7 @@ function app() {
     openEmployee(employee = null) {
       this.employeeEditId = employee ? employee.id : null;
       this.employeeForm = employee
-        ? { nip:employee.nip, pin:employee.pin || '', name:employee.name, group:employee.group, position:employee.position, contractType:employee.contractType || 'Tetap', joinDate:employee.joinDate || todayISO(), status:employee.status !== false, resignDate:employee.resignDate || '', basicSalary:Number(employee.basicSalary) || 0, mealPerDay:Number(employee.mealPerDay) || Number(this.hrSettings.mealDefault) || 20000, bank:employee.bank || '', accountNumber:employee.accountNumber || '', bpjsKetenagakerjaan:employee.bpjsKetenagakerjaan || '', bpjsKesehatan:employee.bpjsKesehatan || '', note:employee.note || '', photo:employee.photo || '' }
+        ? { nip:employee.nip, pin:employee.pin || '', name:employee.name, group:employee.group, position:employee.position, contractType:employee.contractType || 'Tetap', joinDate:employee.joinDate || todayISO(), status:employee.status !== false, resignDate:employee.resignDate || '', basicSalary:Number(employee.basicSalary) || 0, mealPerDay:this.employeeMealRate(employee), bank:employee.bank || '', accountNumber:employee.accountNumber || '', bpjsKetenagakerjaan:employee.bpjsKetenagakerjaan || '', bpjsKesehatan:employee.bpjsKesehatan || '', note:employee.note || '', photo:employee.photo || '' }
         : { nip:'', pin:'', name:'', group:'Produksi', position:'Operator Mesin', contractType:'Tetap', joinDate:todayISO(), status:true, resignDate:'', basicSalary:0, mealPerDay:Number(this.hrSettings.mealDefault) || 20000, bank:'', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' };
       this.employeeModalOpen = true;
     },
@@ -10834,7 +10912,7 @@ function app() {
         joinDate:form.joinDate || todayISO(), status:form.status !== false,
         resignDate:form.status === false ? (form.resignDate || todayISO()) : '',
         basicSalary:Number(form.basicSalary) || 0,
-        mealPerDay:Number(form.mealPerDay) || Number(this.hrSettings.mealDefault) || 20000,
+        mealPerDay:this.employeeMealRate(form),
         bank:String(form.bank || '').trim(), accountNumber:String(form.accountNumber || '').trim(),
         bpjsKetenagakerjaan:String(form.bpjsKetenagakerjaan || '').trim(), bpjsKesehatan:String(form.bpjsKesehatan || '').trim(),
         note:String(form.note || '').trim(), photo:String(form.photo || '')
@@ -11109,7 +11187,7 @@ function app() {
       const employee = this.attendanceNoteEmployee;
       const hkStandar = Number(this.hrSettings.hkStandar) || 26;
       const basic = Number(employee.basicSalary) || 0;
-      const meal = Number(employee.mealPerDay) || Number(this.hrSettings.mealDefault) || 0;
+      const meal = this.employeeMealRate(employee);
       return hkStandar > 0 ? (basic / hkStandar) + meal : meal;
     },
     get attendanceNoteDeductionPreview() {
@@ -11216,7 +11294,7 @@ function app() {
       const employee = this.overtimeEmployee;
       const hkStandar = Number(this.hrSettings.hkStandar) || 26;
       const basic = Number(employee.basicSalary) || 0;
-      const meal = Number(employee.mealPerDay) || Number(this.hrSettings.mealDefault) || 0;
+      const meal = this.employeeMealRate(employee);
       return hkStandar > 0 ? (basic / hkStandar) + meal : meal;
     },
     get overtimePreviewAmount() {
@@ -11642,7 +11720,7 @@ function app() {
           group:employee.group,
           position:employee.position,
           basicSalary:Number(employee.basicSalary) || 0,
-          mealPerDay:Number(employee.mealPerDay) || Number(this.hrSettings.mealDefault) || 20000,
+          mealPerDay:this.employeeMealRate(employee),
           hkStandar:Number(this.hrSettings.hkStandar) || 26,
           hkAbsensi:hk,
           hk,
@@ -14188,7 +14266,7 @@ function app() {
     itemCountText(order) { return (order.items || []).reduce((sum, i) => sum + i.qty, 0) + ' item'; },
 
     /* ---------- ORDER LIST ---------- */
-    orderSearch: '', orderStatus: '', orderPaymentFilter: '', orderListView: 'schedule', selectedOrderIds: [], orderBulk: false, bulkOrderIds: [], bulkConfirmMode: false,
+    orderSearch: '', orderStatus: '', orderPaymentFilter: '', orderPaymentStatus: '', orderListView: 'schedule', selectedOrderIds: [], orderBulk: false, bulkOrderIds: [], bulkConfirmMode: false,
     orderCustomerIds: [], orderCustomerOpen: false, orderCustomerSearch: '',
     orderDate: '', orderSales: '',
     get orderCustomerOptions() {
@@ -14267,6 +14345,7 @@ function app() {
         if (this.orderSales && o.sales !== this.orderSales) return false;
         if (this.orderStatus && o.status !== this.orderStatus) return false;
         if (this.orderPaymentFilter && o.paymentMethod !== this.orderPaymentFilter) return false;
+        if (this.orderPaymentStatus && o.payment !== this.orderPaymentStatus) return false;
         return true;
       });
     },
@@ -14576,7 +14655,7 @@ function app() {
     openDeliveryInvoice(id) { this.selectedDeliveryId = id; this.go('delivery-invoice'); },
 
     /* ---------- RETURN ---------- */
-    returnSearch: '', returnStatus: '',
+    returnSearch: '', returnStatus: '', returnQuickFilter: '',
     returnStatusBadge(status) {
       return {
         pending_approval:'badge-yellow',
@@ -14616,6 +14695,9 @@ function app() {
         const haystack = [r.code, r.name, names, this.customerName(r.customerId || this.order(r.orderId).customerId), r.reasonNote].join(' ').toLowerCase();
         if (q && !haystack.includes(q)) return false;
         if (this.returnStatus && r.status !== this.returnStatus) return false;
+        if (this.returnQuickFilter === 'active' && ['done','rejected','cancelled','return','discard'].includes(r.status)) return false;
+        if (this.returnQuickFilter === 'done' && !['done','return','discard'].includes(r.status)) return false;
+        if (this.returnQuickFilter === 'discard' && !['rejected','cancelled'].includes(r.status)) return false;
         return true;
       });
     },
@@ -17969,7 +18051,13 @@ function app() {
     },
 
     /* ---------- RECEIVABLES / COLLECTIONS ---------- */
-    receivableTab: 'active', receivableSearch: '', receivableSales: '',
+    receivableTab: 'active', receivableSearch: '', receivableSales: '', collectionStatusFilter: '',
+    get filteredCollections() {
+      const rows = this.collections || [];
+      if (this.collectionStatusFilter === 'pending') return rows.filter(c => c.status !== 'success');
+      if (this.collectionStatusFilter === 'success') return rows.filter(c => c.status === 'success');
+      return rows;
+    },
     supplierReceivablePaymentOpen: false, supplierReceivablePaymentId: null,
     supplierReceivablePayments: [],
     supplierReceivablePaymentForm: { date:todayISO(), cashAccountId:'acc1', amount:0, note:'' },
@@ -18361,6 +18449,84 @@ function app() {
         sales:'Zainudin', lastOrder:null, orderedToday:false, description:'Demo pelanggan dengan tagihan belum lunas'
       });
     },
+    ensureClientMasterData() {
+      if (!Array.isArray(this.materials)) return false;
+      const legacyNames = ['Label 330 ml', 'Shiring', 'Mesin Filling', 'Hand Pallet', 'Kompresor'];
+      if (!this.materials.some(material => material && legacyNames.includes(String(material.name || '').trim()))) return false;
+      const fresh = seedData();
+      this.units = Array.isArray(this.units) ? this.units : [];
+      (fresh.units || []).forEach(unit => { if (!this.units.includes(unit)) this.units.push(unit); });
+      this.categories = Array.isArray(this.categories) ? this.categories : [];
+      (fresh.categories || []).forEach(def => {
+        const existing = this.categories.find(category => category.id === def.id || category.code === def.code);
+        if (existing) Object.assign(existing, def);
+        else this.categories.push({ ...def });
+      });
+      const existingById = new Map((this.materials || []).map(material => [material.id, material]));
+      const freshIds = new Set((fresh.materials || []).map(material => material.id));
+      const customMaterials = (this.materials || []).filter(material => !freshIds.has(material.id) && material.id !== 'mat13');
+      this.materials = [
+        ...(fresh.materials || []).map(def => {
+          const existing = existingById.get(def.id);
+          if (!existing) return { ...def };
+          const merged = { ...def };
+          if ((def.itemType || 'material') !== 'tool') {
+            merged.stock = Number(existing.stock) || 0;
+            merged.stockValue = existing.stockValue != null ? Number(existing.stockValue) : merged.stock * (Number(merged.purchasePrice) || 0);
+            merged.avgCost = existing.avgCost != null ? Number(existing.avgCost) : (Number(merged.purchasePrice) || 0);
+          }
+          return merged;
+        }),
+        ...customMaterials
+      ];
+      this.recipes = (fresh.recipes || []).map(recipe => ({ ...recipe }));
+      const existingSuppliers = (this.suppliers || []).map(supplier => supplier.id);
+      const customSuppliers = (this.suppliers || []).filter(supplier => !(fresh.suppliers || []).some(def => def.id === supplier.id));
+      this.suppliers = [...(fresh.suppliers || []).map(def => ({ ...def })), ...customSuppliers];
+      if (Array.isArray(this.purchaseOrders)) {
+        this.purchaseOrders.forEach(po => {
+          if (po.supplierId === 'sup1' && po.notes === 'Pengadaan botol dan label') po.notes = 'Pengadaan botol dan shrink';
+        });
+      }
+      return true;
+    },
+    ensureClientEmployeeData() {
+      if (!Array.isArray(this.employees)) return false;
+      const legacyNames = ['Rizky Pratama', 'Dedi Kurniawan', 'Siti Aminah', 'Bayu Saputra', 'Nadia Putri', 'Fajar Hidayat', 'Yoga Maulana', 'Intan Permata', 'Hendra Wijaya', 'Lestari Wulandari'];
+      if (!this.employees.some(employee => employee && legacyNames.includes(String(employee.name || '').trim()))) return false;
+      const fresh = seedData();
+      const custom = this.employees.filter(employee => employee && !legacyNames.includes(String(employee.name || '').trim()));
+      this.employees = [...(fresh.employees || []).map(employee => ({ ...employee })), ...custom];
+      return true;
+    },
+    ensureEmployeePins() {
+      const pinMap = {
+      "202309003": "3",
+      "202309005": "5",
+      "202309006": "6",
+      "202309008": "8",
+      "202309010": "10",
+      "202309011": "11",
+      "202309012": "12",
+      "202309013": "13",
+      "202309015": "15",
+      "202309016": "16",
+      "202309017": "17",
+      "202309018": "18",
+      "202309019": "19",
+      "202309021": "21",
+      "202309022": "22",
+      "202311001": "2"
+};
+      let changed = false;
+      (this.employees || []).forEach(employee => {
+        if (employee && !employee.pin && pinMap[employee.nip]) {
+          employee.pin = pinMap[employee.nip];
+          changed = true;
+        }
+      });
+      return changed;
+    },
     ensureDummyHppMaster() {
       const fresh = seedData();
       fresh.accounts.filter(account => account.code === '5-1700').forEach(account => {
@@ -18522,9 +18688,9 @@ function app() {
         { productId:'p3', qtyDus:85, qtySource:'manual', qtyNote:'Data dummy ' + period, pcsPerDus:24, materials:[
           { materialId:'mat1', pcsPerDus:24, price:815, priceSource:'avg', note:'' },
           { materialId:'mat9', pcsPerDus:24, price:122, priceSource:'avg', note:'' },
-          { materialId:'mat10', pcsPerDus:24, price:46, priceSource:'avg', note:'' },
+          { materialId:'mat3', pcsPerDus:24, price:46, priceSource:'avg', note:'' },
           { materialId:'mat11', pcsPerDus:1, price:4667, priceSource:'avg', note:'' },
-          { materialId:'mat13', pcsPerDus:2, price:32, priceSource:'avg', note:'' }
+          { materialId:'mat7', pcsPerDus:2, price:31, priceSource:'avg', note:'' }
         ] }
       ];
       const computed = this.calculateHppBulanan({ pool, products, includeBonus:true, roundTariff:true });
@@ -19059,9 +19225,9 @@ function app() {
         date:pr2Date,
         requesterId:'u5',
         requester:'Yanto',
-        purpose:'Restock botol dan label produksi',
+        purpose:'Restock botol dan shrink produksi',
         status:'processing',
-        items:[{ materialId:'mat1', qty:20000, note:'Botol PET', orderedQty:20000 }, { materialId:'mat3', qty:15000, note:'Label', orderedQty:15000 }],
+        items:[{ materialId:'mat1', qty:20000, note:'Botol 600 ml', orderedQty:20000 }, { materialId:'mat3', qty:15000, note:'Shrink 600 ml', orderedQty:15000 }],
         history:[
           { action:'submitted', ...actor('Yanto','Manager'), at:pr2Date, note:'' },
           { action:'approved', ...actor('Sari','Supervisor'), at:shiftISO(pr2Date,1), note:'' },
@@ -19078,7 +19244,7 @@ function app() {
         prId:pr2.id,
         prCode:pr2.code,
         paymentTerms:'14 hari',
-        notes:'Pengadaan botol dan label',
+        notes:'Pengadaan botol dan shrink',
         status:'partially_received',
         items:[
           { materialId:'mat1', qty:20000, price:900, receivedQty:12000, returnedQty:0 },
@@ -19532,8 +19698,8 @@ function app() {
       addFinance('expense', 125000, now, '5-1100', '1-1110', 'Pengeluaran kas kecil hari ini', 'Admin');
 
       [
-        { materialId:'mat14', date:d(-30), note:'Pemakaian mesin filling' },
-        { materialId:'mat15', date:d(-10), note:'Pemakaian hand pallet' }
+        { materialId:'mat14', date:d(-30), note:'Pemakaian silinder' },
+        { materialId:'mat15', date:d(-10), note:'Pemakaian filter RO' }
       ].forEach((item, index) => {
         const tool = this.material(item.materialId);
         if (!tool.id) return;
