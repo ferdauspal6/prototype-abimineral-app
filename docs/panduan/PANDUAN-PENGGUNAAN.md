@@ -9,7 +9,7 @@
 | Tanggal | 21 Desember 2026 |
 | Perusahaan | CV Tou Masagena Mineral |
 | Aplikasi | ABI Mineral System |
-| Isi panduan | Bab 1 Persiapan Master Data, Bab 2 Operasional, Bab 3 Laporan |
+| Isi panduan | Bab 1 Persiapan Master Data, Bab 2 Pembelian, Bab 3 Stock & Produksi, Bab 4 Penjualan, Bab 5 Kepegawaian (HR), Bab 6 Keuangan Operasional, Bab 7 Laporan |
 
 ## Tujuan Panduan
 
@@ -30,28 +30,36 @@ Panduan ini menjelaskan cara menyiapkan master data, menjalankan transaksi opera
 | 5 | 1.3 Master Supplier | Admin, Manager |
 | 5 | 1.4 Master Pelanggan & Promo | Admin, Manager, Sales |
 | 6 | 1.5 Master Gudang, Pengguna & Role | Admin |
-| 6 | 1.6 Chart of Accounts, Rekening, Pajak & Saldo Awal | Admin, Manager |
+| 6 | 1.6 Bagan Akun (CoA), Rekening, Pajak & Saldo Awal | Admin, Manager |
 | 6 | 1.7 Data Pegawai & PIN | Admin, Manager |
-| 8 | **Bab 2 — Operasional** |  |
-| 8 | 2.1 Order & Invoice | Sales, Admin, Manager, Supervisor |
-| 8 | 2.2 Surat Jalan, Pembayaran, Piutang & Penagihan | Admin, Manager, Supervisor |
-| 9 | 2.3 Return Penjualan | Sales, Admin, Manager, Supervisor |
-| 9 | 2.4 Purchase Request | Admin, Manager, Supervisor |
-| 10 | 2.5 Purchase Order | Admin, Manager |
-| 10 | 2.6 Penerimaan Barang & Jasa | Admin, Manager, Supervisor |
-| 11 | 2.7 Utang, DP & Pembayaran Supplier | Admin, Manager, Supervisor |
-| 11 | 2.8 Return Pembelian | Admin, Manager, Supervisor |
-| 12 | 2.9 Produksi, Stock Opname, Reject, Selisih & Overhead | Admin, Manager, Supervisor |
-| 13 | 2.10 Absensi, Perizinan & Lembur | Admin, Manager |
-| 13 | 2.11 Payroll | Admin, Manager |
-| 14 | 2.12 Pendapatan & Pengeluaran Lainnya + Jurnal Umum | Admin, Manager |
-| 15 | **Bab 3 — Laporan** |  |
-| 15 | 3.1 HPP Harian | Admin, Manager |
-| 15 | 3.2 HPP Bulanan per Produk | Admin, Manager |
-| 16 | 3.3 Tutup Buku | Admin, Manager, Supervisor |
-| 16 | 3.4 Kas & Bank | Admin, Manager, Supervisor |
-| 17 | 3.5 Laba Rugi, Neraca & Neraca Saldo | Admin, Manager |
-| 17 | 3.6 Dana Harian & Laporan Harian Penjualan | Admin, Manager, Supervisor |<div style="page-break-after: always;"></div>
+| 8 | **Bab 2 — Pembelian** |  |
+| 8 | 2.1 Purchase Request | Admin, Manager, Supervisor |
+| 8 | 2.2 Purchase Order | Admin, Manager |
+| 9 | 2.3 Penerimaan Barang & Jasa | Admin, Manager, Supervisor |
+| 9 | 2.4 Utang, DP & Pembayaran Supplier | Admin, Manager, Supervisor |
+| 10 | 2.5 Return Pembelian | Admin, Manager, Supervisor |
+| 11 | **Bab 3 — Stock & Produksi** |  |
+| 11 | 3.1 Produksi | Admin, Manager, Supervisor |
+| 11 | 3.2 Stock Opname, Reject & Selisih | Admin, Manager, Supervisor |
+| 11 | 3.3 Overhead Alat | Admin, Manager, Supervisor |
+| 12 | **Bab 4 — Penjualan** |  |
+| 12 | 4.1 Order & Invoice | Sales, Admin, Manager, Supervisor |
+| 12 | 4.2 Surat Jalan, Pembayaran, Piutang & Penagihan | Admin, Manager, Supervisor |
+| 13 | 4.3 Return Penjualan | Sales, Admin, Manager, Supervisor |
+| 14 | **Bab 5 — Kepegawaian (HR)** |  |
+| 14 | 5.1 Absensi, Perizinan & Lembur | Admin, Manager |
+| 14 | 5.2 Payroll | Admin, Manager |
+| 16 | **Bab 6 — Keuangan Operasional** |  |
+| 16 | 6.1 Pendapatan & Pengeluaran Lainnya + Jurnal Umum | Admin, Manager |
+| 17 | **Bab 7 — Laporan** |  |
+| 17 | 7.1 HPP Harian | Admin, Manager |
+| 17 | 7.2 HPP Bulanan per Produk | Admin, Manager |
+| 18 | 7.3 Tutup Buku | Admin, Manager, Supervisor |
+| 18 | 7.4 Kas & Bank | Admin, Manager, Supervisor |
+| 19 | 7.5 Laba Rugi, Neraca & Neraca Saldo | Admin, Manager |
+| 19 | 7.6 Dana Harian & Laporan Harian Penjualan | Admin, Manager, Supervisor |
+
+<div style="page-break-after: always;"></div>
 
 ---
 
@@ -186,15 +194,15 @@ Master data diisi sebelum transaksi operasional dijalankan. Pastikan data beriku
 6. Buka **Kelola Role** untuk membuat role baru dan memilih izin aksesnya.
 7. Klik **Tambah Role**, isi nama role, centang izin yang dibutuhkan, lalu simpan.
 
-## 1.6 Chart of Accounts, Rekening, Pajak & Saldo Awal
+## 1.6 Bagan Akun (CoA), Rekening, Pajak & Saldo Awal
 
-**Menu:** Keuangan → Chart of Accounts, Daftar Rekening, Pengaturan Pajak, Saldo Awal
+**Menu:** Keuangan → Bagan Akun (CoA), Daftar Rekening, Pengaturan Pajak, Saldo Awal
 
 **Peran:** Admin, Manager
 
 **Langkah Penggunaan:**
 
-1. Buka **Chart of Accounts** untuk melihat dan menambah akun.
+1. Buka **Bagan Akun (CoA)** untuk melihat dan menambah akun.
 2. Klik **Tambah Akun**, pilih tipe dan saldo normal, isi nama akun, lalu pilih **Akun Induk** bila akun merupakan sub-akun.
 3. Kode akun dibuat otomatis dari tipe akun dan tetap dapat diedit.
 4. Untuk akun listrik baru, pilih **Akun Induk: 5-1590 — Beban Listrik** agar tersedia di form HPP.
@@ -204,7 +212,7 @@ Master data diisi sebelum transaksi operasional dijalankan. Pastikan data beriku
 
 **Catatan:** Akun sistem dan akun yang sudah dipakai jurnal tidak dapat dihapus.
 
-![Chart of Accounts — Beban Listrik](screenshots/19-coa-beban-listrik.png)
+![Bagan Akun (CoA) — Beban Listrik](screenshots/19-coa-beban-listrik.png)
 
 *Gambar 5 — Hierarki akun Beban Listrik.*
 
@@ -234,74 +242,11 @@ Master data diisi sebelum transaksi operasional dijalankan. Pastikan data beriku
 
 ---
 
-# Bab 2 — Operasional
+# Bab 2 — Pembelian
 
-Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagihan → Return**, **PR → PO → Penerimaan → Utang → Return Pembelian**, serta **Produksi → Stok/Opname → Payroll → Pengeluaran → HPP**.
+Alur pembelian: **Purchase Request → Purchase Order → Penerimaan → Utang/Pembayaran → Return Pembelian**.
 
-## 2.1 Order & Invoice
-
-**Menu:** Penjualan → Order
-
-**Peran:** Sales, Admin, Manager, Supervisor
-
-**Langkah Penggunaan:**
-
-1. Klik **Buat Order**.
-2. Pilih pelanggan. Jenis harga mengikuti data pelanggan.
-3. Pilih produk dan isi qty.
-4. Pilih **Metode Pembayaran**: Tunai, Kredit, Transfer, atau Sample gratis (Sales Kantor).
-5. Isi diskon khusus bila diperlukan.
-6. Klik **Preview Order**, periksa data, lalu submit.
-7. Admin/Manager diarahkan ke halaman **Invoice**; Sales diarahkan ke halaman **Order Sukses**.
-8. Order yang memerlukan approval dapat disetujui atau ditolak oleh Manager.
-9. Buka order dan klik **Print** untuk mencetak invoice.
-
-![Daftar Order](screenshots/12-order-list.png)
-
-*Gambar 7 — Daftar Order.*
-
-## 2.2 Surat Jalan, Pembayaran, Piutang & Penagihan
-
-**Menu:** Penjualan → Order → Surat Jalan; Keuangan → Piutang
-
-**Peran:** Admin, Manager, Supervisor
-
-**Langkah Penggunaan:**
-
-1. Buka tab **Surat Jalan**, lalu klik **Buat Surat Jalan**.
-2. Isi periode pengiriman, driver, armada, dan gudang.
-3. Centang order yang akan dikirim, klik **Preview**, lalu submit.
-4. Buka surat jalan dan klik **Konfirmasi**.
-5. Isi pembayaran **Tunai** dan/atau **Transfer** beserta akun bank, lalu klik **Submit**. Sisa pembayaran otomatis menjadi piutang.
-6. Buka **Keuangan → Piutang** untuk memantau piutang aktif.
-7. Buka tab **Penagihan**, klik **Buat Penagihan**, pilih sales dan piutang, lalu klik **Preview**.
-8. Buka penagihan dan klik **Konfirmasi**, isi pembayaran tunai/transfer, lalu simpan.
-
-![Surat Jalan](screenshots/14-surat-jalan.png)
-
-*Gambar 8 — Daftar Surat Jalan.*
-
-## 2.3 Return Penjualan
-
-**Menu:** Penjualan → Return Penjualan
-
-**Peran:** Sales, Admin, Manager, Supervisor
-
-**Langkah Penggunaan:**
-
-1. Klik **Buat Return**.
-2. Pilih order yang sudah dikirim.
-3. Isi tanggal, alasan return, dan keterangan.
-4. Isi qty return per produk dan pilih penyelesaian: **Ganti Biaya** atau **Ganti Barang**.
-5. Tambahkan foto kondisi barang bila perlu, lalu ajukan return.
-6. Manager membuka detail return, memeriksa qty disetujui, lalu klik **Setujui Return** atau **Tolak**.
-7. Setelah disetujui, lanjutkan proses penerimaan, inspeksi, dan penyelesaian return.
-
-![Return Penjualan](screenshots/15-return-penjualan.png)
-
-*Gambar 9 — Daftar Return Penjualan.*
-
-## 2.4 Purchase Request
+## 2.1 Purchase Request
 
 **Menu:** Pembelian → Purchase Request
 
@@ -318,9 +263,9 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 
 ![Form Purchase Request](screenshots/08-form-pr.png)
 
-*Gambar 10 — Form Purchase Request.*
+*Gambar 7 — Form Purchase Request.*
 
-## 2.5 Purchase Order
+## 2.2 Purchase Order
 
 **Menu:** Pembelian → Purchase Order
 
@@ -340,9 +285,9 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 
 ![Form Purchase Order](screenshots/10-form-po.png)
 
-*Gambar 11 — Form Purchase Order.*
+*Gambar 8 — Form Purchase Order.*
 
-## 2.6 Penerimaan Barang & Jasa
+## 2.3 Penerimaan Barang & Jasa
 
 **Menu:** Pembelian → Penerimaan Barang
 
@@ -361,9 +306,9 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 
 ![Penerimaan Barang](screenshots/11-penerimaan-barang.png)
 
-*Gambar 12 — Daftar Penerimaan Barang.*
+*Gambar 9 — Daftar Penerimaan Barang.*
 
-## 2.7 Utang, DP & Pembayaran Supplier
+## 2.4 Utang, DP & Pembayaran Supplier
 
 **Menu:** Keuangan → Utang
 
@@ -380,9 +325,9 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 
 ![Utang Supplier](screenshots/21-utang-supplier.png)
 
-*Gambar 13 — Halaman Utang Supplier.*
+*Gambar 10 — Halaman Utang Supplier.*
 
-## 2.8 Return Pembelian
+## 2.5 Return Pembelian
 
 **Menu:** Pembelian → Return Pembelian
 
@@ -400,22 +345,36 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 
 ![Return Pembelian](screenshots/16-return-pembelian.png)
 
-*Gambar 14 — Daftar Return Pembelian.*
+*Gambar 11 — Daftar Return Pembelian.*
 
-## 2.9 Produksi, Stock Opname, Reject, Selisih & Overhead
+<div style="page-break-after: always;"></div>
 
-**Menu:** Stok & Produksi → Stock Produk / Stock Barang
+---
+
+# Bab 3 — Stock & Produksi
+
+Alur stok dan produksi: **Produksi → Stock Opname/Reject/Selisih → Overhead Alat**.
+
+## 3.1 Produksi
+
+**Menu:** Stok & Produksi → Stock Produk
 
 **Peran:** Admin, Manager, Supervisor
 
-**Langkah Penggunaan — Produksi:**
+**Langkah Penggunaan:**
 
 1. Buka **Stock Produk**, lalu klik **Buat Produksi**.
 2. Pilih gudang, produk, tanggal, dan isi hasil produksi.
 3. Isi **Selisih** pemakaian bahan bila ada; selisih positif menjadi reject.
 4. Klik **Simpan Produksi**.
 
-**Langkah Penggunaan — Stock Opname & Reject:**
+## 3.2 Stock Opname, Reject & Selisih
+
+**Menu:** Stok & Produksi → Stock Barang → tab Opname / Selisih
+
+**Peran:** Admin, Manager, Supervisor
+
+**Langkah Penggunaan:**
 
 1. Buka **Stock Barang**, tab **Opname**, lalu klik **Buat Opname**.
 2. Pilih gudang dan barang, isi qty penyesuaian, lalu isi keterangan.
@@ -423,21 +382,106 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 4. Klik **Simpan**.
 5. Buka tab **Selisih** untuk melihat ringkasan dan detail selisih bahan.
 
-**Langkah Penggunaan — Overhead Alat:**
+![Stock Barang](screenshots/17-stock-barang.png)
+
+*Gambar 12 — Halaman Stock Barang.*
+
+![Stock Opname Reject](screenshots/18-stock-opname-reject.png)
+
+*Gambar 13 — Form Stock Opname dengan opsi Set sebagai barang reject.*
+
+## 3.3 Overhead Alat
+
+**Menu:** Stok & Produksi → Stock Barang → tab Overhead
+
+**Peran:** Admin, Manager, Supervisor
+
+**Langkah Penggunaan:**
 
 1. Buka tab **Overhead**, lalu klik **Tambah Overhead**.
 2. Pilih tanggal, alat, gudang, qty pemakaian, dan kategori.
 3. Isi keterangan, lalu klik **Simpan Overhead**.
 
-![Stock Barang](screenshots/17-stock-barang.png)
+<div style="page-break-after: always;"></div>
 
-*Gambar 15 — Halaman Stock Barang.*
+---
 
-![Stock Opname Reject](screenshots/18-stock-opname-reject.png)
+# Bab 4 — Penjualan
 
-*Gambar 16 — Form Stock Opname dengan opsi Set sebagai barang reject.*
+Alur penjualan: **Order → Surat Jalan → Pembayaran/Piutang/Penagihan → Return Penjualan**.
 
-## 2.10 Absensi, Perizinan & Lembur
+## 4.1 Order & Invoice
+
+**Menu:** Penjualan → Order
+
+**Peran:** Sales, Admin, Manager, Supervisor
+
+**Langkah Penggunaan:**
+
+1. Klik **Buat Order**.
+2. Pilih pelanggan. Jenis harga mengikuti data pelanggan.
+3. Pilih produk dan isi qty.
+4. Pilih **Metode Pembayaran**: Tunai, Kredit, Transfer, atau Sample gratis (Sales Kantor).
+5. Isi diskon khusus bila diperlukan.
+6. Klik **Preview Order**, periksa data, lalu submit.
+7. Admin/Manager diarahkan ke halaman **Invoice**; Sales diarahkan ke halaman **Order Sukses**.
+8. Order yang memerlukan approval dapat disetujui atau ditolak oleh Manager.
+9. Buka order dan klik **Print** untuk mencetak invoice.
+
+![Daftar Order](screenshots/12-order-list.png)
+
+*Gambar 14 — Daftar Order.*
+
+## 4.2 Surat Jalan, Pembayaran, Piutang & Penagihan
+
+**Menu:** Penjualan → Order → Surat Jalan; Keuangan → Piutang
+
+**Peran:** Admin, Manager, Supervisor
+
+**Langkah Penggunaan:**
+
+1. Buka tab **Surat Jalan**, lalu klik **Buat Surat Jalan**.
+2. Isi periode pengiriman, driver, armada, dan gudang.
+3. Centang order yang akan dikirim, klik **Preview**, lalu submit.
+4. Buka surat jalan dan klik **Konfirmasi**.
+5. Isi pembayaran **Tunai** dan/atau **Transfer** beserta akun bank, lalu klik **Submit**. Sisa pembayaran otomatis menjadi piutang.
+6. Buka **Keuangan → Piutang** untuk memantau piutang aktif.
+7. Buka tab **Penagihan**, klik **Buat Penagihan**, pilih sales dan piutang, lalu klik **Preview**.
+8. Buka penagihan dan klik **Konfirmasi**, isi pembayaran tunai/transfer, lalu simpan.
+
+![Surat Jalan](screenshots/14-surat-jalan.png)
+
+*Gambar 15 — Daftar Surat Jalan.*
+
+## 4.3 Return Penjualan
+
+**Menu:** Penjualan → Return Penjualan
+
+**Peran:** Sales, Admin, Manager, Supervisor
+
+**Langkah Penggunaan:**
+
+1. Klik **Buat Return**.
+2. Pilih order yang sudah dikirim.
+3. Isi tanggal, alasan return, dan keterangan.
+4. Isi qty return per produk dan pilih penyelesaian: **Ganti Biaya** atau **Ganti Barang**.
+5. Tambahkan foto kondisi barang bila perlu, lalu ajukan return.
+6. Manager membuka detail return, memeriksa qty disetujui, lalu klik **Setujui Return** atau **Tolak**.
+7. Setelah disetujui, lanjutkan proses penerimaan, inspeksi, dan penyelesaian return.
+
+![Return Penjualan](screenshots/15-return-penjualan.png)
+
+*Gambar 16 — Daftar Return Penjualan.*
+
+<div style="page-break-after: always;"></div>
+
+---
+
+# Bab 5 — Kepegawaian (HR)
+
+Modul kepegawaian mencakup rekap absensi, perizinan, lembur, dan payroll.
+
+## 5.1 Absensi, Perizinan & Lembur
 
 **Menu:** Kepegawaian (HR) → Rekap Absensi, Perizinan, Lembur
 
@@ -461,7 +505,7 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 
 *Gambar 17 — Daftar Rekap Absensi.*
 
-## 2.11 Payroll
+## 5.2 Payroll
 
 **Menu:** Kepegawaian (HR) → Payroll
 
@@ -475,13 +519,21 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 4. Klik **Ajukan** untuk submit.
 5. Manager membuka payroll berstatus **Belum disetujui**, lalu klik **Setujui** atau **Tolak**.
 6. Payroll yang sudah diposting dapat direvisi dengan membuat versi draft baru.
-7. Gunakan **Export** untuk mengunduh data payroll.
+7. Klik **Export**, lalu pilih **Jenis**: **Detail** untuk export biasa, atau **Detail & Banking** untuk format banking **Nomor Rek, Nama, Total Akhir Gaji** (CSV atau Excel; Excel menambahkan sheet **Banking**).
 
 ![Payroll](screenshots/25-payroll.png)
 
 *Gambar 18 — Daftar Payroll.*
 
-## 2.12 Pendapatan & Pengeluaran Lainnya + Jurnal Umum
+<div style="page-break-after: always;"></div>
+
+---
+
+# Bab 6 — Keuangan Operasional
+
+Pencatatan pendapatan/pengeluaran lain dan jurnal manual.
+
+## 6.1 Pendapatan & Pengeluaran Lainnya + Jurnal Umum
 
 **Menu:** Keuangan → Pendapatan Lainnya, Pengeluaran Lainnya, Jurnal Umum, Buku Besar
 
@@ -512,11 +564,11 @@ Urutan operasional utama: **Order → Surat Jalan → Pembayaran/Piutang/ Penagi
 
 ---
 
-# Bab 3 — Laporan
+# Bab 7 — Laporan
 
 Laporan menggunakan data transaksi yang sudah diposting pada modul sebelumnya. Pastikan transaksi penjualan, pembelian, stok, HR, dan keuangan sudah selesai diproses.
 
-## 3.1 HPP Harian
+## 7.1 HPP Harian
 
 **Menu:** Keuangan → HPP → tab Harian
 
@@ -536,7 +588,7 @@ Laporan menggunakan data transaksi yang sudah diposting pada modul sebelumnya. P
 
 *Gambar 20 — Daftar HPP Harian.*
 
-## 3.2 HPP Bulanan per Produk
+## 7.2 HPP Bulanan per Produk
 
 **Menu:** Keuangan → HPP → tab Bulanan
 
@@ -555,7 +607,7 @@ Laporan menggunakan data transaksi yang sudah diposting pada modul sebelumnya. P
 
 *Gambar 21 — Daftar HPP Bulanan per Produk.*
 
-## 3.3 Tutup Buku
+## 7.3 Tutup Buku
 
 **Menu:** Keuangan → Laporan → tab Tutup Buku
 
@@ -575,7 +627,7 @@ Laporan menggunakan data transaksi yang sudah diposting pada modul sebelumnya. P
 
 *Gambar 22 — Tab Tutup Buku.*
 
-## 3.4 Kas & Bank
+## 7.4 Kas & Bank
 
 **Menu:** Keuangan → Laporan → tab Kas & Bank
 
@@ -592,7 +644,7 @@ Laporan menggunakan data transaksi yang sudah diposting pada modul sebelumnya. P
 
 *Gambar 23 — Laporan Kas & Bank.*
 
-## 3.5 Laba Rugi, Neraca & Neraca Saldo
+## 7.5 Laba Rugi, Neraca & Neraca Saldo
 
 **Menu:** Keuangan → Laporan
 
@@ -606,7 +658,7 @@ Laporan menggunakan data transaksi yang sudah diposting pada modul sebelumnya. P
 4. Klik nama akun untuk membuka Buku Besar akun tersebut.
 5. Klik **Export CSV** atau **Cetak** untuk mengunduh laporan.
 
-## 3.6 Dana Harian & Laporan Harian Penjualan
+## 7.6 Dana Harian & Laporan Harian Penjualan
 
 **Menu:** Keuangan → Laporan → tab Dana Harian; Penjualan → Laporan Harian
 
@@ -626,6 +678,5 @@ Laporan menggunakan data transaksi yang sudah diposting pada modul sebelumnya. P
 3. Periksa data penjualan dan pengeluaran harian.
 4. Klik **Preview / Print** untuk mencetak laporan.
 
----
 
 *Panduan Penggunaan Aplikasi ABI Mineral — CV Tou Masagena Mineral.*
