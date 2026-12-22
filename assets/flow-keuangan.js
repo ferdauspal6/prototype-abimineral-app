@@ -37,7 +37,7 @@ window.FLOW_DATA = {
   nodes: [
     {
       id: 'coa', lane: 'master', x: 70, y: 100, w: 300, type: 'entity', icon: 'file',
-      title: 'Chart of Accounts', kicker: 'Master akun', role: 'Admin / Keuangan',
+      title: 'Bagan Akun (CoA)', kicker: 'Master akun', role: 'Admin / Keuangan',
       summary: 'Akun Aset, Kewajiban, Ekuitas, Pendapatan, dan Beban dengan saldo normal, akun induk, dan penanda Kas/Bank.',
       tags: ['Auto kode akun', 'Akun sistem', 'Kas / Bank'],
       formulas: [{ label: 'Kode akun', expr: 'prefix tipe (1-5) + nomor urut berikutnya' }],

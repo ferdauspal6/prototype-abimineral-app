@@ -1143,7 +1143,7 @@
     },
     {
       "id": "coa",
-      "name": "Chart of Accounts",
+      "name": "Bagan Akun (CoA)",
       "src": "index.html?canvas=coa",
       "group": "keuangan",
       "virtual": true,

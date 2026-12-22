@@ -3061,7 +3061,7 @@
         </div>
       </section>
 
-      <!-- CHART OF ACCOUNTS -->
+      <!-- BAGAN AKUN (CoA) -->
       <section x-show="page === 'coa'">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -3171,7 +3171,7 @@
                       <td class="num"><input type="text" inputmode="numeric" class="input input-sm w-44 text-right" x-money="openingQuickAmount(account.id)" x-money-set="setOpeningQuick(account.id, $value)"></td>
                     </tr>
                   </template>
-                  <tr x-show="openingQuickAccounts.length === 0"><td colspan="3"><div class="empty py-6"><div class="font-semibold">Belum ada akun Kas/Bank</div><div class="text-xs text-slate-400">Tandai akun sebagai Kas/Bank di Chart of Accounts.</div></div></td></tr>
+                  <tr x-show="openingQuickAccounts.length === 0"><td colspan="3"><div class="empty py-6"><div class="font-semibold">Belum ada akun Kas/Bank</div><div class="text-xs text-slate-400">Tandai akun sebagai Kas/Bank di Bagan Akun (CoA).</div></div></td></tr>
                 </tbody>
               </table>
             </div>
@@ -4020,7 +4020,7 @@
                     <td x-text="batch.by || '-'"></td>
                     <td x-text="batch.at ? dateShort(batch.at) : '-'"></td>
                     <td><span class="badge" :class="attendanceRecapStatusBadge(batch.status)" x-text="attendanceRecapStatusLabel(batch.status)"></span></td>
-                    <td class="actions"><button class="btn btn-outline btn-xs" @click="openAttendanceRecap(batch)">Buka</button></td>
+                    <td class="actions"><button class="icon-btn icon-btn-sm" @click.stop="openActionMenu($event, 'attendance-recap-item', batch)" title="Aksi"><i data-lucide="ellipsis" class="icon icon-sm"></i></button></td>
                   </tr>
                 </template>
                 <tr x-show="attendanceRecapList.length === 0"><td colspan="7"><div class="empty"><i data-lucide="calendar" class="icon icon-lg text-slate-300"></i><div class="font-semibold mt-2">Belum ada rekap absensi</div><div class="text-xs text-slate-400">Klik Buat Rekap untuk membuat rekap baru.</div></div></td></tr>
@@ -6599,7 +6599,7 @@
       <div class="modal-head"><div><div class="modal-title" x-text="roleEditId ? 'Edit Role' : 'Role Baru'"></div><div class="modal-desc">Atur nama role dan izin akses.</div></div><button class="icon-btn" @click="roleModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
         <div><label class="label">Judul</label><input class="input" x-model="roleForm.name" placeholder="Contoh: Supervisor"></div>
-        <div><label class="label">Pilih Izin</label><div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1"><template x-for="p in permissions" :key="p"><label class="flex items-center gap-2 text-sm rounded-lg border border-slate-200 px-2.5 py-2"><input type="checkbox" class="checkbox" :checked="roleForm.permissions.includes(p)" @change="togglePermission(p)"><span x-text="p"></span></label></template></div></div>
+        <div><label class="label">Pilih Izin</label><div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1"><template x-for="p in permissions" :key="p"><label class="flex items-center gap-2 text-sm rounded-lg border border-slate-200 px-2.5 py-2"><input type="checkbox" class="checkbox" :checked="roleForm.permissions.includes(p)" @change="togglePermission(p)"><span x-text="permissionLabel(p)"></span></label></template></div></div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="roleModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveRole()">Simpan</button></div>
     </div>
@@ -7390,7 +7390,7 @@
   <!-- ACCOUNT MODAL -->
   <div x-show="accountModalOpen" x-transition.opacity class="modal-backdrop no-print">
     <div class="modal-panel modal-lg">
-      <div class="modal-head"><div><div class="modal-title" x-text="accountEditId ? 'Edit Akun' : 'Tambah Akun'"></div><div class="modal-desc">Akun untuk Chart of Accounts dan jurnal.</div></div><button class="icon-btn" @click="accountModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
+      <div class="modal-head"><div><div class="modal-title" x-text="accountEditId ? 'Edit Akun' : 'Tambah Akun'"></div><div class="modal-desc">Akun untuk Bagan Akun (CoA) dan jurnal.</div></div><button class="icon-btn" @click="accountModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
         <div class="grid grid-cols-2 gap-3"><div><label class="label">Tipe <span class="req">*</span></label><select class="select" x-model="accountForm.type" @change="onAccountTypeChange()"><option value="asset">Aset</option><option value="liability">Kewajiban</option><option value="equity">Ekuitas</option><option value="revenue">Pendapatan</option><option value="expense">Beban</option></select></div><div><label class="label">Saldo Normal</label><select class="select" x-model="accountForm.normalBalance"><option value="debit">Debit</option><option value="credit">Kredit</option></select></div></div>
         <div class="grid grid-cols-2 gap-3"><div><label class="label">Kode Akun <span class="req">*</span></label><input class="input" x-model="accountForm.code" placeholder="1-2200"><div class="mt-1 text-[10px] text-slate-400">Dibuat otomatis dari tipe akun, tetap bisa diedit manual.</div></div><div><label class="label">Nama Akun <span class="req">*</span></label><input class="input" x-model="accountForm.name" placeholder="Nama akun"></div></div>
@@ -7625,6 +7625,13 @@
     <div class="modal-panel modal-sm">
       <div class="modal-head"><div><div class="modal-title" x-text="exportModalTitle"></div><div class="modal-desc">Pilih format file yang akan diunduh.</div></div><button class="icon-btn" @click="exportModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
+        <div x-show="exportKind === 'payroll'">
+          <label class="label">Jenis</label>
+          <div class="flex flex-wrap gap-4 text-sm pt-1">
+            <label class="flex items-center gap-2"><input type="radio" class="radio" value="detail" x-model="payrollExportType"> Detail</label>
+            <label class="flex items-center gap-2"><input type="radio" class="radio" value="detail_banking" x-model="payrollExportType"> Detail &amp; Banking</label>
+          </div>
+        </div>
         <div><label class="label">Format</label><div class="flex gap-4 text-sm pt-1"><label class="flex items-center gap-2"><input type="radio" class="radio" value="csv" x-model="exportFormat"> CSV</label><label class="flex items-center gap-2"><input type="radio" class="radio" value="xlsx" x-model="exportFormat"> Excel (.xlsx)</label></div></div>
         <div x-show="exportKind === 'attendance'" class="grid grid-cols-2 gap-3"><div><label class="label">Dari Tanggal</label><input type="date" class="input" x-model="exportFrom"></div><div><label class="label">Sampai Tanggal</label><input type="date" class="input" x-model="exportTo"></div></div>
         <div x-show="exportKind === 'attendance'" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">Export mengikuti rentang tanggal, termasuk lintas bulan. Sheet kedua berisi Data Scan pada rentang yang sama.</div>
@@ -7660,7 +7667,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/vendor/lucide.min.js"></script>
-<script src="assets/app.js?v=20261219d"></script>
+<script src="assets/app.js?v=20261222g"></script>
 <script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>

@@ -804,7 +804,7 @@
   },
   {
     "id": "coa",
-    "name": "Chart of Accounts",
+    "name": "Bagan Akun (CoA)",
     "group": "keuangan",
     "groupName": "Keuangan",
     "page": "coa"

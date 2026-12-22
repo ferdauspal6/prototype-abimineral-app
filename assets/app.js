@@ -15,7 +15,7 @@ const DOMAIN_KEYS = [
   'receipts', 'purchaseReturns', 'stockMovements', 'payables', 'supplierReceivables', 'supplierReceivablePayments', 'poAdvances', 'accounts', 'journals', 'taxSettings',
   'recipes', 'productions', 'productionLogs', 'toolSpendings',
   'hppSettings', 'biayaProduksiBulanan', 'hppHarian', 'hppLog', 'hppBulanan', 'closingReports',
-  'employees', 'attendanceScans', 'attendanceNotes', 'attendanceBatches', 'payrolls', 'hrSettings',
+  'employees', 'attendanceScans', 'attendanceNotes', 'attendanceBatches', 'attendanceEdits', 'payrolls', 'hrSettings',
   'dailyReportNotes', 'dailyReportSettings', 'dailyReports', 'dailyFunds'
 ];
 
@@ -486,6 +486,7 @@ function seedData() {
   const attendanceScans = [];
   const attendanceNotes = [];
   const attendanceBatches = [];
+  const attendanceEdits = [];
   const payrolls = [];
 
   const seedMonth = '2026-10';
@@ -531,7 +532,7 @@ function seedData() {
     receipts, purchaseReturns, stockMovements, payables, poAdvances, accounts, journals, taxSettings, permissions,
     recipes, productions, productionLogs, toolSpendings,
     hppSettings, biayaProduksiBulanan, hppHarian, hppLog, hppBulanan,
-    employees, attendanceScans, attendanceNotes, attendanceBatches, payrolls, hrSettings,
+    employees, attendanceScans, attendanceNotes, attendanceBatches, attendanceEdits, payrolls, hrSettings,
     dailyReportNotes: [], dailyReportSettings: null, dailyReports: [], dailyFunds: []
   };
 }
@@ -559,7 +560,7 @@ function app() {
     dummyLoading: false, loadingOverlay: { open:false, title:'', message:'', progress:0 },
     toastTimer: null,
     confirm: { open: false, title: '', message: '', action: '', id: null, danger: true, confirmLabel: 'Lanjutkan', cancelLabel: 'Kembali' },
-    actionMenu: { open: false, kind: '', id: null, top: 0, left: 0, items: [] },
+    actionMenu: { open: false, kind: '', id: null, top: 0, left: 0, items: [], title: '', anchor: null, row: null },
 
     /* ---------- DATA ---------- */
     priceTypes: seed.priceTypes,
@@ -609,6 +610,7 @@ function app() {
     attendanceScans: seed.attendanceScans,
     attendanceNotes: seed.attendanceNotes,
     attendanceBatches: seed.attendanceBatches,
+    attendanceEdits: seed.attendanceEdits || [],
     payrolls: seed.payrolls,
     hrSettings: seed.hrSettings,
     units: seed.units,
@@ -2013,7 +2015,7 @@ function app() {
           { page: 'finance-income', label: 'Pendapatan Lainnya', icon: 'banknote', match: ['finance-income'] },
           { page: 'finance-expense', label: 'Pengeluaran Lainnya', icon: 'banknote', match: ['finance-expense'] },
           { page: 'finance-accounts', label: 'Daftar Rekening', icon: 'banknote', match: ['finance-accounts'] },
-          { page: 'coa', label: 'Chart of Accounts', icon: 'clipboard', match: ['coa'] },
+          { page: 'coa', label: 'Bagan Akun (CoA)', icon: 'clipboard', match: ['coa'] },
           { page: 'opening-balance', label: 'Saldo Awal', icon: 'coins', match: ['opening-balance'] },
           { page: 'hpp', label: 'HPP', icon: 'calculator', match: ['hpp','hpp-create','hpp-detail','hpp-bulanan-create','hpp-bulanan-detail','hpp-print'] },
           { page: 'journals', label: 'Jurnal Umum', icon: 'file', match: ['journals','journal-create'] },
@@ -2102,7 +2104,7 @@ function app() {
         'receipt-preview': { title: 'Preview Penerimaan', crumb: 'Pembelian / Penerimaan Barang / Preview' },
         'purchase-returns': { title: 'Return Pembelian', crumb: 'Pembelian / Return' },
         'purchase-return-create': { title: 'Buat Return Pembelian', crumb: 'Pembelian / Return / Buat' },
-        coa: { title: 'Chart of Accounts', crumb: 'Keuangan / Chart of Accounts' },
+        coa: { title: 'Bagan Akun (CoA)', crumb: 'Keuangan / Bagan Akun (CoA)' },
         'opening-balance': { title: 'Saldo Awal', crumb: 'Keuangan / Saldo Awal' },
         hpp: { title: 'HPP', crumb: 'Keuangan / HPP' },
         'closing-reports': { title: 'Tutup Buku', crumb: 'Keuangan / Laporan / Tutup Buku' },
@@ -2147,6 +2149,9 @@ function app() {
       const role = (this.roles || []).find(r => r.name === name);
       if (!role) return ['Dashboard', 'Master Pelanggan', 'Order'];
       return role.permissions || [];
+    },
+    permissionLabel(permission) {
+      return permission === 'Chart of Accounts' ? 'Bagan Akun (CoA)' : permission;
     },
     canAccessPage(page) {
       if (page === 'login') return true;
@@ -3056,29 +3061,45 @@ function app() {
     askSave(action, id, message, confirmLabel = 'Simpan') {
       this.askConfirm(action, id, 'Pastikan data sudah benar', message, false, confirmLabel, 'Kembali');
     },
+    showActionMenuItems(anchor, kind, row, items, title = '') {
+      if (!items.length) { this.actionMenu.open = false; return; }
+      const width = 224;
+      const height = Math.min(items.length * 38 + 16 + (title ? 26 : 0), 380);
+      const left = Math.max(8, Math.min(window.innerWidth - width - 8, anchor.right - width));
+      const top = anchor.bottom + 6 + height > window.innerHeight - 8
+        ? Math.max(8, anchor.top - height - 6)
+        : anchor.bottom + 6;
+      this.actionMenu = { open:true, kind, id:row.id || (row.employeeId + '|' + row.date), top, left, items, title, anchor, row };
+    },
     openActionMenu(event, kind, row) {
       const items = this.actionMenuItems(kind, row).filter(item => item && item.label && item.show !== false);
       if (!items.length) { this.actionMenu.open = false; return; }
       const rect = event.currentTarget.getBoundingClientRect();
-      const width = 224;
-      const height = Math.min(items.length * 38 + 16, 360);
-      const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
-      const top = rect.bottom + 6 + height > window.innerHeight - 8
-        ? Math.max(8, rect.top - height - 6)
-        : rect.bottom + 6;
-      this.actionMenu = { open:true, kind, id:row.id, top, left, items };
+      const anchor = { top: rect.top, bottom: rect.bottom, right: rect.right };
+      this.showActionMenuItems(anchor, kind, row, items);
     },
     runActionMenuItem(item) {
       if (!item || item.disabled) return;
+      if (item.keepOpen) { item.run(); return; }
       this.actionMenu.open = false;
       item.run();
     },
     actionMenuItems(kind, row) {
       switch (kind) {
-        case 'attendance-cell': return [
-          { label:'Izin', icon:'file', run:() => this.openAttendanceNote(row.employeeId, row.date) },
-          { label:'Lembur', icon:'clock', run:() => this.openOvertimeEntry(row.employeeId, row.date) }
+        case 'attendance-recap-item': return [
+          { label:'Edit', icon:'pencil', run:() => this.openAttendanceRecap(row) },
+          { label:'Hapus', icon:'trash-2', danger:true, run:() => this.deleteAttendanceRecap(row) }
         ];
+        case 'attendance-cell': {
+          const employee = this.employee(row.employeeId);
+          const status = employee.id ? this.attendanceStatus(employee, row.date) : '';
+          const items = [];
+          if (status === 'A') items.push({ label:'Set Hadir', icon:'check', run:() => this.setAttendanceCellStatus(row.employeeId, row.date, 'H') });
+          if (status === 'H') items.push({ label:'Set Alfa', icon:'x', run:() => this.setAttendanceCellStatus(row.employeeId, row.date, 'A') });
+          items.push({ label:'Izin', icon:'file', run:() => this.openAttendanceNote(row.employeeId, row.date) });
+          items.push({ label:'Lembur', icon:'clock', run:() => this.openOvertimeEntry(row.employeeId, row.date) });
+          return items;
+        }
         case 'hpp': {
           const items = [{ label:'Lihat Detail', icon:'eye', run:() => this.viewHpp(row) }];
           if (row.status === 'draft') {
@@ -3789,6 +3810,9 @@ function app() {
       }
       if (action === 'bank-transfer') {
         this.saveBankTransfer(true);
+      }
+      if (action === 'delete-attendance-recap') {
+        this.deleteAttendanceRecapById(id);
       }
       if (action === 'delete-attendance-note') {
         this.attendanceNotes = (this.attendanceNotes || []).filter(note => note.id !== id);
@@ -8189,7 +8213,7 @@ function app() {
     employeeSearch: '', employeeGroup: '', employeeStatus: '',
     employeeModalOpen: false, employeeEditId: null,
     employeeDetailOpen: false, employeeDetailId: null,
-    exportModalOpen: false, exportKind: 'employees', exportFormat: 'csv', exportFrom: '', exportTo: '',
+    exportModalOpen: false, exportKind: 'employees', exportFormat: 'csv', payrollExportType: 'detail', exportFrom: '', exportTo: '',
     navCollapsedGroups: [],
     employeeForm: { nip:'', pin:'', name:'', group:'Produksi', position:'Operator Mesin', contractType:'Tetap', joinDate:todayISO(), status:true, resignDate:'', basicSalary:0, mealPerDay:20000, bank:'', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
     attendancePeriod: previousMonthKey(todayISO().slice(0, 7)),
@@ -10972,13 +10996,21 @@ function app() {
       const minutes = this.attendanceTimeMinutes(scan.scan1);
       return minutes != null && (minutes < 300 || minutes > 720);
     },
-    attendanceStatus(employee, date) {
+    attendanceEditFor(employeeId, date) {
+      return (this.attendanceEdits || []).find(edit => edit.employeeId === employeeId && edit.date === date) || null;
+    },
+    attendanceBaseStatus(employee, date) {
       const note = this.attendanceNoteFor(employee.id, date);
       if (this.isWeeklyOffDate(date) || this.isHolidayDate(date)) return note && note.type === 'lembur' ? 'L' : '·';
       const special = this.attendanceNoteFor(employee.id, date, ['izin','sakit','cuti','alfa']);
       if (special) return { izin:'I', sakit:'S', cuti:'C', alfa:'A' }[special.type] || 'A';
       const scan = this.attendanceScanFor(employee.id, date);
       return scan ? 'H' : 'A';
+    },
+    attendanceStatus(employee, date) {
+      const edit = this.attendanceEditFor(employee.id, date);
+      if (edit && edit.status) return edit.status;
+      return this.attendanceBaseStatus(employee, date);
     },
     attendanceStatusLabel(code) {
       return { H:'Hadir', I:'Izin', S:'Sakit/Urgent', C:'Cuti', A:'Alfa', L:'Lembur', '·':'Libur' }[code] || code;
@@ -11084,6 +11116,40 @@ function app() {
       this.attendanceTab = 'recap';
       this.attendanceView = 'detail';
     },
+    deleteAttendanceRecap(batch) {
+      if (!batch || !batch.id) return;
+      const period = batch.period || String(batch.at || '').slice(0, 7) || this.attendancePeriod;
+      this.askConfirm(
+        'delete-attendance-recap',
+        batch.id,
+        'Hapus rekap absensi?',
+        'Rekap periode ' + this.monthLongLabel(period) + ' beserta data scan, perizinan, dan edit absensi pada periode tersebut akan dihapus.',
+        true,
+        'Hapus',
+        'Batal'
+      );
+    },
+    deleteAttendanceRecapById(id) {
+      const batch = (this.attendanceBatches || []).find(item => item.id === id);
+      if (!batch) return;
+      const period = batch.period || String(batch.at || '').slice(0, 7) || '';
+      this.attendanceBatches = (this.attendanceBatches || []).filter(item => item.id !== id);
+      const hasOtherBatchSamePeriod = (this.attendanceBatches || []).some(item => (item.period || String(item.at || '').slice(0, 7)) === period);
+      if (!hasOtherBatchSamePeriod && period) {
+        this.attendanceScans = (this.attendanceScans || []).filter(scan => String(scan.date || '').slice(0, 7) !== period);
+        this.attendanceNotes = (this.attendanceNotes || []).filter(note => String(note.date || '').slice(0, 7) !== period);
+        this.attendanceEdits = (this.attendanceEdits || []).filter(edit => String(edit.date || '').slice(0, 7) !== period);
+      } else if (period) {
+        this.attendanceScans = (this.attendanceScans || []).filter(scan => scan.batchId !== id);
+      }
+      if (this.attendanceRecapId === id) {
+        this.attendanceRecapId = null;
+        this.attendanceView = 'list';
+      }
+      this.actionMenu.open = false;
+      this.persist();
+      this.notify('Rekap absensi dihapus');
+    },
     backToAttendanceList() {
       this.attendanceView = 'list';
       this.attendanceRecapId = null;
@@ -11102,6 +11168,7 @@ function app() {
       this.attendanceRecapId = null;
     },
     ensureAttendanceRecaps() {
+      this.attendanceEdits = Array.isArray(this.attendanceEdits) ? this.attendanceEdits : [];
       const periods = [...new Set((this.attendanceScans || []).map(scan => String(scan.date || '').slice(0, 7)).filter(Boolean))];
       periods.forEach(period => {
         if ((this.attendanceBatches || []).some(batch => (batch.period || String(batch.at || '').slice(0, 7)) === period)) return;
@@ -11171,6 +11238,25 @@ function app() {
       this.attendanceNoteEditKey = null;
       this.attendanceNoteForm = { employeeId:employeeId || (this.employeesActive[0] || {}).id || '', date:date || todayISO(), dateEnd:'', type:'izin', note:'', deductionType:'daily', deductionAmount:0 };
       this.attendanceNoteOpen = true;
+    },
+    setAttendanceCellStatus(employeeId, date, status) {
+      const employee = this.employee(employeeId);
+      if (!employee.id || !date || !['H','A'].includes(status)) return;
+      const specialTypes = ['izin','sakit','cuti','alfa','lainnya'];
+      this.attendanceEdits = (this.attendanceEdits || []).filter(edit => !(edit.employeeId === employee.id && edit.date === date));
+      if (status === 'H') {
+        this.attendanceNotes = (this.attendanceNotes || []).filter(note => !(note.employeeId === employee.id && note.date === date && specialTypes.includes(note.type)));
+      }
+      const baseStatus = this.attendanceBaseStatus(employee, date);
+      if (status !== baseStatus) {
+        this.attendanceEdits.push({
+          id:'edit' + Date.now() + Math.random().toString(16).slice(2),
+          employeeId:employee.id, date, status, baseStatus,
+          by:this.currentUser, createdAt:todayISO()
+        });
+      }
+      this.persist();
+      this.notify(status === 'H' ? 'Status diubah menjadi Hadir' : 'Status diubah menjadi Alfa');
     },
     attendanceNoteGroupKey(note) {
       if (!note) return '';
@@ -11398,6 +11484,9 @@ function app() {
       const manualAmount = deductionType === 'manual' ? Math.max(0, Number(form.deductionAmount) || 0) : 0;
       dates.forEach((date, index) => {
         const deductionAmount = deductionType === 'manual' && index === 0 ? manualAmount : 0;
+        if (['izin','sakit','cuti','alfa','lainnya'].includes(form.type)) {
+          this.attendanceEdits = (this.attendanceEdits || []).filter(edit => !(edit.employeeId === employee.id && edit.date === date));
+        }
         const existing = this.attendanceNoteFor(employee.id, date, [form.type]);
         if (existing) {
           existing.note = form.note || existing.note;
@@ -12003,6 +12092,7 @@ function app() {
     openExportModal(kind) {
       this.exportKind = kind;
       this.exportFormat = 'csv';
+      this.payrollExportType = 'detail';
       if (kind === 'attendance') {
         this.exportFrom = this.attendancePeriod + '-01';
         this.exportTo = periodEndDate(this.attendancePeriod);
@@ -12013,17 +12103,18 @@ function app() {
       this.exportModalOpen = true;
     },
     confirmExport() {
+      let ok = true;
       if (this.exportKind === 'attendance') {
         if (!this.exportFrom || !this.exportTo) { this.notify('Tanggal export wajib diisi', 'error'); return; }
         if (this.exportFrom > this.exportTo) { this.notify('Tanggal awal melebihi tanggal akhir', 'error'); return; }
         if (this.attendanceDateRange(this.exportFrom, this.exportTo).length > 370) { this.notify('Rentang export maksimal 370 hari', 'error'); return; }
         this.exportAttendance(this.exportFormat, this.exportFrom, this.exportTo);
       } else if (this.exportKind === 'payroll') {
-        this.exportPayroll(this.exportFormat);
+        ok = this.exportPayroll(this.exportFormat, this.payrollExportType);
       } else {
         this.exportEmployees(this.exportFormat);
       }
-      this.exportModalOpen = false;
+      if (ok !== false) this.exportModalOpen = false;
     },
     getPayrollSummaryForDoc(doc, group = 'Produksi', basisOverride = '') {
       if (!doc) return { gaji:0, uangMakan:0, lembur:0, bpjs:0, bpjsKes:0, headcount:0 };
@@ -12182,15 +12273,29 @@ function app() {
       const filename = useRange ? 'rekap-absensi-' + from + '_' + to : 'rekap-absensi-' + this.attendancePeriod;
       this.exportRows(filename, headers, rows, format, [{ name:'Data Scan', headers:['PIN','NIP','Nama','Tanggal','Scan 1','Scan 2'], rows:scanRows }]);
     },
-    exportPayroll(format = 'csv') {
+    exportPayroll(format = 'csv', type = 'detail') {
       const doc = this.payrollDoc;
-      if (!doc) { this.notify('Belum ada payroll', 'error'); return; }
+      if (!doc) { this.notify('Belum ada payroll', 'error'); return false; }
+      const bankingMode = type === 'detail_banking';
+      const computedRows = this.payrollComputedRows;
+      const bankingHeaders = ['Nomor Rek','Nama','Total Akhir Gaji'];
+      const bankingRows = computedRows
+        .filter(row => Math.round(Number(row.totalDiterima) || 0) > 0)
+        .map(row => [String(this.employee(row.employeeId).accountNumber || '').trim(), row.name, Math.round(Number(row.totalDiterima) || 0)]);
+      if (bankingMode && format === 'csv') {
+        this.exportRows('payroll-' + doc.period + '-detail-banking', bankingHeaders, bankingRows, 'csv');
+        return true;
+      }
       const headers = ['NIP','Nama','Kelompok','Posisi','Gaji Pokok','Gaji/Hari','HK','Gaji Sesuai HK','Uang Makan/Hari','Hari Telat','Hari Makan','Tunj. Makan','HK Lembur','Tunj. Lembur','Pot. Abs Sakit','Pot. Hutang','Pot. Telat','Pot. BPJS Ket','Pot. BPJS Kes','Pot. Perizinan','Penyesuaian','Total Diterima','Catatan'];
-      const rows = this.payrollComputedRows.map(row => [row.nip, row.name, row.group, row.position, row.basicSalary, Math.round(row.gajiPerHari), row.hk, row.gajiSesuaiHK, row.mealPerDay, row.hariTelat, row.hariMakan, row.tunjMakan, row.hkLembur, row.tunjLembur, row.potAbsSakit, row.potHutang, row.potTelat, row.potBpjsKet, row.potBpjsKes, row.potPerizinan, row.penyesuaian, row.totalDiterima, row.note]);
+      const rows = computedRows.map(row => [row.nip, row.name, row.group, row.position, row.basicSalary, Math.round(row.gajiPerHari), row.hk, row.gajiSesuaiHK, row.mealPerDay, row.hariTelat, row.hariMakan, row.tunjMakan, row.hkLembur, row.tunjLembur, row.potAbsSakit, row.potHutang, row.potTelat, row.potBpjsKet, row.potBpjsKes, row.potPerizinan, row.penyesuaian, row.totalDiterima, row.note]);
       const totals = this.payrollTotals;
       rows.push(['TOTAL','','','', totals.basicSalary, '', '', totals.gajiSesuaiHK, '', '', '', totals.tunjMakan, '', totals.tunjLembur, totals.potAbsSakit, totals.potHutang, totals.potTelat, totals.potBpjsKet, totals.potBpjsKes, totals.potPerizinan, totals.penyesuaian, totals.totalDiterima, '']);
       const groupRows = this.payrollByGroup.map(group => [group.group, group.employees, group.basicSalary, group.tunjMakan, group.totalDiterima]);
-      this.exportRows('payroll-' + doc.period, headers, rows, format, [{ name:'Ringkasan Kelompok', headers:['Kelompok','Jumlah Pegawai','Gaji Pokok','Tunj. Makan','Total Diterima'], rows:groupRows }]);
+      const extraSheets = [{ name:'Ringkasan Kelompok', headers:['Kelompok','Jumlah Pegawai','Gaji Pokok','Tunj. Makan','Total Diterima'], rows:groupRows }];
+      if (bankingMode) extraSheets.push({ name:'Banking', headers:bankingHeaders, rows:bankingRows });
+      const filename = 'payroll-' + doc.period + (bankingMode ? '-detail-banking' : '');
+      this.exportRows(filename, headers, rows, format, extraSheets);
+      return true;
     },
     /* ---------- LEDGER & TRIAL BALANCE ---------- */
     ledgerAccountId: 'acc1', ledgerFrom: '', ledgerTo: todayISO(),
@@ -18546,6 +18651,7 @@ function app() {
       this.attendanceScans = [];
       this.attendanceNotes = [];
       this.attendanceBatches = [];
+      this.attendanceEdits = [];
       this.payrolls = [];
       const employees = (this.employees || []).filter(employee => employee.status !== false);
       const previousBatchId = 'batchprev' + Date.now();
@@ -18827,7 +18933,7 @@ function app() {
         const journal = this.createSystemJournal({ date, description, source, sourceId, lines });
         return journal ? journal.id : '';
       };
-      const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds','dailyReports','dailyReportNotes','attendanceScans','attendanceNotes','attendanceBatches','payrolls'];
+      const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds','dailyReports','dailyReportNotes','attendanceScans','attendanceNotes','attendanceBatches','attendanceEdits','payrolls'];
       reset.forEach(key => { this[key] = []; });
       if (!this.users.some(user => user.id === 'uAmri' || user.username === 'amriadi' || user.name === 'Amriadi')) {
         this.users.push({ id:'uAmri', code:'U-0010', name:'Amriadi', username:'amriadi', email:'amriadi@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'lapangan' });

@@ -650,7 +650,7 @@
       <div class="print-page">
         <div class="print-title">Rumus &amp; Perhitungan</div>
         <table class="print-table"><thead><tr><th style="width:28%">Kartu</th><th>Rumus</th></tr></thead><tbody>${formulaRows}</tbody></table>
-        <div class="print-section-title">Mapping Chart of Accounts</div>
+        <div class="print-section-title">Mapping Bagan Akun (CoA)</div>
         <table class="print-table"><thead><tr><th style="width:28%">Transaksi</th><th>Jurnal</th></tr></thead><tbody>${coaRows}</tbody></table>
       </div>
       <div class="print-page">
