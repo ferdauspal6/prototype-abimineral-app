@@ -559,6 +559,7 @@ function app() {
     toast: { show: false, message: '', type: 'success' },
     dummyLoading: false, loadingOverlay: { open:false, title:'', message:'', progress:0 },
     toastTimer: null,
+    printSizeModalOpen: false, printSizeMode: 'a5',
     confirm: { open: false, title: '', message: '', action: '', id: null, danger: true, confirmLabel: 'Lanjutkan', cancelLabel: 'Kembali' },
     actionMenu: { open: false, kind: '', id: null, top: 0, left: 0, items: [], title: '', anchor: null, row: null },
 
@@ -2942,6 +2943,40 @@ function app() {
     paymentMethodLabel(method) { return method || '-'; },
     paymentMethodBadge(method) { return { Tunai:'badge-green', Transfer:'badge-blue', Kredit:'badge-yellow', 'Sample gratis':'badge-purple' }[method] || 'badge-slate'; },
     printPage() { window.print(); },
+    openPrintSuratJalanModal() {
+      this.printSizeMode = 'a5';
+      this.printSizeModalOpen = true;
+    },
+    confirmPrintSuratJalan() {
+      const size = this.printSizeMode === 'a4' ? 'a4' : 'a5';
+      this.printSizeModalOpen = false;
+      this.printSuratJalan(size);
+    },
+    printSuratJalan(size = 'a5') {
+      const styleId = 'surat-jalan-print-style';
+      let style = document.getElementById(styleId);
+      if (!style) {
+        style = document.createElement('style');
+        style.id = styleId;
+        document.head.appendChild(style);
+      }
+      style.textContent = size === 'a4'
+        ? '@media print { @page { size: A4 portrait; margin: 12mm; } }'
+        : '@media print { @page { size: A5 landscape; margin: 8mm; } }';
+      document.body.classList.toggle('print-surat-jalan-a4', size === 'a4');
+      document.body.classList.toggle('print-surat-jalan-a5', size !== 'a4');
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        document.body.classList.remove('print-surat-jalan-a4', 'print-surat-jalan-a5');
+        const current = document.getElementById(styleId);
+        if (current) current.remove();
+      };
+      window.addEventListener('afterprint', cleanup, { once:true });
+      window.print();
+      setTimeout(cleanup, 600);
+    },
     printClosingReport() {
       const style = document.createElement('style');
       style.id = 'closing-report-print-style';
@@ -3026,6 +3061,7 @@ function app() {
       this.productionModalOpen = false;
       this.productionDetailOpen = false;
       this.actionMenu.open = false;
+      this.printSizeModalOpen = false;
       this.accountModalOpen = false;
       this.journalDetailOpen = false;
       this.journalVoidOpen = false;

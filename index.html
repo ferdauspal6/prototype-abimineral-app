@@ -16,7 +16,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="assets/app.css?v=20261214a">
+  <link rel="stylesheet" href="assets/app.css?v=20261226b">
 </head>
 <body x-data="app()" x-init="initCanvas()" @keydown.escape.window="closeModals()" class="bg-slate-50 text-slate-900 antialiased">
 
@@ -218,7 +218,7 @@
       </div>
     </header>
 
-    <main class="main-content p-4 lg:p-6 max-w-[1600px] mx-auto">
+    <main class="main-content w-full px-3 py-4 lg:px-4 lg:py-5">
 
       <!-- DASHBOARD -->
       <section x-show="page === 'dashboard'">
@@ -1290,12 +1290,12 @@
 
       <!-- DELIVERY INVOICE -->
       <section x-show="page === 'delivery-invoice'">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2">
             <button class="icon-btn" @click="go('deliveries')"><i data-lucide="chevron-left" class="icon"></i></button>
             <span class="badge badge-slate" x-text="selectedDelivery.code || '-'"></span>
           </div>
-          <button class="btn btn-primary btn-sm" @click="printPage()"><i data-lucide="printer" class="icon icon-sm"></i> Print</button>
+          <button class="btn btn-primary btn-sm" @click="openPrintSuratJalanModal()"><i data-lucide="printer" class="icon icon-sm"></i> Print</button>
         </div>
         <div class="card p-4 lg:p-6 overflow-x-auto">
           <div class="print-area min-w-[760px]">
@@ -1705,7 +1705,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button x-show="canIssueReturnShipment" class="btn btn-outline btn-sm" @click="openReturnShipmentEdit(selectedReturnShipment)"><i data-lucide="pencil" class="icon icon-sm"></i> Edit</button>
-                <button class="btn btn-primary btn-sm" @click="printPage()"><i data-lucide="printer" class="icon icon-sm"></i> Print</button>
+                <button class="btn btn-primary btn-sm" @click="openPrintSuratJalanModal()"><i data-lucide="printer" class="icon icon-sm"></i> Print</button>
               </div>
             </div>
             <div class="card p-4 lg:p-6 overflow-x-auto">
@@ -3534,21 +3534,81 @@
               <span class="badge badge-slate" x-text="monthLongLabel(hppBulananForm.period)"></span>
             </div>
 
-            <div class="card p-4 mb-4">
-              <div class="section-title mb-3">1. Periode</div>
+            <div class="hpp-card mb-4">
+              <div class="hpp-card-head"><div class="hpp-card-title">1. Periode &amp; Produk</div></div>
+              <div class="hpp-card-body p-4">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div><label class="label">Bulan Produksi <span class="req">*</span></label><input type="month" class="input" x-model="hppBulananForm.period" @change="reloadHppBulananPeriod()"></div>
                 <div><label class="label">Gaji/Uang Makan/BPJS dari Bulan</label><input type="month" class="input" x-model="hppBulananForm.costPeriod" @change="reloadHppBulananCostPeriod()"></div>
-                <div class="space-y-2 pt-6">
-                  <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" x-model="hppBulananForm.includeBonus"> Masukkan bonusan ke HPP</label>
+                <div>
+                  <label class="label">Pilih Produk <span class="req">*</span></label>
+                  <select class="select" x-model="hppBulananForm.productId" @change="onHppBulananProductChange($event.target.value)" x-effect="$el.value = hppBulananForm.productId">
+                    <option value="">Pilih produk</option>
+                    <template x-for="prod in hppBulananAvailableProducts" :key="prod.productId"><option :value="prod.productId" x-text="productName(prod.productId) + ' • ' + fmt(prod.qtyDus) + ' Krt'"></option></template>
+                  </select>
+                  <div class="mt-1 text-[10px] text-slate-400">Pilih produk yang akan dihitung HPP bulanannya.</div>
                 </div>
               </div>
+              <div class="mt-3">
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox" x-model="hppBulananForm.includeBonus"> Masukkan bonusan ke HPP</label>
+              </div>
               <div class="mt-2 text-[11px] text-amber-600">Bonus dan sample bulan ini diambil dari order. Nilainya ikut pool HPP dan juga dijurnal ke HPP saat dikirim, mengikuti kebiasaan client.</div>
+              </div>
             </div>
 
-            <div class="card p-4 mb-4">
-              <div class="section-title mb-3">2. Pengeluaran Produksi</div>
-              <div class="mb-3 flex flex-wrap items-center gap-3">
+            <div class="hpp-card mb-4">
+              <div class="hpp-card-head"><div class="hpp-card-title">2. Produk</div></div>
+              <div class="hpp-card-body">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 pb-3">
+                  <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Total Krt Periode</div><div class="font-semibold" x-text="fmt(hppBulananForm.periodTotalDus) + ' Krt'"></div></div>
+                  <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Porsi Pool Produk</div><div class="font-semibold" x-text="fmt2(hppBulananForm.periodTotalDus > 0 && hppBulananForm.products[0] ? (Number(hppBulananForm.products[0].qtyDus) || 0) / hppBulananForm.periodTotalDus * 100 : 0) + '%'"></div></div>
+                </div>
+                <div>
+                  <template x-for="prod in hppBulananForm.products" :key="prod.productId">
+                    <div class="hpp-product">
+                      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                        <div><div class="font-semibold" x-text="productName(prod.productId)"></div><span class="sub" x-text="product(prod.productId).code"></span></div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <label class="text-[11px] text-slate-500">Qty Krt</label>
+                          <div class="input input-sm w-28 bg-slate-50 flex items-center justify-end font-semibold" x-text="fmt(prod.qtyDus)"></div>
+                          <span class="badge badge-green">Produksi</span>
+                        </div>
+                      </div>
+                      <div class="px-4 pb-3 text-[11px] text-slate-400">Qty Krt diambil dari produksi posted. Harga bahan memakai rata-rata bergerak.</div>
+                      <div class="table-wrap">
+                        <table class="data-table">
+                          <thead><tr><th>Bahan</th><th class="num">Pcs / Krt</th><th class="num">Harga / Pcs</th><th class="num">Subtotal</th></tr></thead>
+                          <tbody>
+                            <template x-for="mat in prod.materials" :key="mat.materialId">
+                              <tr>
+                                <td><div class="font-semibold" x-text="materialName(mat.materialId)"></div><span class="sub" x-text="material(mat.materialId).code"></span></td>
+                                <td class="num" x-text="fmt2(mat.pcsPerDus)"></td>
+                                <td class="num"><span class="font-medium" x-text="rp2(mat.price)"></span><span class="badge ml-1" :class="mat.priceSource === 'manual' ? 'badge-yellow' : 'badge-slate'" x-text="mat.priceSource === 'manual' ? 'Manual' : 'Rata-rata'"></span></td>
+                                <td class="num font-semibold" x-text="rp2((Number(mat.pcsPerDus) || 0) * (Number(mat.price) || 0))"></td>
+                              </tr>
+                            </template>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="grid grid-cols-2 md:grid-cols-5 gap-2 p-4 text-xs">
+                        <div class="rounded-lg bg-slate-50 px-2 py-1.5"><div class="text-slate-400">Bahan / Krt</div><div class="font-semibold" x-text="rp2(hppBulananProductComputed(prod).bahanPerDus)"></div></div>
+                        <div class="rounded-lg bg-slate-50 px-2 py-1.5"><div class="text-slate-400">Tarif / Krt</div><div class="font-semibold" x-text="rp2(hppBulananTariffPerDus)"></div></div>
+                        <div class="rounded-lg bg-blue-50 px-2 py-1.5"><div class="text-slate-500">HPP / Krt</div><div class="font-bold" x-text="rp2(hppBulananProductComputed(prod).hppPerDus)"></div></div>
+                        <div class="rounded-lg bg-slate-50 px-2 py-1.5"><div class="text-slate-400">HPP / Pcs</div><div class="font-semibold" x-text="rp2(hppBulananProductComputed(prod).hppPerPcs)"></div></div>
+                        <div class="rounded-lg bg-emerald-50 px-2 py-1.5"><div class="text-slate-500">Biaya Produksi</div><div class="font-bold" x-text="rp(hppBulananProductComputed(prod).totalCost)"></div></div>
+                      </div>
+                    </div>
+                  </template>
+                  <div x-show="!(hppBulananForm.products || []).length" class="empty m-4"><div class="font-semibold">Belum ada produk</div><div class="text-xs text-slate-400">Pastikan produk punya resep dan produksi posted pada periode ini.</div><button class="btn btn-outline btn-sm mt-2" @click="reloadHppBulananPeriod()">Muat Ulang Produk</button></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hpp-card mb-4">
+              <div class="hpp-card-head"><div class="hpp-card-title">3. Pengeluaran Produksi</div></div>
+              <div class="hpp-card-body">
+              <div class="p-4 pb-3">
+              <div class="flex flex-wrap items-center gap-3">
                 <div class="seg">
                   <button class="seg-btn" :class="{ 'active': hppBulananForm.payrollSource === 'payroll' }" @click="setHppBulananPayrollSource('payroll')">Payroll</button>
                   <button class="seg-btn" :class="{ 'active': hppBulananForm.payrollSource === 'manual' }" @click="setHppBulananPayrollSource('manual')">Manual</button>
@@ -3559,6 +3619,7 @@
                   </template>
                 </div>
                 <span class="text-[11px] text-slate-500" x-text="hppBulananForm.payrollSource === 'payroll' ? (hppBulananForm.payrollHeadcount || 0) + ' karyawan masuk perhitungan' : 'Gaji, uang makan, dan BPJS diisi manual'"></span>
+              </div>
               </div>
               <div class="table-wrap">
                 <table class="data-table">
@@ -3585,6 +3646,7 @@
                 </table>
               </div>
 
+              <div class="p-4 pt-3 space-y-3">
               <div x-show="hppBulananForm.bonusMode === 'detail'" class="mt-3">
                 <div class="flex items-center justify-between gap-2 mb-2"><div class="font-semibold text-sm">Rincian Bonusan</div><button class="btn btn-outline btn-sm" @click="addHppBulananBonusRow()">Tambah Baris</button></div>
                 <div class="table-wrap"><table class="data-table"><thead><tr><th>Produk</th><th class="num">Qty Krt</th><th class="num">Nilai / Krt</th><th class="num">Total</th><th class="actions">Aksi</th></tr></thead><tbody>
@@ -3654,63 +3716,13 @@
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="text-[11px] text-slate-500">Total Krt</div><div class="font-bold text-base mt-1" x-text="fmt(hppBulananTotalDus)"></div></div>
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="text-[11px] text-slate-500">Tarif per Krt</div><div class="font-bold text-base mt-1" x-text="rp2(hppBulananTariffPerDus)"></div></div>
               </div>
-            </div>
-
-            <div class="card p-4 mb-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="section-title">3. Produk</div><span class="badge badge-slate" x-text="(hppBulananForm.products || []).length + ' produk'"></span></div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-                <div>
-                  <label class="label">Pilih Produk <span class="req">*</span></label>
-                  <select class="select" x-model="hppBulananForm.productId" @change="onHppBulananProductChange($event.target.value)" x-effect="$el.value = hppBulananForm.productId">
-                    <option value="">Pilih produk</option>
-                    <template x-for="prod in hppBulananAvailableProducts" :key="prod.productId"><option :value="prod.productId" x-text="productName(prod.productId) + ' • ' + fmt(prod.qtyDus) + ' Krt'"></option></template>
-                  </select>
-                </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Total Krt Periode</div><div class="font-semibold" x-text="fmt(hppBulananForm.periodTotalDus) + ' Krt'"></div></div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><div class="text-[11px] text-slate-500">Porsi Pool Produk</div><div class="font-semibold" x-text="fmt2(hppBulananForm.periodTotalDus > 0 && hppBulananForm.products[0] ? (Number(hppBulananForm.products[0].qtyDus) || 0) / hppBulananForm.periodTotalDus * 100 : 0) + '%'"></div></div>
               </div>
-              <div class="space-y-4">
-                <template x-for="prod in hppBulananForm.products" :key="prod.productId">
-                  <div class="rounded-xl border border-slate-200 p-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div><div class="font-semibold" x-text="productName(prod.productId)"></div><span class="sub" x-text="product(prod.productId).code"></span></div>
-                      <div class="flex flex-wrap items-center gap-2">
-                        <label class="text-[11px] text-slate-500">Qty Krt</label>
-                        <div class="input input-sm w-28 bg-slate-50 flex items-center justify-end font-semibold" x-text="fmt(prod.qtyDus)"></div>
-                        <span class="badge badge-green">Produksi</span>
-                      </div>
-                    </div>
-                    <div class="mt-2 text-[11px] text-slate-400">Qty Krt diambil dari produksi posted. Harga bahan memakai rata-rata bergerak.</div>
-                    <div class="table-wrap mt-3">
-                      <table class="data-table">
-                        <thead><tr><th>Bahan</th><th class="num">Pcs / Krt</th><th class="num">Harga / Pcs</th><th class="num">Subtotal</th></tr></thead>
-                        <tbody>
-                          <template x-for="mat in prod.materials" :key="mat.materialId">
-                            <tr>
-                              <td><div class="font-semibold" x-text="materialName(mat.materialId)"></div><span class="sub" x-text="material(mat.materialId).code"></span></td>
-                              <td class="num" x-text="fmt2(mat.pcsPerDus)"></td>
-                              <td class="num"><span class="font-medium" x-text="rp2(mat.price)"></span><span class="badge ml-1" :class="mat.priceSource === 'manual' ? 'badge-yellow' : 'badge-slate'" x-text="mat.priceSource === 'manual' ? 'Manual' : 'Rata-rata'"></span></td>
-                              <td class="num font-semibold" x-text="rp2((Number(mat.pcsPerDus) || 0) * (Number(mat.price) || 0))"></td>
-                            </tr>
-                          </template>
-                        </tbody>
-                      </table>
-                    </div>
-                    <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mt-3 text-xs">
-                      <div class="rounded-lg bg-slate-50 px-2 py-1.5"><div class="text-slate-400">Bahan / Krt</div><div class="font-semibold" x-text="rp2(hppBulananProductComputed(prod).bahanPerDus)"></div></div>
-                      <div class="rounded-lg bg-slate-50 px-2 py-1.5"><div class="text-slate-400">Tarif / Krt</div><div class="font-semibold" x-text="rp2(hppBulananTariffPerDus)"></div></div>
-                      <div class="rounded-lg bg-blue-50 px-2 py-1.5"><div class="text-slate-500">HPP / Krt</div><div class="font-bold" x-text="rp2(hppBulananProductComputed(prod).hppPerDus)"></div></div>
-                      <div class="rounded-lg bg-slate-50 px-2 py-1.5"><div class="text-slate-400">HPP / Pcs</div><div class="font-semibold" x-text="rp2(hppBulananProductComputed(prod).hppPerPcs)"></div></div>
-                      <div class="rounded-lg bg-emerald-50 px-2 py-1.5"><div class="text-slate-500">Biaya Produksi</div><div class="font-bold" x-text="rp(hppBulananProductComputed(prod).totalCost)"></div></div>
-                    </div>
-                  </div>
-                </template>
-                <div x-show="!(hppBulananForm.products || []).length" class="empty"><div class="font-semibold">Belum ada produk</div><div class="text-xs text-slate-400">Pastikan produk punya resep dan produksi posted pada periode ini.</div><button class="btn btn-outline btn-sm mt-2" @click="reloadHppBulananPeriod()">Muat Ulang Produk</button></div>
               </div>
             </div>
 
-            <div class="card p-4 mb-4">
-              <div class="section-title mb-3">4. Penyesuaian</div>
+            <div class="hpp-card mb-4">
+              <div class="hpp-card-head"><div class="hpp-card-title">4. Penyesuaian</div></div>
+              <div class="hpp-card-body p-4">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label class="label">Penyesuaian / Krt</label>
@@ -3723,17 +3735,20 @@
                   <div class="text-[11px] text-slate-400 mt-1">Penyesuaian / Krt × qty produk</div>
                 </div>
               </div>
+              </div>
             </div>
 
-            <div class="card p-4">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div><div class="section-title">5. Ringkasan</div><div class="text-[11px] text-slate-400">Total COGS untuk produk yang dipilih.</div></div>
+            <div class="hpp-card">
+              <div class="hpp-card-head">
+                <div><div class="hpp-card-title">5. Ringkasan</div><div class="text-[11px] text-slate-400">Total COGS untuk produk yang dipilih.</div></div>
                 <div class="text-right"><div class="text-[11px] text-slate-400">Total COGS</div><div class="text-xl font-bold" x-text="rp(hppBulananCogsTotal)"></div><div class="text-[11px] text-slate-400">Termasuk penyesuaian <b x-text="rp2(hppBulananAdjustmentPerDus)"></b> / Krt</div></div>
               </div>
-              <div class="flex flex-wrap justify-end gap-2 mt-4">
+              <div class="hpp-card-body p-4">
+              <div class="flex flex-wrap justify-end gap-2">
                 <button class="btn btn-outline" @click="hppTab = 'bulanan'; go('hpp')">Batal</button>
                 <button class="btn btn-outline" @click="saveHppBulananDraft()">Simpan Draft</button>
                 <button class="btn btn-primary" @click="askHppBulananFinalize()">Finalisasi</button>
+              </div>
               </div>
             </div>
           </div>
@@ -6617,7 +6632,7 @@
   <!-- RETURN MODAL -->
   <!-- SALES RETURN INSPECTION MODAL -->
   <div x-show="salesReturnInspectionOpen" x-transition.opacity class="modal-backdrop no-print">
-    <div class="modal-panel modal-xl">
+    <div class="modal-panel modal-2xl">
       <div class="modal-head"><div><div class="modal-title">Penerimaan & Inspeksi Return</div><div class="modal-desc">Masukkan qty diterima dari gudang, lalu bagi menjadi stok dan reject.</div></div><button class="icon-btn" @click="salesReturnInspectionOpen = false"><i data-lucide="x" class="icon"></i></button></div>
       <div class="modal-body space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -6641,7 +6656,7 @@
             </div>
           </template>
         </div>
-        <div class="hidden lg:block table-wrap"><table class="data-table"><thead><tr><th>Barang</th><th class="num">Qty Disetujui</th><th class="num">Qty Diterima</th><th class="num">Kembali ke Stock</th><th class="num">Reject</th><th>Alasan Reject</th><th>Catatan Selisih</th></tr></thead><tbody>
+        <div class="hidden lg:block table-wrap"><table class="data-table" style="min-width:1080px"><thead><tr><th style="min-width:150px">Barang</th><th class="num">Qty Disetujui</th><th class="num">Qty Diterima</th><th class="num">Kembali ke Stock</th><th style="min-width:145px">Penyebab Bisa Diperbaiki</th><th class="num">Reject</th><th style="min-width:145px">Penyebab Reject</th><th style="min-width:130px">Alasan Reject</th><th style="min-width:130px">Catatan Selisih</th></tr></thead><tbody>
           <template x-for="(line, index) in salesReturnInspectionForm.lines" :key="index">
             <tr>
               <td><div class="font-semibold" x-text="line.name"></div><span class="sub" x-text="'Belum dialokasikan: ' + fmt((Number(line.qtyReceived)||0) - (Number(line.qtyRestock)||0) - (Number(line.qtyReject)||0))"></span></td>
@@ -7641,6 +7656,23 @@
     </div>
   </div>
 
+  <!-- PRINT SURAT JALAN SIZE MODAL -->
+  <div x-show="printSizeModalOpen" x-transition.opacity class="modal-backdrop no-print">
+    <div class="modal-panel modal-sm">
+      <div class="modal-head"><div><div class="modal-title">Print Surat Jalan</div><div class="modal-desc">Pilih ukuran kertas sebelum mencetak.</div></div><button class="icon-btn" @click="printSizeModalOpen = false"><i data-lucide="x" class="icon"></i></button></div>
+      <div class="modal-body space-y-4">
+        <div>
+          <label class="label">Ukuran Kertas</label>
+          <div class="space-y-2 pt-1 text-sm">
+            <label class="flex items-center gap-2"><input type="radio" class="radio" value="a5" x-model="printSizeMode"> A5 Landscape (default)</label>
+            <label class="flex items-center gap-2"><input type="radio" class="radio" value="a4" x-model="printSizeMode"> A4 Portrait</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-outline" @click="printSizeModalOpen = false">Batal</button><button class="btn btn-primary" @click="confirmPrintSuratJalan()"><i data-lucide="printer" class="icon icon-sm"></i> Print</button></div>
+    </div>
+  </div>
+
   <!-- ACTION MENU -->
   <div x-show="actionMenu.open" x-cloak class="action-menu" :style="'top:' + actionMenu.top + 'px; left:' + actionMenu.left + 'px'" @click.outside="actionMenu.open = false">
     <template x-for="(item, index) in actionMenu.items" :key="index">
@@ -7667,7 +7699,7 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/vendor/lucide.min.js"></script>
-<script src="assets/app.js?v=20261222g"></script>
+<script src="assets/app.js?v=20261225a"></script>
 <script defer src="assets/money-input.js?v=20261130a"></script>
 <script defer src="assets/vendor/alpine.min.js"></script>
 </body>

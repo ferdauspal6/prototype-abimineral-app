@@ -355,3 +355,75 @@ html.canvas-measuring *::after { transition: none !important; animation: none !i
   .dr-title { font-size:15px; }
   .dr-company { font-size:12px; }
 }
+
+
+/* Surat jalan A4 portrait print (reference: 8pt table, 12mm margin) */
+@media print {
+  body.print-surat-jalan-a4 * { visibility: visible !important; }
+  body.print-surat-jalan-a4 .sidebar,
+  body.print-surat-jalan-a4 .bottom-nav,
+  body.print-surat-jalan-a4 .no-print,
+  body.print-surat-jalan-a4 .modal-backdrop,
+  body.print-surat-jalan-a4 .toast { display: none !important; }
+  body.print-surat-jalan-a4 .app-shell { padding-left: 0 !important; }
+  body.print-surat-jalan-a4 .main-content { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  body.print-surat-jalan-a4 .card { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: #fff !important; overflow: visible !important; }
+  body.print-surat-jalan-a4 .print-area {
+    position: static !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    font-family: Helvetica, Arial, sans-serif !important;
+    font-size: 8pt !important;
+    line-height: 1.25 !important;
+    color: #000 !important;
+  }
+  body.print-surat-jalan-a4 .print-area * { font-family: Helvetica, Arial, sans-serif !important; color: #000 !important; }
+  body.print-surat-jalan-a4 .print-area .text-lg { font-size: 10pt !important; line-height: 1.2 !important; }
+  body.print-surat-jalan-a4 .print-area .text-xs,
+  body.print-surat-jalan-a4 .print-area .text-sm { font-size: 8.5pt !important; line-height: 1.25 !important; }
+  body.print-surat-jalan-a4 .print-area .text-\[10px\] { font-size: 7.5pt !important; }
+  body.print-surat-jalan-a4 .print-area > div:first-child .font-bold { font-size: 10pt !important; }
+  body.print-surat-jalan-a4 .print-area > div:first-child .text-xs { font-size: 7.5pt !important; }
+  body.print-surat-jalan-a4 .print-area .grid > div > .font-semibold { font-weight: 400 !important; }
+  body.print-surat-jalan-a4 .print-area .grid .text-slate-400 { font-weight: 700 !important; }
+  body.print-surat-jalan-a4 .print-area .text-slate-400,
+  body.print-surat-jalan-a4 .print-area .text-slate-500 { color: #000 !important; }
+  body.print-surat-jalan-a4 .print-area table { width: 100% !important; border-collapse: collapse !important; font-size: 8pt !important; }
+  body.print-surat-jalan-a4 .print-area table thead tr { background: #fff !important; }
+  body.print-surat-jalan-a4 .print-area table th,
+  body.print-surat-jalan-a4 .print-area table td {
+    border: 1px solid #000 !important;
+    padding: 3px 5px !important;
+    font-size: 8pt !important;
+    line-height: 1.25 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body.print-surat-jalan-a4 .print-area table th { font-weight: 700 !important; }
+  body.print-surat-jalan-a4 .print-area table tr { break-inside: avoid; page-break-inside: avoid; }
+  body.print-surat-jalan-a4 .print-area .mt-14 { margin-top: 8mm !important; }
+  body.print-surat-jalan-a4 .print-area .mb-12 { margin-bottom: 6mm !important; }
+  body.print-surat-jalan-a4 .print-area .mt-4 { margin-top: 3mm !important; }
+  body.print-surat-jalan-a4 .print-area .pb-4 { padding-bottom: 3mm !important; }
+  body.print-surat-jalan-a4 .print-area .py-4 { padding-top: 3mm !important; padding-bottom: 3mm !important; }
+  body.print-surat-jalan-a4 .print-area .text-base { font-size: 8.5pt !important; }
+  body.print-surat-jalan-a4 .print-area .tracking-widest { letter-spacing: .06em !important; }
+}
+
+
+/* HPP Bulanan reference card/table layout (history-details style, always open) */
+.hpp-card { border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; overflow: hidden; }
+.hpp-card-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .55rem .75rem; }
+.hpp-card-title { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted-text); }
+.hpp-card-body { border-top: 1px solid #e2e8f0; }
+.hpp-card-body > .table-wrap, .hpp-card .hpp-product .table-wrap { border: 0; border-radius: 0; background: transparent; }
+.hpp-card .data-table { font-size: .72rem; }
+.hpp-card .data-table th { padding: .4rem .5rem; background: #f8fafc; }
+.hpp-card .data-table td { padding: .4rem .5rem; }
+
+.hpp-product + .hpp-product { border-top: 1px solid #e2e8f0; }
+.hpp-product .table-wrap { border-top: 1px solid #e2e8f0; }
