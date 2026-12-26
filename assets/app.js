@@ -7614,6 +7614,17 @@ function app() {
         || accounts.find(account => account.code === '5-1590' && account.type === 'expense')
         || null;
     },
+    overheadSourceAccount() {
+      const accounts = this.accounts || [];
+      return accounts.find(account => account.id === 'acc30')
+        || accounts.find(account => account.code === '5-1800' && account.type === 'expense')
+        || accounts.find(account => account.type === 'expense' && String(account.name || '').trim().toLowerCase() === 'beban overhead produksi')
+        || null;
+    },
+    get hppOverheadOptionLabel() {
+      const account = this.overheadSourceAccount();
+      return account ? account.code + ' — ' + account.name : 'Beban Overhead Produksi';
+    },
     get filteredAccounts() {
       const q = this.coaSearch.toLowerCase();
       return this.accounts.filter(account => {
@@ -8292,7 +8303,7 @@ function app() {
     hppMonthlyForm: {},
     hppSourcePeriod: '',
     hppSettingsForm: { workingDays: 26, waterLitersPerKrt: 10.5, waterPricePerM3: 7000, roundingMode:'none' },
-    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'', overheadSource:'manual' },
+    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'', overheadSource:'alat' },
     hppFinalizeOpen: false,
     hppEditId: null,
     hppDetailId: null,
@@ -8885,7 +8896,7 @@ function app() {
         waterLitersPerKrt:Number(this.hppSettings.waterLitersPerKrt) || 10.5,
         waterPricePerM3:Number(this.hppSettings.waterPricePerM3) || 7000,
         airPerDus:this.hppDefaultAirRate(), overheadPerDus:0,
-        payrollSource:'manual', payrollPeriod:'', payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:this.defaultListrikSource(), overheadSource:'manual'
+        payrollSource:'manual', payrollPeriod:'', payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:this.defaultListrikSource(), overheadSource:'alat'
       };
       const initialPayrollPeriods = this.hppPayrollPeriodsFor();
       if (initialPayrollPeriods.length) {
@@ -9813,8 +9824,8 @@ function app() {
         payrollSource:previous ? (previous.payrollSource === 'payroll' ? 'payroll' : 'manual') : (hasPayroll ? 'payroll' : 'manual'),
         payrollGroups:previous && Array.isArray(previous.payrollGroups) && previous.payrollGroups.length ? [...previous.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollHeadcount:previous ? Number(previous.payrollHeadcount) || 0 : 0,
-        overheadSource:previous ? (previous.overheadSource === 'alat' ? 'alat' : 'manual') : 'manual',
-        listrikSource:previous && previous.listrikSource && previous.listrikSource !== 'manual' && this.accountById(previous.listrikSource).id ? this.normalizeListrikSource(previous.listrikSource) : 'manual',
+        overheadSource:previous ? (previous.overheadSource === 'alat' ? 'alat' : 'manual') : 'alat',
+        listrikSource:previous && previous.listrikSource && previous.listrikSource !== 'manual' && this.accountById(previous.listrikSource).id ? this.normalizeListrikSource(previous.listrikSource) : (previous ? 'manual' : this.defaultListrikSource()),
         adjustmentPerDus:previous ? Number(previous.adjustmentPerDus) || 0 : 0,
         bonusMode:'auto',
         bonusTotal:previous ? Number(previous.bonusTotal) || 0 : Number(pool.bonusan) || 0,
