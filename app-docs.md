@@ -10,7 +10,7 @@
 
 ---
 
-## 1. Ringkasan Aplikasi
+  ## 1. Ringkasan Aplikasi
 
 ABI Mineral App adalah sistem distribusi penjualan barang mineral/retail yang menangani siklus lengkap:
 

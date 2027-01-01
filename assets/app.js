@@ -12,7 +12,7 @@ const DOMAIN_KEYS = [
   'stockHistory', 'opnames', 'incomes', 'expenses', 'receivables',
   'collections', 'payments', 'users', 'roles', 'monthlyHistory',
   'categories', 'materials', 'suppliers', 'purchaseRequests', 'units', 'purchaseOrders',
-  'receipts', 'purchaseReturns', 'stockMovements', 'payables', 'supplierReceivables', 'supplierReceivablePayments', 'poAdvances', 'accounts', 'journals', 'taxSettings',
+  'receipts', 'purchaseReturns', 'stockMovements', 'payables', 'otherPayables', 'supplierReceivables', 'supplierReceivablePayments', 'poAdvances', 'accounts', 'journals', 'taxSettings',
   'recipes', 'productions', 'productionLogs', 'toolSpendings',
   'hppSettings', 'biayaProduksiBulanan', 'hppHarian', 'hppLog', 'hppBulanan', 'closingReports',
   'employees', 'attendanceScans', 'attendanceNotes', 'attendanceBatches', 'attendanceEdits', 'payrolls', 'hrSettings',
@@ -529,7 +529,7 @@ function seedData() {
     stockHistory, opnames, incomes, expenses, receivables,
     collections, payments, users, roles, monthlyHistory,
     categories, materials, suppliers, purchaseRequests, units, purchaseOrders,
-    receipts, purchaseReturns, stockMovements, payables, poAdvances, accounts, journals, taxSettings, permissions,
+    receipts, purchaseReturns, stockMovements, payables, otherPayables: [], poAdvances, accounts, journals, taxSettings, permissions,
     recipes, productions, productionLogs, toolSpendings,
     hppSettings, biayaProduksiBulanan, hppHarian, hppLog, hppBulanan,
     employees, attendanceScans, attendanceNotes, attendanceBatches, attendanceEdits, payrolls, hrSettings,
@@ -594,6 +594,7 @@ function app() {
     purchaseReturns: seed.purchaseReturns,
     stockMovements: seed.stockMovements,
     payables: seed.payables,
+    otherPayables: seed.otherPayables || [],
     supplierReceivables: seed.supplierReceivables || [],
     poAdvances: seed.poAdvances,
     taxSettings: seed.taxSettings,
@@ -630,6 +631,11 @@ function app() {
       this.permissions = fresh.permissions;
       this.ensureDailyReportData();
       this.ensureProductStockLedger();
+      this.ensureListrikParentAccount();
+      this.linkListrikAccountsToParent();
+      this.ensureAccountHppFlags();
+      this.ensureOtherPayableAccount();
+      this.ensureOtherPayablesData();
     },
     saveStore() {
       if (this.canvasMode) return;
@@ -778,6 +784,9 @@ function app() {
       this.ensureServiceAccounts();
       this.ensureListrikParentAccount();
       this.linkListrikAccountsToParent();
+      this.ensureAccountHppFlags();
+      this.ensureOtherPayableAccount();
+      this.ensureOtherPayablesData();
       this.ensureSalesReturnData();
       this.savedAt = parsed.savedAt || null;
       const session = parsed.session || {};
@@ -832,6 +841,11 @@ function app() {
       this.rebuildAllMaterialCosts();
       this.ensureAttendanceRecaps();
       this.ensurePurchasePaymentData();
+      this.ensureListrikParentAccount();
+      this.linkListrikAccountsToParent();
+      this.ensureAccountHppFlags();
+      this.ensureOtherPayableAccount();
+      this.ensureOtherPayablesData();
     },
     migrateFromV19(parsed) {
       this.migrateFromV18(parsed);
@@ -1703,6 +1717,193 @@ function app() {
         if (/^beban listrik\s+/i.test(String(account.name || '').trim())) account.parentId = root.id;
       });
     },
+    ensureAccountHppFlags() {
+      if (!Array.isArray(this.accounts)) this.accounts = [];
+      this.accounts.forEach(account => {
+        if (account.type !== 'expense') { account.chargeToHpp = false; return; }
+        if (this.accountIsListrikHpp(account)) account.chargeToHpp = true;
+        else if (account.chargeToHpp === undefined) account.chargeToHpp = false;
+        else account.chargeToHpp = !!account.chargeToHpp;
+      });
+    },
+    accountIsListrikRoot(account) {
+      const root = this.listrikRootAccount();
+      return !!(root && account && root.id === account.id);
+    },
+    accountIsListrikHpp(account) {
+      if (!account || account.type !== 'expense') return false;
+      const root = this.listrikRootAccount();
+      if (!root) return false;
+      const ids = this.listrikDescendantIds(root.id);
+      if (account.id && ids.includes(account.id)) return true;
+      return !!(account.parentId && ids.includes(account.parentId));
+    },
+    accountBilledToHpp(account) {
+      if (!account || account.type !== 'expense') return false;
+      return this.accountIsListrikHpp(account) || !!account.chargeToHpp;
+    },
+    accountCanBeOtherHpp(account) {
+      if (!account || account.type !== 'expense' || !account.status) return false;
+      if (this.accountIsListrikHpp(account)) return false;
+      return !!account.chargeToHpp;
+    },
+    get hppOtherExpenseAccounts() {
+      return (this.accounts || [])
+        .filter(account => this.accountCanBeOtherHpp(account))
+        .sort((a, b) => String(a.code).localeCompare(String(b.code)));
+    },
+    hppOtherSourceLabel(source) {
+      if (!source || source === 'manual') return 'Manual';
+      if (source === 'all') return 'Akun Beban HPP';
+      const account = this.accountById(source);
+      return account.id ? account.code + ' — ' + account.name : 'Akun tidak ditemukan';
+    },
+    hppOtherAccountIds(source) {
+      if (!source || source === 'manual') return [];
+      if (source === 'all') return this.hppOtherExpenseAccounts.map(account => account.id);
+      const account = this.accountById(source);
+      return account.id && account.type === 'expense' && account.status && !this.accountIsListrikHpp(account) && account.chargeToHpp ? [account.id] : [];
+    },
+    hppOtherTransactions(period, source) {
+      const ids = this.hppOtherAccountIds(source);
+      if (!ids.length || !period) return [];
+      return (this.expenses || [])
+        .filter(item => String(item.date || '').slice(0, 7) === period && ids.includes(item.accountId))
+        .filter(item => {
+          if (!item.journalId) return true;
+          const journal = (this.journals || []).find(row => row.id === item.journalId);
+          return !journal || !['void','cancelled','rejected'].includes(journal.status);
+        })
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.code || '').localeCompare(String(a.code || '')));
+    },
+    hppOtherValueFor(period, source) {
+      if (!source || source === 'manual') return 0;
+      return this.hppOtherTransactions(period, source).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    },
+    openHppOtherDetail(context = 'harian', type = 'other') {
+      this.hppOtherDetailContext = context === 'bulanan' ? 'bulanan' : 'harian';
+      this.hppOtherDetailType = ['listrik','overhead'].includes(type) ? type : 'other';
+      this.hppOtherDetailOpen = true;
+    },
+    get hppOtherDetailForm() {
+      return this.hppOtherDetailContext === 'bulanan' ? this.hppBulananForm : this.hppForm;
+    },
+    get hppOtherDetailPeriod() {
+      const form = this.hppOtherDetailForm;
+      if (!form) return '';
+      return this.hppOtherDetailContext === 'bulanan' ? (form.period || '') : (form.costPeriod || '');
+    },
+    get hppOtherDetailSource() {
+      const form = this.hppOtherDetailForm;
+      if (!form) return '';
+      if (this.hppOtherDetailType === 'listrik') return form.listrikSource || '';
+      if (this.hppOtherDetailType === 'overhead') return form.overheadSource || '';
+      return form.otherSource || 'manual';
+    },
+    get hppOtherDetailTitle() {
+      if (this.hppOtherDetailType === 'listrik') return 'Detail Transaksi Listrik';
+      if (this.hppOtherDetailType === 'overhead') return 'Detail Transaksi Overhead';
+      return 'Detail Pengeluaran Lainnya';
+    },
+    get hppOtherDetailSourceLabel() {
+      if (this.hppOtherDetailType === 'listrik') {
+        const form = this.hppOtherDetailForm;
+        return form && form.listrikSource === 'manual' ? 'Manual' : this.hppListrikOptionLabel(this.hppOtherDetailSource);
+      }
+      if (this.hppOtherDetailType === 'overhead') {
+        const form = this.hppOtherDetailForm;
+        return form && form.overheadSource !== 'alat' ? 'Manual' : this.hppOverheadOptionLabel;
+      }
+      return this.hppOtherSourceLabel(this.hppOtherDetailSource);
+    },
+    get hppOtherDetailRows() {
+      const period = this.hppOtherDetailPeriod;
+      if (this.hppOtherDetailType === 'overhead') {
+        if (!period || this.hppOtherDetailSource !== 'alat') return [];
+        const accountLabel = this.hppOverheadOptionLabel;
+        return (this.toolSpendings || [])
+          .filter(row => String(row.date || '').slice(0, 7) === period && row.category === 'Operasional Produksi')
+          .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.code || '').localeCompare(String(a.code || '')))
+          .map(row => {
+            const material = this.material(row.materialId);
+            const journal = row.journalId ? (this.journals || []).find(item => item.id === row.journalId) : null;
+            return {
+              id:row.id,
+              date:row.date,
+              code:row.code || '-',
+              account:accountLabel,
+              description:(material.name || '-') + (row.note ? ' • ' + row.note : ''),
+              journal:journal ? (journal.code || journal.id) : '-',
+              amount:Number(row.total) || 0
+            };
+          });
+      }
+      let transactions = [];
+      if (this.hppOtherDetailType === 'listrik') {
+        const form = this.hppOtherDetailForm;
+        const source = form ? form.listrikSource : '';
+        if (!period || !source || source === 'manual') return [];
+        const ids = this.listrikAccountIdsForSource(source);
+        transactions = (this.expenses || [])
+          .filter(item => String(item.date || '').slice(0, 7) === period && ids.includes(item.accountId))
+          .filter(item => {
+            if (!item.journalId) return true;
+            const journal = (this.journals || []).find(row => row.id === item.journalId);
+            return !journal || !['void','cancelled','rejected'].includes(journal.status);
+          })
+          .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.code || '').localeCompare(String(a.code || '')));
+      } else {
+        transactions = this.hppOtherTransactions(period, this.hppOtherDetailSource);
+      }
+      return transactions.map(item => {
+        const account = this.accountById(item.accountId);
+        const journal = item.journalId ? (this.journals || []).find(row => row.id === item.journalId) : null;
+        return {
+          id:item.id,
+          date:item.date,
+          code:item.code || '-',
+          account:account.id ? account.code + ' — ' + account.name : '-',
+          description:item.description || '-',
+          journal:journal ? (journal.code || journal.id) : '-',
+          amount:Number(item.amount) || 0
+        };
+      });
+    },
+    get hppOtherDetailTotal() {
+      return this.hppOtherDetailRows.reduce((sum, row) => sum + row.amount, 0);
+    },
+    ensureOtherPayableAccount() {
+      if (!Array.isArray(this.accounts)) this.accounts = [];
+      if (this.accounts.some(account => account.code === '2-1400' && account.type === 'liability')) return;
+      if (this.accounts.some(account => account.type === 'liability' && String(account.name || '').trim().toLowerCase() === 'utang lainnya')) return;
+      let code = '2-1400';
+      let next = 1400;
+      while (this.accounts.some(account => String(account.code || '').toLowerCase() === code.toLowerCase())) {
+        next += 100;
+        code = '2-' + String(next);
+      }
+      this.accounts.push({
+        id:'accUtangLainnya', code, name:'Utang Lainnya', type:'liability',
+        normalBalance:'credit', parentId:null, isCashBank:false, isSystem:true, isLocked:true,
+        status:true, description:'Utang selain utang usaha supplier'
+      });
+    },
+    ensureOtherPayablesData() {
+      if (!Array.isArray(this.otherPayables)) this.otherPayables = [];
+      this.otherPayables.forEach(row => {
+        row.payments = Array.isArray(row.payments) ? row.payments : [];
+        row.history = Array.isArray(row.history) ? row.history : [];
+        row.paid = Number(row.paid) || 0;
+        row.total = Number(row.total) || 0;
+        row.unpaid = row.unpaid != null ? Number(row.unpaid) || 0 : Math.max(0, row.total - row.paid);
+        if (!row.status) row.status = row.unpaid <= 0 ? 'paid' : (row.paid > 0 ? 'partial' : 'unpaid');
+      });
+    },
+    get otherPayableAccount() {
+      return (this.accounts || []).find(account => account.code === '2-1400' && account.type === 'liability')
+        || (this.accounts || []).find(account => account.type === 'liability' && String(account.name || '').trim().toLowerCase() === 'utang lainnya')
+        || {};
+    },
     ensureCustomerCreditAccount() {
       if (!Array.isArray(this.accounts)) this.accounts = [];
       if (!this.accounts.some(account => account.code === '2-1300')) {
@@ -1818,6 +2019,11 @@ function app() {
           if (parsed.data[key] !== undefined) this[key] = parsed.data[key];
         });
         this.ensureToolOverheadAccount();
+        this.ensureListrikParentAccount();
+        this.linkListrikAccountsToParent();
+        this.ensureAccountHppFlags();
+        this.ensureOtherPayableAccount();
+        this.ensureOtherPayablesData();
         this.ensureSalesReturnData();
         this.savedAt = parsed.savedAt || this.savedAt;
         if (parsed.session) {
@@ -2039,6 +2245,17 @@ function app() {
       ];
       return groups
         .map(group => ({ ...group, items: group.items.filter(item => this.canAccessPage(item.page)) }))
+        .filter(group => group.items.length);
+    },
+    get filteredNavGroups() {
+      const q = String(this.menuSearch || '').trim().toLowerCase();
+      if (!q) return this.navGroups;
+      return this.navGroups
+        .map(group => {
+          const groupMatch = String(group.title || '').toLowerCase().includes(q);
+          const items = groupMatch ? group.items : group.items.filter(item => String(item.label || '').toLowerCase().includes(q));
+          return { ...group, items };
+        })
         .filter(group => group.items.length);
     },
     isNavGroupCollapsed(title) {
@@ -3292,6 +3509,10 @@ function app() {
           { label:'Lihat Detail', icon:'eye', run:() => this.viewPayable(row) },
           { label:'Bayar Utang', icon:'banknote', show:Number(row.unpaid) > 0, run:() => this.openPayablePayment(row) }
         ];
+        case 'other-payables': return [
+          { label:'Lihat Detail', icon:'eye', run:() => this.viewOtherPayable(row) },
+          { label:'Bayar Utang', icon:'banknote', show:Number(row.unpaid) > 0, run:() => this.openOtherPayablePayment(row) }
+        ];
         case 'finance': return [
           { label:'Edit', icon:'pencil', run:() => this.openFinance(this.financeTab, row) },
           { label:'Hapus', icon:'trash-2', danger:true, run:() => this.askConfirm('delete-finance', row.id, 'Hapus transaksi?', 'Transaksi ' + row.code + ' akan dihapus dan jurnalnya di-void.') }
@@ -3620,6 +3841,12 @@ function app() {
       }
       if (action === 'save-payable-payment') {
         this.savePayablePayment(true);
+      }
+      if (action === 'save-other-payable') {
+        this.saveOtherPayable(true);
+      }
+      if (action === 'save-other-payable-payment') {
+        this.saveOtherPayablePayment(true);
       }
       if (action === 'save-supplier-receivable-payment') {
         this.saveSupplierReceivablePayment(true);
@@ -4090,6 +4317,7 @@ function app() {
         this.attendanceBatches = [];
         this.payrolls = [];
         this.payables = [];
+        this.otherPayables = [];
         this.closingReports = [];
         this.poAdvances = [];
         this.materials = this.materials.map(material => ({
@@ -7509,7 +7737,7 @@ function app() {
     },
     /* ---------- CHART OF ACCOUNTS ---------- */
     coaSearch: '', coaType: '', coaStatus: '', accountModalOpen: false, accountEditId: null,
-    accountForm: { code:'', name:'', type:'asset', normalBalance:'debit', parentId:'', isCashBank:false, status:true, description:'' },
+    accountForm: { code:'', name:'', type:'asset', normalBalance:'debit', parentId:'', isCashBank:false, chargeToHpp:false, status:true, description:'' },
     accountById(id) { return this.accounts.find(account => account.id === id) || {}; },
     accountName(id) { return this.accountById(id).name || '-'; },
     accountCode(id) { return this.accountById(id).code || '-'; },
@@ -7660,9 +7888,10 @@ function app() {
         ? {
             code:account.code, name:account.name, type:account.type,
             normalBalance:account.normalBalance, parentId:account.parentId || '',
-            isCashBank:account.isCashBank, status:account.status, description:account.description || ''
+            isCashBank:account.isCashBank, chargeToHpp:this.accountIsListrikHpp(account) ? true : !!account.chargeToHpp,
+            status:account.status, description:account.description || ''
           }
-        : { code:this.nextAccountCode('asset'), name:'', type:'asset', normalBalance:'debit', parentId:'', isCashBank:false, status:true, description:'' };
+        : { code:this.nextAccountCode('asset'), name:'', type:'asset', normalBalance:'debit', parentId:'', isCashBank:false, chargeToHpp:false, status:true, description:'' };
       this.accountModalOpen = true;
     },
     saveAccount() {
@@ -7674,6 +7903,10 @@ function app() {
       const duplicate = this.accounts.find(account => account.id !== this.accountEditId && account.code.toLowerCase() === code.toLowerCase());
       if (duplicate) { this.notify('Kode akun sudah dipakai', 'error'); return; }
       const normalBalance = this.accountForm.normalBalance || this.defaultNormalBalance(this.accountForm.type);
+      const existingAccount = this.accountEditId ? this.accountById(this.accountEditId) : {};
+      const chargeToHpp = this.accountForm.type === 'expense'
+        ? (this.accountIsListrikHpp({ ...existingAccount, type:'expense', parentId:this.accountForm.parentId || null }) || !!this.accountForm.chargeToHpp)
+        : false;
       if (this.accountEditId) {
         const account = this.accountById(this.accountEditId);
         if (!account.id || account.isSystem) { this.notify('Akun sistem tidak dapat diedit', 'error'); return; }
@@ -7684,6 +7917,7 @@ function app() {
           normalBalance,
           parentId:this.accountForm.parentId || null,
           isCashBank:!!this.accountForm.isCashBank,
+          chargeToHpp,
           status:!!this.accountForm.status,
           description:this.accountForm.description || ''
         });
@@ -7697,6 +7931,7 @@ function app() {
           normalBalance,
           parentId:this.accountForm.parentId || null,
           isCashBank:!!this.accountForm.isCashBank,
+          chargeToHpp,
           isSystem:false,
           isLocked:false,
           status:!!this.accountForm.status,
@@ -7705,6 +7940,7 @@ function app() {
         this.notify('Akun baru berhasil ditambahkan');
       }
       this.accountModalOpen = false;
+      this.ensureAccountHppFlags();
       this.persist();
     },
     deleteAccount(account) {
@@ -8262,6 +8498,7 @@ function app() {
     employeeDetailOpen: false, employeeDetailId: null,
     exportModalOpen: false, exportKind: 'employees', exportFormat: 'csv', payrollExportType: 'detail', exportFrom: '', exportTo: '',
     navCollapsedGroups: [],
+    menuSearch: '',
     employeeForm: { nip:'', pin:'', name:'', group:'Produksi', position:'Operator Mesin', contractType:'Tetap', joinDate:todayISO(), status:true, resignDate:'', basicSalary:0, mealPerDay:20000, bank:'', accountNumber:'', bpjsKetenagakerjaan:'', bpjsKesehatan:'', note:'', photo:'' },
     attendancePeriod: previousMonthKey(todayISO().slice(0, 7)),
     attendanceTab: 'recap',
@@ -8303,7 +8540,8 @@ function app() {
     hppMonthlyForm: {},
     hppSourcePeriod: '',
     hppSettingsForm: { workingDays: 26, waterLitersPerKrt: 10.5, waterPricePerM3: 7000, roundingMode:'none' },
-    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'', overheadSource:'alat' },
+    hppForm: { date:todayISO(), productId:'', allocationPercent:100, bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0, costPeriod:previousMonthKey(todayISO().slice(0, 7)), monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0, other:0 }, waterLitersPerKrt:10.5, waterPricePerM3:7000, airPerDus:0, overheadPerDus:0, otherSource:'manual', payrollSource:'manual', payrollPeriod:'', payrollGroups:['Produksi'], listrikSource:'', overheadSource:'alat' },
+    hppOtherDetailOpen: false, hppOtherDetailContext: 'harian', hppOtherDetailType: 'other',
     hppFinalizeOpen: false,
     hppEditId: null,
     hppDetailId: null,
@@ -8464,10 +8702,13 @@ function app() {
       if (!row) return 'Manual';
       if (row.sourceType === 'payroll') return row.sourcePeriod ? 'Payroll ' + monthLongLabel(row.sourcePeriod) : 'Payroll';
       if (row.sourceType === 'jurnal') return 'Jurnal';
+      if (row.sourceType === 'coa') return 'CoA';
+      if (row.sourceType === 'pengeluaran') return 'Pengeluaran';
       return 'Manual';
     },
     hppComponentLabel(key) {
       if (key === 'penyusutan') return 'Penyusutan';
+      if (key === 'other') return 'Pengeluaran Lainnya';
       const component = this.hppMonthlyComponents.find(row => row.key === key);
       return component ? component.label : key;
     },
@@ -8892,10 +9133,10 @@ function app() {
         date:todayISO(), productId:'', allocationPercent:100,
         bonusQty:0, bonusNote:'', materialOverrides:{}, depreciationTotal:0, adjustmentPerUnit:0,
         costPeriod:this.hppDefaultCostPeriod(todayISO()),
-        monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 },
+        monthlyCosts:{ gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0, other:0 },
         waterLitersPerKrt:Number(this.hppSettings.waterLitersPerKrt) || 10.5,
         waterPricePerM3:Number(this.hppSettings.waterPricePerM3) || 7000,
-        airPerDus:this.hppDefaultAirRate(), overheadPerDus:0,
+        airPerDus:this.hppDefaultAirRate(), overheadPerDus:0, otherSource:'manual',
         payrollSource:'manual', payrollPeriod:'', payrollGroups:[...(this.hrSettings.hppGroups || ['Produksi'])], listrikSource:this.defaultListrikSource(), overheadSource:'alat'
       };
       const initialPayrollPeriods = this.hppPayrollPeriodsFor();
@@ -8948,7 +9189,7 @@ function app() {
       (row.materials || []).forEach(material => {
         if (material.priceOverridden) overrides[material.materialId] = { price:material.price, reason:material.overrideReason || '' };
       });
-      const monthlyCosts = { gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 };
+      const monthlyCosts = { gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0, other:0 };
       (row.costs || []).forEach(cost => {
         if (monthlyCosts[cost.component] !== undefined) monthlyCosts[cost.component] = Number(cost.monthlyValue) || 0;
       });
@@ -8975,7 +9216,8 @@ function app() {
         payrollGroups:Array.isArray(row.payrollGroups) ? [...row.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollEmployeeCount:Number(row.payrollEmployeeCount) || 0,
         listrikSource:this.normalizeListrikSource(row.listrikSource || 'produksi'),
-        overheadSource:row.overheadSource === 'alat' ? 'alat' : 'manual'
+        overheadSource:row.overheadSource === 'alat' ? 'alat' : 'manual',
+        otherSource:row.otherSource || (row.snapshot && row.snapshot.otherSource) || 'manual'
       };
       this.go('hpp-create');
     },
@@ -9272,6 +9514,22 @@ function app() {
           ? '(' + this.fmt(this.hppOverheadToolTotal) + ' ÷ ' + this.fmt(workingDays) + ') ÷ ' + this.fmt(output) + ' × ' + this.fmt(allocation) + '% = ' + this.fmt2(overheadRaw)
           : this.fmt2(overhead) + ' × ' + this.fmt(allocation) + '% = ' + this.fmt2(overheadRaw)
       });
+      const otherSource = this.hppForm.otherSource || 'manual';
+      const otherFromCoa = otherSource !== 'manual';
+      const otherValue = otherFromCoa
+        ? this.hppOtherValueFor(this.hppForm.costPeriod, otherSource)
+        : (Number(this.hppForm.monthlyCosts.other) || 0);
+      const otherRaw = output > 0 && workingDays > 0 ? (otherValue / workingDays / output) * (allocation / 100) : 0;
+      const otherPerDus = round2(otherRaw);
+      rows.push({
+        component:'other', label:'Pengeluaran Lainnya', period:this.hppForm.costPeriod,
+        source:{ sourceType:otherFromCoa ? 'coa' : 'manual', accountSource:otherFromCoa ? otherSource : '' },
+        sourceType:otherFromCoa ? 'coa' : 'manual',
+        value:otherValue, type:otherFromCoa ? 'aktual' : 'manual', perDus:otherPerDus, rawPerDus:otherRaw,
+        note:otherFromCoa ? this.hppOtherSourceLabel(otherSource) + ' ' + monthLongLabel(this.hppForm.costPeriod) : '',
+        missing:false,
+        formula:'(' + this.fmt(otherValue) + ' ÷ ' + this.fmt(workingDays) + ') ÷ ' + this.fmt(output) + ' × ' + this.fmt(allocation) + '% = ' + this.fmt2(otherRaw)
+      });
       const depreciation = Number(this.hppForm.depreciationTotal) || 0;
       const depreciationRaw = output > 0 ? (depreciation / output) * (allocation / 100) : 0;
       const depreciationPerDus = round2(depreciationRaw);
@@ -9351,6 +9609,7 @@ function app() {
         payrollEmployeeCount:Number(form.payrollEmployeeCount) || 0,
         listrikSource:form.listrikSource || 'produksi',
         overheadSource:form.overheadSource || 'manual',
+        otherSource:form.otherSource || 'manual',
         materials:this.hppMaterialRows.map(row => ({
           materialId:row.materialId, qtyTotal:row.qtyTotal, qtyPerDus:row.qtyPerDus,
           price:row.price, priceOverridden:row.priceOverridden,
@@ -9380,6 +9639,7 @@ function app() {
           payrollPeriod:form.payrollPeriod,
           listrikSource:form.listrikSource,
           overheadSource:form.overheadSource,
+          otherSource:form.otherSource || 'manual',
           materialMode:'actual',
           depreciationTotal:Number(form.depreciationTotal) || 0,
           adjustmentPerUnit:Number(form.adjustmentPerUnit) || 0,
@@ -9561,7 +9821,7 @@ function app() {
       (next.materials || []).forEach(material => {
         if (material.priceOverridden) overrides[material.materialId] = { price:material.price, reason:material.overrideReason || '' };
       });
-      const monthlyCosts = { gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0 };
+      const monthlyCosts = { gaji:0, uang_makan:0, bpjs:0, bpjs_kes:0, listrik:0, other:0 };
       (next.costs || []).forEach(cost => {
         if (monthlyCosts[cost.component] !== undefined) monthlyCosts[cost.component] = Number(cost.monthlyValue) || 0;
       });
@@ -9585,7 +9845,8 @@ function app() {
         payrollGroups:Array.isArray(next.payrollGroups) ? [...next.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollEmployeeCount:Number(next.payrollEmployeeCount) || 0,
         listrikSource:this.normalizeListrikSource(next.listrikSource || 'produksi'),
-        overheadSource:next.overheadSource === 'alat' ? 'alat' : 'manual'
+        overheadSource:next.overheadSource === 'alat' ? 'alat' : 'manual',
+        otherSource:next.otherSource || (next.snapshot && next.snapshot.otherSource) || 'manual'
       };
       this.persist();
       this.notify('Revisi dibuat. Versi lama ditandai Digantikan.');
@@ -9810,6 +10071,7 @@ function app() {
       const selected = products[0] || null;
       const previous = (this.hppBulanan || []).find(row => row.period === period) || null;
       const pool = previous ? { ...previous.pool, bpjs_kes:Number(previous.pool && previous.pool.bpjs_kes) || 0 } : this.defaultHppBulananPool(period, costPeriod);
+      if (pool.other === undefined) pool.other = 0;
       const rejectRows = this.hppBulananVarianceRejectRows(period);
       const hasPayroll = !!this.postedPayrollForPeriod(costPeriod);
       this.hppBulananEditId = null;
@@ -9825,6 +10087,7 @@ function app() {
         payrollGroups:previous && Array.isArray(previous.payrollGroups) && previous.payrollGroups.length ? [...previous.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollHeadcount:previous ? Number(previous.payrollHeadcount) || 0 : 0,
         overheadSource:previous ? (previous.overheadSource === 'alat' ? 'alat' : 'manual') : 'alat',
+        otherSource:previous && previous.otherSource ? previous.otherSource : 'manual',
         listrikSource:previous && previous.listrikSource && previous.listrikSource !== 'manual' && this.accountById(previous.listrikSource).id ? this.normalizeListrikSource(previous.listrikSource) : (previous ? 'manual' : this.defaultListrikSource()),
         adjustmentPerDus:previous ? Number(previous.adjustmentPerDus) || 0 : 0,
         bonusMode:'auto',
@@ -9862,6 +10125,7 @@ function app() {
       const form = this.hppBulananForm;
       const pool = this.defaultHppBulananPool(form.period, form.costPeriod);
       form.pool = { ...form.pool, ...pool };
+      if (form.pool.other === undefined) form.pool.other = 0;
       if (form.listrikSource && form.listrikSource !== 'manual') form.pool.listrik = this.listrikExpenseTotal(form.period, form.listrikSource);
       const rejectRows = this.hppBulananVarianceRejectRows(form.period);
       form.rejectRows = rejectRows;
@@ -10121,9 +10385,16 @@ function app() {
       if (form.rejectMode === 'total') return Math.max(0, Number(form.rejectTotal) || 0);
       return 0;
     },
+    get hppBulananOtherValue() {
+      const form = this.hppBulananForm;
+      if (!form) return 0;
+      const source = form.otherSource || 'manual';
+      if (source === 'manual') return Math.max(0, Number(form.pool && form.pool.other) || 0);
+      return this.hppOtherValueFor(form.period, source);
+    },
     get hppBulananBasePool() {
       const pool = this.hppBulananForm ? this.hppBulananForm.pool : {};
-      return ['gaji','uang_makan','bpjs','bpjs_kes','air','listrik','overhead'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0);
+      return ['gaji','uang_makan','bpjs','bpjs_kes','air','listrik','overhead'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0) + this.hppBulananOtherValue;
     },
     get hppBulananEffectivePool() {
       const form = this.hppBulananForm;
@@ -10225,6 +10496,7 @@ function app() {
       }));
       const bonusanTotal = this.hppBulananBonusTotal;
       const rejectTotal = this.hppBulananRejectTotal;
+      const otherTotal = this.hppBulananOtherValue;
       const pool = {
         gaji:Number(form.pool.gaji) || 0,
         uang_makan:Number(form.pool.uang_makan) || 0,
@@ -10233,6 +10505,7 @@ function app() {
         air:Number(form.pool.air) || 0,
         listrik:Number(form.pool.listrik) || 0,
         overhead:Number(form.pool.overhead) || 0,
+        other:otherTotal,
         bonusan:bonusanTotal,
         reject:rejectTotal
       };
@@ -10274,6 +10547,7 @@ function app() {
         payrollHeadcount:Number(form.payrollHeadcount) || 0,
         overheadSource:form.overheadSource === 'alat' ? 'alat' : 'manual',
         listrikSource:form.listrikSource === 'manual' ? 'manual' : form.listrikSource,
+        otherSource:form.otherSource || 'manual',
         adjustmentPerDus:this.hppBulananAdjustmentPerDus,
         pool,
         bonusanRows:bonusRows,
@@ -10368,12 +10642,13 @@ function app() {
         costPeriod:row.costPeriod,
         includeBonus:row.includeBonus !== false,
         roundTariff:row.roundTariff !== false,
-        pool:{ bpjs_kes:0, ...(row.pool || {}) },
+        pool:{ bpjs_kes:0, other:0, ...(row.pool || {}) },
         payrollSource:row.payrollSource === 'payroll' ? 'payroll' : 'manual',
         payrollGroups:Array.isArray(row.payrollGroups) && row.payrollGroups.length ? [...row.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollHeadcount:Number(row.payrollHeadcount) || 0,
         overheadSource:row.overheadSource === 'alat' ? 'alat' : 'manual',
         listrikSource:row.listrikSource && row.listrikSource !== 'manual' && this.accountById(row.listrikSource).id ? this.normalizeListrikSource(row.listrikSource) : 'manual',
+        otherSource:row.otherSource || 'manual',
         adjustmentPerDus:Number(row.adjustmentPerDus) || 0,
         bonusMode:'auto',
         bonusTotal:Number(row.pool && row.pool.bonusan) || 0,
@@ -10500,7 +10775,7 @@ function app() {
           '',
           'PENGELUARAN PRODUKSI'
         ];
-        [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS Ketenagakerjaan'],['bpjs_kes','BPJS Kesehatan'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].forEach(([key,label]) => lines.push(label + ': ' + this.rp((doc.pool || {})[key])));
+        [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS Ketenagakerjaan'],['bpjs_kes','BPJS Kesehatan'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['other','Pengeluaran Lainnya'],['bonusan','Bonusan'],['reject','Reject']].forEach(([key,label]) => lines.push(label + ': ' + this.rp((doc.pool || {})[key])));
         lines.push('Total Pool: ' + this.rp(doc.poolTotal));
         lines.push('');
         lines.push('HPP PER PRODUK');
@@ -10571,7 +10846,7 @@ function app() {
           '<tr class="dr-total-row"><td class="dr-strong">COGS Bulan</td><td class="num dr-strong">' + escape(this.rp2(doc.cogsTotal)) + '</td></tr>');
         html += table('Pengeluaran Produksi',
           '<th>Komponen</th><th class="num">Nilai</th>',
-          [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS Ketenagakerjaan'],['bpjs_kes','BPJS Kesehatan'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['bonusan','Bonusan'],['reject','Reject']].map(([key,label]) => '<tr><td>' + label + '</td><td class="num">' + escape(this.rp((doc.pool || {})[key])) + '</td></tr>').join('') +
+          [['gaji','Gaji'],['uang_makan','Uang Makan'],['bpjs','BPJS Ketenagakerjaan'],['bpjs_kes','BPJS Kesehatan'],['air','Air'],['listrik','Listrik'],['overhead','Overhead'],['other','Pengeluaran Lainnya'],['bonusan','Bonusan'],['reject','Reject']].map(([key,label]) => '<tr><td>' + label + '</td><td class="num">' + escape(this.rp((doc.pool || {})[key])) + '</td></tr>').join('') +
           '<tr class="dr-total-row"><td class="dr-strong">Total Pool</td><td class="num dr-strong">' + escape(this.rp(doc.poolTotal)) + '</td></tr>');
         html += table('HPP per Produk',
           '<th>Produk</th><th class="num">Krt</th><th class="num">Bahan / Krt</th><th class="num">HPP / Krt</th><th class="num">HPP / Pcs</th><th class="num">Biaya Produksi</th>',
@@ -10654,12 +10929,13 @@ function app() {
         costPeriod:next.costPeriod,
         includeBonus:next.includeBonus !== false,
         roundTariff:next.roundTariff !== false,
-        pool:{ ...next.pool },
+        pool:{ other:0, ...next.pool },
         payrollSource:next.payrollSource === 'payroll' ? 'payroll' : 'manual',
         payrollGroups:Array.isArray(next.payrollGroups) && next.payrollGroups.length ? [...next.payrollGroups] : [...(this.hrSettings.hppGroups || ['Produksi'])],
         payrollHeadcount:Number(next.payrollHeadcount) || 0,
         overheadSource:next.overheadSource === 'alat' ? 'alat' : 'manual',
         listrikSource:next.listrikSource && next.listrikSource !== 'manual' && this.accountById(next.listrikSource).id ? this.normalizeListrikSource(next.listrikSource) : 'manual',
+        otherSource:next.otherSource || 'manual',
         adjustmentPerDus:Number(next.adjustmentPerDus) || 0,
         bonusMode:'auto',
         bonusTotal:Number(next.pool && next.pool.bonusan) || 0,
@@ -10712,7 +10988,7 @@ function app() {
     calculateHppBulanan(input) {
       const pool = input.pool || {};
       const includeBonus = input.includeBonus !== false;
-      const basePool = ['gaji','uang_makan','bpjs','bpjs_kes','air','listrik','overhead'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0);
+      const basePool = ['gaji','uang_makan','bpjs','bpjs_kes','air','listrik','overhead','other'].reduce((sum, key) => sum + (Number(pool[key]) || 0), 0);
       const bonusTotal = input.bonusTotal != null ? Number(input.bonusTotal) || 0 : Number(pool.bonusan) || 0;
       const rejectTotal = input.rejectTotal != null ? Number(input.rejectTotal) || 0 : Number(pool.reject) || 0;
       const adjustmentPerDus = Number(input.adjustmentPerDus) || 0;
@@ -13621,6 +13897,7 @@ function app() {
       return html;
     },
     reportTab: 'profit', reportAsOf: todayISO(), reportFrom: todayISO().slice(0, 8) + '01', reportTo: todayISO(), reportShowZero: false,
+    marginTargetPercent: 20,
     get ledgerAccountData() { return this.accountById(this.ledgerAccountId) || this.accounts[0] || {}; },
     ledgerAccountOptions() { return [...this.accounts].sort((a, b) => String(a.code).localeCompare(String(b.code))); },
     get ledgerOpening() {
@@ -13756,6 +14033,184 @@ function app() {
         net:totalRevenue - totalHpp - totalOpex
       };
     },
+    marginMonths() {
+      const from = this.reportFrom || todayISO().slice(0, 8) + '01';
+      const to = this.reportTo || todayISO();
+      if (!from || !to || from > to) return [];
+      const months = [];
+      let [year, month] = from.slice(0, 7).split('-').map(Number);
+      const [endYear, endMonth] = to.slice(0, 7).split('-').map(Number);
+      while (year < endYear || (year === endYear && month <= endMonth)) {
+        months.push(String(year) + '-' + String(month).padStart(2, '0'));
+        month += 1;
+        if (month > 12) { month = 1; year += 1; }
+        if (months.length > 60) break;
+      }
+      return months;
+    },
+    marginHppFor(productId) {
+      const fromMonth = String(this.reportFrom || '').slice(0, 7);
+      const toMonth = String(this.reportTo || todayISO()).slice(0, 7);
+      const inRange = period => !!period && (!fromMonth || period >= fromMonth) && (!toMonth || period <= toMonth);
+      const bulanan = (this.hppBulanan || [])
+        .filter(row => row.status === 'final' && this.hppBulananDocProductId(row) === productId && inRange(row.period))
+        .sort((a, b) => String(b.period).localeCompare(String(a.period)) || Number(b.version) - Number(a.version))[0];
+      if (bulanan) {
+        const item = (bulanan.products || []).find(row => row.productId === productId) || (bulanan.products || [])[0];
+        if (item && Number(item.hppPerDus) > 0) return { value:Number(item.hppPerDus), source:'HPP Bulanan ' + monthLongLabel(bulanan.period) };
+      }
+      const from = String(this.reportFrom || '');
+      const to = String(this.reportTo || '');
+      const harian = (this.hppHarian || [])
+        .filter(row => row.status === 'final' && row.productId === productId && (!from || String(row.date || '') >= from) && (!to || String(row.date || '') <= to))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) || Number(b.version) - Number(a.version))[0];
+      if (harian && Number(harian.hppPerDus) > 0) return { value:Number(harian.hppPerDus), source:'HPP Harian ' + (harian.code || harian.date) };
+      const product = this.product(productId);
+      return { value:Number(product.cost) || 0, source:'Harga Modal Produk' };
+    },
+    marginSalesByProduct() {
+      const from = String(this.reportFrom || '');
+      const to = String(this.reportTo || '');
+      const map = {};
+      const ensure = productId => {
+        if (!map[productId]) map[productId] = { qty:0, revenue:0 };
+        return map[productId];
+      };
+      (this.orders || []).forEach(order => {
+        if (['cancel','cancelled','failed','rejected'].includes(order.status)) return;
+        if (order.isSample) return;
+        const date = String(order.date || order.schedule || '');
+        if (from && date < from) return;
+        if (to && date > to) return;
+        const customFactor = 1 - Math.max(0, Number(order.customDiscount) || 0) / 100;
+        (order.items || []).forEach(item => {
+          if (item.bonus || item.sample) return;
+          const qty = Number(item.qty) || 0;
+          if (qty <= 0) return;
+          const price = Number(item.price) || 0;
+          const net = price * qty * (1 - (Number(item.discPercent) || 0) / 100) * customFactor;
+          const row = ensure(item.productId);
+          row.qty += qty;
+          row.revenue += net;
+        });
+      });
+      (this.returns || []).forEach(row => {
+        if (['rejected','cancelled'].includes(row.status)) return;
+        const date = String(row.date || '');
+        if (from && date < from) return;
+        if (to && date > to) return;
+        (row.items || []).forEach(item => {
+          if ((item.resolution || 'credit') === 'replace') return;
+          const qty = this.returnItemQty(item, 'qtyApproved');
+          if (qty <= 0) return;
+          const subtotal = this.returnLineSubtotal(item, qty);
+          const tax = Number(item.taxAmount) || 0;
+          const amount = (item.amount !== undefined && item.amount !== null) ? Number(item.amount) || 0 : Math.max(0, subtotal - tax);
+          const target = ensure(item.productId);
+          target.qty = Math.max(0, target.qty - qty);
+          target.revenue = Math.max(0, target.revenue - amount);
+        });
+      });
+      return map;
+    },
+    get marginOpexData() {
+      const from = String(this.reportFrom || '');
+      const to = String(this.reportTo || '');
+      const categoryMap = {};
+      CLOSING_CATEGORIES.forEach(category => { categoryMap[category.key] = { key:category.key, label:category.label, amount:0 }; });
+      let expenseTotal = 0;
+      const legacyCategory = code => ({ '5-1100':'operasional', '5-1300':'solar', '5-1500':'operasional', '5-1600':'produksi', '5-1610':'rutin', '5-1700':'rutin', '5-1800':'produksi' }[code] || 'operasional');
+      (this.expenses || []).forEach(item => {
+        const date = String(item.date || '');
+        if (from && date < from) return;
+        if (to && date > to) return;
+        if (item.journalId) {
+          const journal = (this.journals || []).find(row => row.id === item.journalId);
+          if (journal && ['void','cancelled','rejected'].includes(journal.status)) return;
+        }
+        const account = this.accountById(item.accountId) || {};
+        if (['5-1000','5-1200'].includes(account.code)) return;
+        let key = item.closingCategory;
+        if (!key) key = legacyCategory(account.code);
+        if (key === 'produksi') return;
+        if (!categoryMap[key]) key = 'lainnya';
+        const amount = Number(item.amount) || 0;
+        categoryMap[key].amount += amount;
+        expenseTotal += amount;
+      });
+      let payrollTotal = 0;
+      let payrollEmployees = 0;
+      const hppGroups = (this.hrSettings && this.hrSettings.hppGroups) || ['Produksi'];
+      this.marginMonths().forEach(month => {
+        const doc = this.postedPayrollForPeriod(month);
+        if (!doc) return;
+        (doc.rows || []).forEach(row => {
+          if (hppGroups.includes(row.group)) return;
+          const calc = this.payrollRowCalc(row);
+          payrollTotal += (Number(calc.gajiSesuaiHK) || 0) + (Number(calc.tunjMakan) || 0) + (Number(calc.tunjLembur) || 0) + (Number(row.bpjsPerusahaan) || 0);
+          payrollEmployees += 1;
+        });
+      });
+      const breakdown = [];
+      if (payrollTotal > 0) breakdown.push({ key:'payroll', label:'Payroll Non-Produksi', amount:payrollTotal, note:payrollEmployees + ' pegawai' });
+      CLOSING_CATEGORIES.forEach(category => {
+        const item = categoryMap[category.key];
+        if (item && item.amount > 0) breakdown.push({ ...item });
+      });
+      return {
+        payroll:payrollTotal, payrollEmployees, expenses:expenseTotal,
+        total:payrollTotal + expenseTotal, breakdown
+      };
+    },
+    get marginReportData() {
+      const from = String(this.reportFrom || todayISO().slice(0, 8) + '01');
+      const to = String(this.reportTo || todayISO());
+      const sales = this.marginSalesByProduct();
+      const opex = this.marginOpexData;
+      const target = Math.max(0, Math.min(95, Number(this.marginTargetPercent) || 0));
+      const productIds = new Set();
+      (this.products || []).filter(product => product.status !== false).forEach(product => productIds.add(product.id));
+      Object.keys(sales).forEach(productId => productIds.add(productId));
+      const baseRows = [...productIds].map(productId => {
+        const product = this.product(productId);
+        const summary = sales[productId] || { qty:0, revenue:0 };
+        const qty = Number(summary.qty) || 0;
+        const revenue = Number(summary.revenue) || 0;
+        const hppInfo = this.marginHppFor(productId);
+        return { productId, code:product.code || '-', name:product.name || '-', qty, revenue, hpp:hppInfo.value, hppSource:hppInfo.source };
+      });
+      const totalQty = baseRows.reduce((sum, row) => sum + row.qty, 0);
+      const totalRevenue = baseRows.reduce((sum, row) => sum + row.revenue, 0);
+      const biayaOperasionalPerKrt = totalQty > 0 ? opex.total / totalQty : 0;
+      const rows = baseRows.map(row => {
+        const avgPrice = row.qty > 0 ? row.revenue / row.qty : 0;
+        const fullCost = round2(row.hpp + biayaOperasionalPerKrt);
+        const grossProfit = avgPrice > 0 ? round2(avgPrice - row.hpp) : 0;
+        const netProfit = avgPrice > 0 ? round2(avgPrice - fullCost) : 0;
+        const targetPrice = target < 100 ? fullCost / (1 - target / 100) : fullCost;
+        return {
+          ...row,
+          avgPrice, opexPerKrt:biayaOperasionalPerKrt, fullCost,
+          grossProfit, netProfit, targetPrice
+        };
+      }).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+      const totalHppCost = rows.reduce((sum, row) => sum + row.hpp * row.qty, 0);
+      const totalGrossProfit = totalRevenue - totalHppCost;
+      const totalNetProfit = totalGrossProfit - opex.total;
+      const totals = {
+        qty:totalQty, revenue:totalRevenue, hppCost:totalHppCost,
+        grossProfit:totalGrossProfit, netProfit:totalNetProfit,
+        grossProfitPerKrt:totalQty > 0 ? totalGrossProfit / totalQty : 0,
+        netProfitPerKrt:totalQty > 0 ? totalNetProfit / totalQty : 0,
+        avgPrice:totalQty > 0 ? totalRevenue / totalQty : 0,
+        grossMarginPct:totalRevenue > 0 ? totalGrossProfit / totalRevenue * 100 : 0,
+        netMarginPct:totalRevenue > 0 ? totalNetProfit / totalRevenue * 100 : 0
+      };
+      return {
+        from, to, target, opex, rows, totals,
+        opexPerKrtAvg:biayaOperasionalPerKrt
+      };
+    },
     get reportProfitLoss() {
       return this.reportProfitLossRange(this.reportFrom, this.reportTo);
     },
@@ -13818,6 +14273,21 @@ function app() {
         lines.push(['','','Subtotal Beban', data.totalOpex].map(cell).join(';'));
         lines.push(['','','Laba Bersih', data.net].map(cell).join(';'));
         filename += 'laba-rugi-' + this.reportFrom + '_' + this.reportTo;
+      } else if (this.reportTab === 'margin') {
+        const data = this.marginReportData;
+        lines.push(['Laporan Margin & Harga'].map(cell).join(';'));
+        lines.push(['Periode', data.from, data.to].map(cell).join(';'));
+        lines.push(['Target Margin (%)', data.target].map(cell).join(';'));
+        lines.push(['Total Biaya Operasional', data.opex.total].map(cell).join(';'));
+        lines.push(['Total Krt Terjual', data.totals.qty].map(cell).join(';'));
+        lines.push('');
+        lines.push(['Produk','Kode','Qty Terjual (Krt)','Nilai Terjual (Rp)','Harga Rata-rata/Krt','HPP/Krt','Biaya Operasional/Krt','Total Biaya/Krt','Laba Kotor/Krt','Laba Bersih/Krt','Harga Target/Krt'].map(cell).join(';'));
+        data.rows.forEach(row => lines.push([
+          row.name, row.code, row.qty, row.revenue, row.avgPrice, row.hpp, row.opexPerKrt, row.fullCost,
+          row.avgPrice > 0 ? row.grossProfit : '', row.avgPrice > 0 ? row.netProfit : '', row.targetPrice
+        ].map(cell).join(';')));
+        lines.push(['TOTAL','', data.totals.qty, data.totals.revenue, data.totals.avgPrice, '', '', '', data.totals.qty > 0 ? data.totals.grossProfitPerKrt : '', data.totals.qty > 0 ? data.totals.netProfitPerKrt : '', ''].map(cell).join(';'));
+        filename += 'margin-harga-' + this.reportFrom + '_' + this.reportTo;
       } else if (this.reportTab === 'balance') {
         const data = this.reportBalanceSheet;
         lines.push(['Section','Kode','Akun','Nilai'].map(cell).join(';'));
@@ -13854,13 +14324,14 @@ function app() {
     },
     printReport() {
       const styleId = 'report-print-page-style';
+      const pageStyle = this.reportTab === 'margin' ? '@page { size: A4 landscape; margin: 10mm; }' : '@page { size: A4 portrait; margin: 12mm; }';
       let style = document.getElementById(styleId);
       if (!style) {
         style = document.createElement('style');
         style.id = styleId;
-        style.textContent = '@page { size: A4 portrait; margin: 12mm; }';
         document.head.appendChild(style);
       }
+      style.textContent = pageStyle;
       document.body.classList.add('print-report');
       window.print();
       setTimeout(() => {
@@ -17689,6 +18160,12 @@ function app() {
     payableDetailOpen: false, payableSelectedId: null,
     payablePaymentOpen: false, payablePaymentId: null,
     payablePaymentForm: { date:todayISO(), cashAccountId:'acc1', amount:0, note:'', proof:'' },
+    otherPayableSearch: '', otherPayableStatus: '', otherPayableSupplier: '',
+    otherPayableModalOpen: false,
+    otherPayableForm: { supplierId:'', date:todayISO(), amount:0, cashAccountId:'', termDays:30, note:'' },
+    otherPayableDetailOpen: false, otherPayableSelectedId: null,
+    otherPayablePaymentOpen: false, otherPayablePaymentId: null,
+    otherPayablePaymentForm: { date:todayISO(), cashAccountId:'', amount:0, note:'' },
     get payableRangeLabel() {
       if (this.payableDateFrom && this.payableDateTo) return this.dateShort(this.payableDateFrom) + ' - ' + this.dateShort(this.payableDateTo);
       if (this.payableDateFrom) return 'Dari ' + this.dateShort(this.payableDateFrom);
@@ -17987,6 +18464,192 @@ function app() {
       this.payablePaymentOpen = false;
       this.persist();
       this.notify('Pembayaran utang ' + code + ' berhasil disimpan');
+    },
+
+    /* ---------- OTHER PAYABLES (UTANG LAINNYA) ---------- */
+    get otherPayableTotalValue() {
+      return (this.otherPayables || []).reduce((sum, row) => sum + (Number(row.total) || 0), 0);
+    },
+    get otherPayablePaidTotal() {
+      return (this.otherPayables || []).reduce((sum, row) => sum + (Number(row.paid) || 0), 0);
+    },
+    get otherPayableUnpaidTotal() {
+      return (this.otherPayables || []).reduce((sum, row) => sum + (Number(row.unpaid) || 0), 0);
+    },
+    get filteredOtherPayables() {
+      const q = String(this.otherPayableSearch || '').toLowerCase();
+      return (this.otherPayables || []).filter(row => {
+        if (q && !((row.code || '') + ' ' + (row.note || '') + ' ' + this.supplierName(row.supplierId) + ' ' + this.accountName(row.cashAccountId)).toLowerCase().includes(q)) return false;
+        if (this.otherPayableStatus && row.status !== this.otherPayableStatus) return false;
+        if (this.otherPayableSupplier && row.supplierId !== this.otherPayableSupplier) return false;
+        return true;
+      }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.code || '').localeCompare(String(a.code || '')));
+    },
+    get selectedOtherPayable() {
+      return (this.otherPayables || []).find(row => row.id === this.otherPayableSelectedId) || (this.otherPayables || [])[0] || {};
+    },
+    get otherPayablePaymentDoc() {
+      return (this.otherPayables || []).find(row => row.id === this.otherPayablePaymentId) || {};
+    },
+    otherPayableDueDate(date, termDays) {
+      return shiftISO(date || todayISO(), Math.max(0, Number(termDays) || 0));
+    },
+    openOtherPayableCreate() {
+      const suppliers = (this.suppliers || []);
+      const cash = this.cashAccountOptions();
+      this.otherPayableForm = {
+        supplierId:(suppliers[0] && suppliers[0].id) || '',
+        date:todayISO(),
+        amount:0,
+        cashAccountId:(cash[0] && cash[0].id) || 'acc1',
+        termDays:30,
+        note:''
+      };
+      this.otherPayableModalOpen = true;
+    },
+    saveOtherPayable(confirmed = false) {
+      const form = this.otherPayableForm || {};
+      const supplier = (this.suppliers || []).find(row => row.id === form.supplierId) || {};
+      if (!supplier.id) { this.notify('Supplier wajib dipilih', 'error'); return; }
+      if (!form.date) { this.notify('Tanggal utang wajib diisi', 'error'); return; }
+      const amount = Math.max(0, Number(form.amount) || 0);
+      if (amount <= 0) { this.notify('Nominal utang harus lebih dari 0', 'error'); return; }
+      const cash = this.accountById(form.cashAccountId);
+      if (!cash.id || !cash.isCashBank || !cash.status) { this.notify('Pilih akun Kas/Bank tujuan yang aktif', 'error'); return; }
+      const termDays = Math.max(0, Math.round(Number(form.termDays) || 0));
+      const otherAccount = this.otherPayableAccount;
+      if (!otherAccount.id) { this.ensureOtherPayableAccount(); }
+      const account = this.otherPayableAccount;
+      if (!account.id) { this.notify('Akun Utang Lainnya belum tersedia', 'error'); return; }
+      if (!confirmed) {
+        this.askSave('save-other-payable', null, 'Utang lainnya sebesar ' + this.rp(amount) + ' akan dicatat dan jurnal dibuat otomatis.', 'Simpan');
+        return;
+      }
+      const date = form.date;
+      const dueDate = this.otherPayableDueDate(date, termDays);
+      const id = 'opl' + Date.now();
+      const code = docCode('UL', date, nextDocSeq(this.otherPayables || [], 'UL', date));
+      const journal = this.createSystemJournal({
+        date,
+        description:'Utang lainnya ' + code,
+        source:'other-payable',
+        sourceId:id,
+        lines:[
+          { accountId:cash.id, debit:amount, credit:0, memo:'Penerimaan utang ' + code },
+          { accountId:account.id, debit:0, credit:amount, memo:'Utang lainnya ' + code }
+        ]
+      });
+      const record = {
+        id, code, supplierId:supplier.id, supplierName:supplier.name || this.supplierName(supplier.id),
+        date, dueDate, termDays, total:amount, paid:0, unpaid:amount, status:'unpaid',
+        cashAccountId:cash.id, cashAccountName:cash.name,
+        note:String(form.note || '').trim(),
+        journalId:journal ? journal.id : '',
+        payments:[],
+        history:[{ action:'created', by:this.currentUser, byRole:this.role, at:todayISO(), note:code }],
+        createdBy:this.currentUser, createdByRole:this.role, createdAt:todayISO()
+      };
+      (this.otherPayables = this.otherPayables || []).unshift(record);
+      this.otherPayableModalOpen = false;
+      this.persist();
+      this.notify('Utang lainnya ' + code + ' berhasil dibuat');
+    },
+    viewOtherPayable(row) {
+      if (!row) return;
+      this.otherPayableSelectedId = row.id;
+      this.otherPayableDetailOpen = true;
+    },
+    otherPayableTransactions(payable) {
+      if (!payable || !payable.id) return [];
+      const rows = [{
+        type:'Penerimaan Utang',
+        badge:'badge-blue',
+        code:payable.code,
+        date:payable.date,
+        amount:Number(payable.total) || 0,
+        account:this.accountName(payable.cashAccountId),
+        journalId:payable.journalId,
+        by:payable.createdBy,
+        byRole:payable.createdByRole
+      }];
+      (payable.payments || []).forEach(payment => {
+        rows.push({
+          type:'Pembayaran Utang',
+          badge:'badge-green',
+          code:payment.code,
+          date:payment.date,
+          amount:-(Number(payment.amount) || 0),
+          account:payment.cashAccountName || this.accountName(payment.cashAccountId),
+          journalId:payment.journalId,
+          by:payment.by,
+          byRole:payment.byRole
+        });
+      });
+      return rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    },
+    openOtherPayablePayment(payable) {
+      if (!payable || payable.status === 'paid' || Number(payable.unpaid) <= 0) {
+        this.notify('Utang ini sudah lunas', 'error');
+        return;
+      }
+      this.otherPayableDetailOpen = false;
+      this.otherPayablePaymentId = payable.id;
+      this.otherPayablePaymentForm = {
+        date:todayISO(),
+        cashAccountId:this.cashAccountOptions()[0]?.id || 'acc1',
+        amount:Number(payable.unpaid) || 0,
+        note:''
+      };
+      this.otherPayablePaymentOpen = true;
+    },
+    saveOtherPayablePayment(confirmed = false) {
+      const payable = (this.otherPayables || []).find(item => item.id === this.otherPayablePaymentId);
+      if (!payable) { this.notify('Utang lainnya tidak ditemukan', 'error'); return; }
+      const form = this.otherPayablePaymentForm || {};
+      const amount = Number(form.amount) || 0;
+      const unpaid = Number(payable.unpaid) || 0;
+      if (!form.date) { this.notify('Tanggal pembayaran wajib diisi', 'error'); return; }
+      if (amount <= 0) { this.notify('Nominal pembayaran harus lebih dari 0', 'error'); return; }
+      if (amount > unpaid + 0.0001) { this.notify('Nominal melebihi sisa utang ' + this.rp(unpaid), 'error'); return; }
+      const cash = this.accountById(form.cashAccountId);
+      if (!cash.id || !cash.isCashBank || !cash.status) { this.notify('Pilih akun Kas/Bank yang aktif', 'error'); return; }
+      const account = this.otherPayableAccount;
+      if (!account.id) { this.notify('Akun Utang Lainnya belum tersedia', 'error'); return; }
+      if (!confirmed) {
+        this.askSave('save-other-payable-payment', payable.id, 'Pembayaran utang ' + payable.code + ' sebesar ' + this.rp(amount) + ' akan disimpan dan jurnal dibuat otomatis.', 'Simpan');
+        return;
+      }
+      const date = form.date;
+      const allPayments = (this.otherPayables || []).flatMap(row => row.payments || []);
+      const code = docCode('PU', date, nextDocSeq(allPayments, 'PU', date));
+      const paymentId = 'opp' + Date.now();
+      const journal = this.createSystemJournal({
+        date,
+        description:'Pembayaran utang lainnya ' + payable.code,
+        source:'other-payable-payment',
+        sourceId:paymentId,
+        lines:[
+          { accountId:account.id, debit:amount, credit:0, memo:'Pelunasan utang lainnya ' + payable.code },
+          { accountId:cash.id, debit:0, credit:amount, memo:'Kas keluar ' + code }
+        ]
+      });
+      const payment = {
+        id:paymentId, code, date, amount,
+        cashAccountId:cash.id, cashAccountName:cash.name,
+        note:String(form.note || '').trim(),
+        journalId:journal ? journal.id : '',
+        by:this.currentUser, byRole:this.role, createdAt:todayISO()
+      };
+      payable.payments = payable.payments || [];
+      payable.payments.unshift(payment);
+      payable.paid = (Number(payable.paid) || 0) + amount;
+      payable.unpaid = Math.max(0, unpaid - amount);
+      payable.status = payable.unpaid <= 0 ? 'paid' : 'partial';
+      payable.history = payable.history || [];
+      payable.history.push({ action:'payment', by:this.currentUser, byRole:this.role, at:todayISO(), note:code });
+      this.otherPayablePaymentOpen = false;
+      this.persist();
+      this.notify('Pembayaran utang lainnya ' + code + ' berhasil disimpan');
     },
 
     /* ---------- SUPPLIER RECEIVABLES ---------- */
@@ -18916,7 +19579,7 @@ function app() {
         const journal = this.createSystemJournal({ date, description, source, sourceId, lines });
         return journal ? journal.id : '';
       };
-      const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds','dailyReports','dailyReportNotes','attendanceScans','attendanceNotes','attendanceBatches','attendanceEdits','payrolls'];
+      const reset = ['orders','deliveries','returns','receivables','collections','payments','stockHistory','opnames','incomes','expenses','monthlyHistory','purchaseRequests','purchaseOrders','receipts','purchaseReturns','stockMovements','payables','otherPayables','poAdvances','productions','productionLogs','toolSpendings','journals','hppHarian','hppBulanan','hppLog','dailyFunds','dailyReports','dailyReportNotes','attendanceScans','attendanceNotes','attendanceBatches','attendanceEdits','payrolls'];
       reset.forEach(key => { this[key] = []; });
       if (!this.users.some(user => user.id === 'uAmri' || user.username === 'amriadi' || user.name === 'Amriadi')) {
         this.users.push({ id:'uAmri', code:'U-0010', name:'Amriadi', username:'amriadi', email:'amriadi@abimineral.com', password:DEMO_PASSWORD, roles:['Sales'], salesType:'lapangan' });

@@ -284,7 +284,12 @@ html.canvas-measuring *::after { transition: none !important; animation: none !i
   body.print-report .print-area .data-table td { font-size: 8.5pt; padding: 3px 6px; }
   body.print-report .print-area .section-title { font-size: 11pt; }
   body.print-report .print-area .card-header { padding: 0 0 8px; }
+  body.print-report .print-area .margin-table { min-width: 0 !important; width: 100% !important; }
+  body.print-report .print-area .margin-table th,
+  body.print-report .print-area .margin-table td { font-size: 7pt !important; padding: 2px 3px !important; white-space: normal; }
 }
+
+.margin-table th[title] { cursor: help; text-decoration: underline dotted rgba(100, 116, 139, .55); text-underline-offset: 3px; }
 
 /* Inline SVG icons */
 .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }

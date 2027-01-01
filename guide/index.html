@@ -104,12 +104,12 @@
     <a class="nav-link" href="#7-2-hpp-bulanan-per-produk">7.2 HPP Bulanan per Produk</a>
     <a class="nav-link" href="#7-3-tutup-buku">7.3 Tutup Buku</a>
     <a class="nav-link" href="#7-4-kas-bank">7.4 Kas &amp; Bank</a>
-    <a class="nav-link" href="#7-5-laba-rugi-neraca-neraca-saldo">7.5 Laba Rugi, Neraca &amp; Neraca Saldo</a>
+    <a class="nav-link" href="#7-5-laba-rugi-neraca-neraca-saldo">7.5 Laba Rugi, Neraca, Neraca Saldo &amp; Margin</a>
     <a class="nav-link" href="#7-6-dana-harian-laporan-harian-penjualan">7.6 Dana Harian &amp; Laporan Harian Penjualan</a>
     </div></details>
   </nav>
   <div class="nav-empty" id="navEmpty" hidden>Bagian tidak ditemukan.</div>
-  <div class="sidebar-foot">Versi 1.0 • 21 Desember 2026</div>
+  <div class="sidebar-foot">Versi 1.1 • 31 Desember 2026</div>
 </aside>
 
 <main class="main" id="main">
@@ -122,7 +122,7 @@
       <div class="hero-kicker">Panduan Penggunaan Aplikasi</div>
       <h1 id="hero-title">Panduan Penggunaan<br>Aplikasi ABI Mineral</h1>
       <p class="hero-sub">Panduan ini menjelaskan cara menyiapkan master data, menjalankan transaksi operasional, dan membaca laporan di aplikasi ABI Mineral.</p>
-      <div class="hero-chips"><span>Versi 1.0</span><span>21 Desember 2026</span><span>CV Tou Masagena Mineral</span></div>
+      <div class="hero-chips"><span>Versi 1.1</span><span>31 Desember 2026</span><span>CV Tou Masagena Mineral</span></div>
       <div class="hero-actions">
         <a class="btn btn-hero-primary" href="#bab-1-persiapan-master-data">Mulai Persiapan <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
         <a class="btn btn-hero-ghost" href="#akses-sistem-peran">Akses Sistem &amp; Peran</a>
@@ -178,7 +178,7 @@
 <h2 id="login">Login</h2>
 <h3 class="steps-title">Langkah Penggunaan:</h3>
 <ol><li>Buka alamat aplikasi sesuai lingkungan yang digunakan.</li><li>Masukkan username dan kata sandi yang diberikan Admin.</li><li>Klik <strong>Masuk ke Dashboard</strong>.</li></ol>
-<div class="callout"><span class="callout-label">Catatan</span><div class="callout-body">Setelah login, Dashboard menampilkan ringkasan penjualan, piutang, pembelian, stok, dan keuangan. Gunakan shortcut di Dashboard untuk membuka modul terkait.</div></div>
+<div class="callout"><span class="callout-label">Catatan</span><div class="callout-body">Setelah login, Dashboard menampilkan ringkasan penjualan, piutang, pembelian, stok, dan keuangan. Gunakan shortcut di Dashboard untuk membuka modul terkait. Di sidebar, gunakan kolom <strong>Cari menu...</strong> di atas Dashboard untuk mencari nama menu atau kategori menu; hasil pencarian menampilkan menu yang sesuai dan grup terkait otomatis terbuka.</div></div>
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/02-dashboard.png" alt="Dashboard Aplikasi"><figcaption>Gambar 1 — Tampilan Dashboard setelah login.</figcaption></figure>
 </section>
 <section class="guide-subsection">
@@ -234,8 +234,8 @@
 <p class="meta-line meta-menu"><strong>Menu:</strong> Keuangan → Bagan Akun (CoA), Daftar Rekening, Pengaturan Pajak, Saldo Awal</p>
 <p class="meta-line meta-role"><strong>Peran:</strong> Admin, Manager</p>
 <h3 class="steps-title">Langkah Penggunaan:</h3>
-<ol><li>Buka <strong>Bagan Akun (CoA)</strong> untuk melihat dan menambah akun.</li><li>Klik <strong>Tambah Akun</strong>, pilih tipe dan saldo normal, isi nama akun, lalu pilih <strong>Akun Induk</strong> bila akun merupakan sub-akun.</li><li>Kode akun dibuat otomatis dari tipe akun dan tetap dapat diedit.</li><li>Untuk akun listrik baru, pilih <strong>Akun Induk: 5-1590 — Beban Listrik</strong> agar tersedia di form HPP.</li><li>Buka <strong>Daftar Rekening</strong> untuk menambah rekening kas/bank dan melakukan <strong>Mutasi Antar Rekening</strong>.</li><li>Buka <strong>Pengaturan Pajak</strong> untuk mengaktifkan PPN dan mengatur rate PPN.</li><li>Buka <strong>Saldo Awal</strong> untuk mencatat saldo awal akun neraca.</li></ol>
-<div class="callout"><span class="callout-label">Catatan</span><div class="callout-body">Akun sistem dan akun yang sudah dipakai jurnal tidak dapat dihapus.</div></div>
+<ol><li>Buka <strong>Bagan Akun (CoA)</strong> untuk melihat dan menambah akun.</li><li>Klik <strong>Tambah Akun</strong>, pilih tipe dan saldo normal, isi nama akun, lalu pilih <strong>Akun Induk</strong> bila akun merupakan sub-akun.</li><li>Kode akun dibuat otomatis dari tipe akun dan tetap dapat diedit.</li><li>Untuk akun bertipe <strong>Beban</strong>, centang <strong>Bebankan ke HPP</strong> bila akun tersebut merupakan biaya produksi. Akun yang dicentang akan muncul di HPP Harian dan HPP Bulanan sebagai pilihan sumber <strong>Pengeluaran Lainnya</strong>.</li><li>Pada tabel <strong>CoA Beban</strong>, kolom <strong>Beban HPP</strong> menampilkan status <strong>Ya</strong> atau <strong>Tidak</strong>.</li><li>Akun induk <strong>Beban Listrik</strong> dan turunannya otomatis ditandai <strong>Bebankan ke HPP</strong> secara read-only dengan keterangan melalui komponen Listrik. Akun induk Beban Listrik memiliki Action <strong>Terkunci</strong>. Akun listrik tidak dipilih ulang lewat Pengeluaran Lainnya agar tidak dobel.</li><li>Untuk akun listrik baru, pilih <strong>Akun Induk: 5-1590 — Beban Listrik</strong> agar tersedia di form HPP.</li><li>Akun sistem <strong>Utang Lainnya (2-1400)</strong> tersedia otomatis untuk fitur Utang Lainnya di menu Utang.</li><li>Buka <strong>Daftar Rekening</strong> untuk menambah rekening kas/bank dan melakukan <strong>Mutasi Antar Rekening</strong>.</li><li>Buka <strong>Pengaturan Pajak</strong> untuk mengaktifkan PPN dan mengatur rate PPN.</li><li>Buka <strong>Saldo Awal</strong> untuk mencatat saldo awal akun neraca.</li></ol>
+<div class="callout"><span class="callout-label">Catatan</span><div class="callout-body">Akun sistem dan akun yang sudah dipakai jurnal tidak dapat dihapus. Centang <strong>Bebankan ke HPP</strong> hanya untuk akun biaya produksi (misalnya bahan pembantu produksi, pemeliharaan pabrik, atau utilitas produksi). Jangan mencentang akun beban nonproduksi seperti Sales, Marketing, Distribusi, Finance, HRD, General Manager, atau Admin Kantor.</div></div>
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/19-coa-beban-listrik.png" alt="Bagan Akun (CoA) — Beban Listrik"><figcaption>Gambar 5 — Hierarki akun Beban Listrik.</figcaption></figure>
 </section>
 <section class="guide-subsection">
@@ -281,7 +281,11 @@
 <p class="meta-line meta-menu"><strong>Menu:</strong> Keuangan → Utang</p>
 <p class="meta-line meta-role"><strong>Peran:</strong> Admin, Manager, Supervisor</p>
 <h3 class="steps-title">Langkah Penggunaan:</h3>
+<h3 class="steps-title">Langkah Penggunaan — Utang Usaha &amp; Uang Muka:</h3>
 <ol><li>Buka tab <strong>Utang Usaha</strong>.</li><li>Gunakan filter status, supplier, dan rentang tanggal untuk mencari utang.</li><li>Klik <strong>Bayar</strong> pada utang yang akan dibayar.</li><li>Isi tanggal, nominal, akun kas/bank, keterangan, dan bukti pembayaran.</li><li>Klik <strong>Simpan</strong>. Status berubah menjadi <strong>Dibayar sebagian</strong> atau <strong>Lunas</strong>.</li><li>Buka tab <strong>Uang Muka</strong> untuk melihat pembayaran DP/Lunas di Awal dan sisa uang muka.</li></ol>
+<h3 class="steps-title">Langkah Penggunaan — Utang Lainnya:</h3>
+<ol><li>Buka tab <strong>Utang Lainnya</strong>, lalu klik <strong>Buat Utang</strong>.</li><li>Pilih <strong>Supplier</strong>, isi <strong>Tanggal Utang</strong>, <strong>Nominal Utang</strong>, pilih <strong>Akun Tujuan (Kas / Rekening)</strong>, isi <strong>Termin Pembayaran (Hari)</strong>, dan isi <strong>Keterangan</strong> bila perlu.</li><li>Periksa jatuh tempo yang dihitung otomatis dari tanggal utang + termin.</li><li>Klik <strong>Simpan</strong>. Sistem membuat jurnal otomatis <strong>Dr Kas/Bank tujuan / Cr Utang Lainnya</strong>.</li><li>Gunakan filter pencarian, status, dan supplier untuk memantau daftar utang lainnya.</li><li>Buka <strong>Detail</strong> untuk melihat riwayat transaksi dan jurnal, atau klik <strong>Bayar Utang</strong> untuk pembayaran sebagian/penuh. Jurnal pembayaran: <strong>Dr Utang Lainnya / Cr Kas/Bank</strong>.</li><li>Saldo Utang Lainnya otomatis masuk ke <strong>Neraca</strong> pada bagian <strong>Kewajiban Jangka Pendek</strong>.</li></ol>
+<div class="callout"><span class="callout-label">Catatan</span><div class="callout-body">Pembayaran Utang Lainnya dapat dilakukan bertahap seperti Utang Usaha. Status berubah dari Belum dibayar → Dibayar sebagian → Lunas. Akun CoA <strong>Utang Lainnya (2-1400)</strong> dibuat otomatis oleh sistem.</div></div>
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/21-utang-supplier.png" alt="Utang Supplier"><figcaption>Gambar 10 — Halaman Utang Supplier.</figcaption></figure>
 </section>
 <section class="guide-subsection">
@@ -336,7 +340,7 @@
 <p class="meta-line meta-menu"><strong>Menu:</strong> Penjualan → Order → Surat Jalan; Keuangan → Piutang</p>
 <p class="meta-line meta-role"><strong>Peran:</strong> Admin, Manager, Supervisor</p>
 <h3 class="steps-title">Langkah Penggunaan:</h3>
-<ol><li>Buka tab <strong>Surat Jalan</strong>, lalu klik <strong>Buat Surat Jalan</strong>.</li><li>Isi periode pengiriman, driver, armada, dan gudang.</li><li>Centang order yang akan dikirim, klik <strong>Preview</strong>, lalu submit.</li><li>Buka surat jalan dan klik <strong>Konfirmasi</strong>.</li><li>Isi pembayaran <strong>Tunai</strong> dan/atau <strong>Transfer</strong> beserta akun bank, lalu klik <strong>Submit</strong>. Sisa pembayaran otomatis menjadi piutang.</li><li>Buka <strong>Keuangan → Piutang</strong> untuk memantau piutang aktif.</li><li>Buka tab <strong>Penagihan</strong>, klik <strong>Buat Penagihan</strong>, pilih sales dan piutang, lalu klik <strong>Preview</strong>.</li><li>Buka penagihan dan klik <strong>Konfirmasi</strong>, isi pembayaran tunai/transfer, lalu simpan.</li></ol>
+<ol><li>Buka tab <strong>Surat Jalan</strong>, lalu klik <strong>Buat Surat Jalan</strong>.</li><li>Isi periode pengiriman, driver, armada, dan gudang.</li><li>Centang order yang akan dikirim, klik <strong>Preview</strong>, lalu submit.</li><li>Buka surat jalan dan klik <strong>Konfirmasi</strong>.</li><li>Isi pembayaran <strong>Tunai</strong> dan/atau <strong>Transfer</strong> beserta akun bank, lalu klik <strong>Submit</strong>. Sisa pembayaran otomatis menjadi piutang.</li><li>Saat mencetak surat jalan, pilih ukuran <strong>A5 Landscape</strong> (default) atau <strong>A4 Portrait</strong> pada modal Print, lalu klik <strong>Print</strong>.</li><li>Buka <strong>Keuangan → Piutang</strong> untuk memantau piutang aktif.</li><li>Buka tab <strong>Penagihan</strong>, klik <strong>Buat Penagihan</strong>, pilih sales dan piutang, lalu klik <strong>Preview</strong>.</li><li>Buka penagihan dan klik <strong>Konfirmasi</strong>, isi pembayaran tunai/transfer, lalu simpan.</li></ol>
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/14-surat-jalan.png" alt="Surat Jalan"><figcaption>Gambar 15 — Daftar Surat Jalan.</figcaption></figure>
 </section>
 <section class="guide-subsection">
@@ -356,7 +360,7 @@
 <p class="meta-line meta-menu"><strong>Menu:</strong> Kepegawaian (HR) → Rekap Absensi, Perizinan, Lembur</p>
 <p class="meta-line meta-role"><strong>Peran:</strong> Admin, Manager</p>
 <h3 class="steps-title">Langkah Penggunaan — Rekap Absensi:</h3>
-<ol><li>Buka <strong>Rekap Absensi</strong>, lalu klik <strong>Buat Rekap</strong>.</li><li>Pilih periode dan buka rekap tersebut.</li><li>Klik <strong>Import</strong> untuk mengunggah file absensi.</li><li>Periksa hasil pencocokan <strong>PIN → NIP → Nama</strong>, lalu klik <strong>Simpan</strong>.</li><li>Gunakan ikon pengaturan untuk mengatur jam masuk, toleransi, libur, dan aturan potong HK.</li></ol>
+<ol><li>Buka <strong>Rekap Absensi</strong>, lalu klik <strong>Buat Rekap</strong>.</li><li>Pilih periode dan buka rekap tersebut.</li><li>Klik <strong>Import</strong> untuk mengunggah file absensi.</li><li>Periksa hasil pencocokan <strong>PIN → NIP → Nama</strong>, lalu klik <strong>Simpan</strong>.</li><li>Klik sel tanggal pada rekap untuk membuka popup absensi. Isi <strong>Izin</strong> atau <strong>Lembur</strong> bila diperlukan. Gunakan <strong>Set Hadir</strong> saat status Alfa atau <strong>Set Alfa</strong> saat status Hadir.</li><li>Pada daftar <strong>Rekap Absensi</strong>, gunakan menu aksi <strong>Edit</strong> untuk membuka rekap atau <strong>Hapus</strong> untuk menghapus rekap.</li><li>Gunakan ikon pengaturan untuk mengatur jam masuk, toleransi, libur, dan aturan potong HK.</li></ol>
 <h3 class="steps-title">Langkah Penggunaan — Perizinan &amp; Lembur:</h3>
 <ol><li>Buka <strong>Perizinan</strong>, lalu tambah data izin/sakit/cuti/alfa beserta jenis potongan.</li><li>Buka <strong>Lembur</strong>, lalu tambah data lembur dan pilih tipe nominal.</li><li>Isi nominal atau catatan, lalu simpan.</li></ol>
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/23-rekap-absensi.png" alt="Rekap Absensi"><figcaption>Gambar 17 — Daftar Rekap Absensi.</figcaption></figure>
@@ -381,7 +385,7 @@
 <ol><li>Buka <strong>Pengeluaran Lainnya</strong>, lalu klik <strong>Buat Transaksi Pengeluaran</strong>.</li><li>Isi tanggal, nominal, akun beban, akun kas/bank, kategori tutup buku, keterangan, dan bukti.</li><li>Klik <strong>Simpan</strong>.</li><li>Lakukan langkah yang sama di <strong>Pendapatan Lainnya</strong> untuk mencatat pendapatan di luar penjualan utama.</li></ol>
 <h3 class="steps-title">Langkah Penggunaan — Jurnal Umum:</h3>
 <ol><li>Buka <strong>Jurnal Umum</strong>, lalu klik <strong>Buat Jurnal</strong>.</li><li>Isi tanggal dan keterangan.</li><li>Tambahkan baris jurnal: pilih akun, isi debit atau kredit, dan memo.</li><li>Pastikan total debit sama dengan total kredit.</li><li>Klik <strong>Simpan Draft</strong> atau <strong>Posting</strong>.</li></ol>
-<div class="callout"><span class="callout-label">Catatan</span><div class="callout-body">Transaksi pendapatan/pengeluaran otomatis membuat jurnal posted. Buka <strong>Buku Besar</strong> untuk melihat mutasi per akun.</div></div>
+<div class="callout"><span class="callout-label">Catatan</span><div class="callout-body">Transaksi pendapatan/pengeluaran otomatis membuat jurnal posted. Buka <strong>Buku Besar</strong> untuk melihat mutasi per akun. Untuk biaya produksi yang akan dipakai di HPP, centang <strong>Bebankan ke HPP</strong> pada akun beban terkait di Bagan Akun (CoA); transaksi akun tersebut kemudian dapat dipilih sebagai <strong>Pengeluaran Lainnya</strong> di HPP Harian/Bulanan.</div></div>
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/20-pengeluaran-lainnya.png" alt="Pengeluaran Lainnya"><figcaption>Gambar 19 — Halaman Pengeluaran Lainnya.</figcaption></figure>
 </section>
 </section>
@@ -393,7 +397,8 @@
 <p class="meta-line meta-menu"><strong>Menu:</strong> Keuangan → HPP → tab Harian</p>
 <p class="meta-line meta-role"><strong>Peran:</strong> Admin, Manager</p>
 <h3 class="steps-title">Langkah Penggunaan:</h3>
-<ol><li>Buka tab <strong>Harian</strong>, lalu klik <strong>Buat HPP</strong>.</li><li>Pilih tanggal dan produk. Hasil produksi diambil dari dokumen produksi.</li><li>Periksa bahan baku dan harga rata-rata yang tampil.</li><li>Isi biaya produksi: gaji, uang makan, BPJS, listrik, air, overhead, penyusutan, dan penyesuaian HPP per Krt.</li><li>Klik <strong>Simpan Draft</strong> atau <strong>Finalisasi</strong>.</li><li>Setelah finalisasi, harga modal produk diperbarui otomatis.</li><li>Buka detail HPP untuk melihat rincian perhitungan.</li></ol>
+<ol><li>Buka tab <strong>Harian</strong>, lalu klik <strong>Buat HPP</strong>.</li><li>Pilih tanggal dan produk. Hasil produksi diambil dari dokumen produksi berstatus posted.</li><li>Periksa bahan baku aktual dan harga rata-rata bergerak. Harga manual dapat diisi dengan alasan override.</li><li>Atur sumber payroll dan kelompok karyawan produksi. Listrik default memakai akun CoA <strong>Beban Listrik Produksi</strong>, sedangkan Overhead default memakai <strong>Beban Overhead Produksi</strong> (pemakaian alat Operasional Produksi); keduanya dapat diubah ke Manual bila diperlukan.</li><li>Gunakan baris <strong>Pengeluaran Lainnya</strong> untuk biaya produksi lain. Pilih sumber <strong>Manual</strong>, <strong>Akun Beban HPP</strong>, atau akun beban tertentu yang dicentang Bebankan ke HPP.</li><li>Klik nominal <strong>Nilai</strong> berwarna biru pada baris Listrik, Overhead, atau Pengeluaran Lainnya untuk membuka popup daftar transaksi sumber biaya.</li><li>Isi biaya air per Krt, penyusutan, dan penyesuaian HPP per Krt. Periksa ringkasan HPP per Krt.</li><li>Klik <strong>Simpan Draft</strong> atau <strong>Finalisasi</strong>.</li><li>Setelah finalisasi, harga modal produk diperbarui otomatis. Buka detail HPP untuk melihat rincian perhitungan.</li></ol>
+<div class="callout"><span class="callout-label">Catatan</span><div class="callout-body">HPP Harian hanya untuk biaya produksi. Pastikan kelompok payroll, akun listrik, dan akun Pengeluaran Lainnya hanya yang berkaitan dengan produksi; biaya Sales, Distribusi, Finance, HRD, GM, dan Admin Kantor tidak boleh dimasukkan ke HPP.</div></div>
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/26-hpp-harian.png" alt="HPP Harian"><figcaption>Gambar 20 — Daftar HPP Harian.</figcaption></figure>
 </section>
 <section class="guide-subsection">
@@ -401,7 +406,7 @@
 <p class="meta-line meta-menu"><strong>Menu:</strong> Keuangan → HPP → tab Bulanan</p>
 <p class="meta-line meta-role"><strong>Peran:</strong> Admin, Manager</p>
 <h3 class="steps-title">Langkah Penggunaan:</h3>
-<ol><li>Buka tab <strong>Bulanan</strong>, lalu klik <strong>Buat HPP Bulanan</strong>.</li><li>Pilih produk dan periode.</li><li>Isi pool biaya bulanan: gaji, uang makan, BPJS, bonusan, reject, air, listrik, dan overhead.</li><li>Periksa qty Krt, tarif per Krt, HPP per Krt, dan COGS.</li><li>Klik <strong>Simpan Draft</strong> atau <strong>Finalisasi</strong>.</li><li>Buka detail HPP Bulanan untuk melihat rincian bonus dan reject.</li></ol>
+<ol><li>Buka tab <strong>Bulanan</strong>, lalu klik <strong>Buat HPP Bulanan</strong>.</li><li>Isi kartu <strong>1. Periode &amp; Produk</strong>: Bulan Produksi, Gaji/Uang Makan/BPJS dari Bulan, pilih <strong>Pilih Produk</strong>, dan centang bonusan bila diperlukan.</li><li>Periksa kartu <strong>2. Produk</strong>: Total Krt Periode, Porsi Pool Produk, rincian bahan, HPP per Krt, HPP per Pcs, dan Biaya Produksi.</li><li>Pada kartu <strong>3. Pengeluaran Produksi</strong>, atur sumber payroll, isi komponen biaya, pilih sumber Listrik/Overhead dari CoA atau Manual, dan isi <strong>Pengeluaran Lainnya</strong> dengan sumber Manual, Akun Beban HPP, atau akun tertentu.</li><li>Klik nominal <strong>Nilai</strong> biru pada Listrik, Overhead, atau Pengeluaran Lainnya untuk membuka popup daftar transaksi.</li><li>Bonusan diambil otomatis dari order; klik <strong>Rincian Bonusan</strong> atau <strong>Rincian Reject</strong> di bawah barisnya untuk membuka/menutup tabel rincian. Kedua rincian default tertutup; badge Rincian Reject menunjukkan jumlah item.</li><li>Atur kartu <strong>4. Penyesuaian</strong> bila diperlukan. Ringkasan Total COGS tampil di panel kanan.</li><li>Klik <strong>Simpan Draft</strong> atau <strong>Finalisasi</strong>, lalu buka detail HPP Bulanan untuk melihat ringkasan dan rincian.</li></ol>
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/27-hpp-bulanan.png" alt="HPP Bulanan per Produk"><figcaption>Gambar 21 — Daftar HPP Bulanan per Produk.</figcaption></figure>
 </section>
 <section class="guide-subsection">
@@ -421,11 +426,11 @@
 <figure class="shot" tabindex="0" role="button" aria-label="Klik untuk memperbesar gambar"><img loading="lazy" decoding="async" src="../docs/panduan/screenshots/29-kas-bank.png" alt="Kas &amp; Bank"><figcaption>Gambar 23 — Laporan Kas &amp; Bank.</figcaption></figure>
 </section>
 <section class="guide-subsection">
-<h2 id="7-5-laba-rugi-neraca-neraca-saldo">7.5 Laba Rugi, Neraca &amp; Neraca Saldo</h2>
+<h2 id="7-5-laba-rugi-neraca-neraca-saldo">7.5 Laba Rugi, Neraca, Neraca Saldo &amp; Margin</h2>
 <p class="meta-line meta-menu"><strong>Menu:</strong> Keuangan → Laporan</p>
 <p class="meta-line meta-role"><strong>Peran:</strong> Admin, Manager</p>
 <h3 class="steps-title">Langkah Penggunaan:</h3>
-<ol><li>Buka tab <strong>Laba Rugi</strong>, isi rentang tanggal, lalu periksa laporan.</li><li>Buka tab <strong>Neraca</strong>, isi posisi per tanggal, lalu periksa laporan.</li><li>Buka tab <strong>Neraca Saldo</strong>, isi posisi per tanggal, dan centang <strong>Tampilkan akun saldo 0</strong> bila diperlukan.</li><li>Klik nama akun untuk membuka Buku Besar akun tersebut.</li><li>Klik <strong>Export CSV</strong> atau <strong>Cetak</strong> untuk mengunduh laporan.</li></ol>
+<ol><li>Buka tab <strong>Laba Rugi</strong>, isi rentang tanggal, lalu periksa laporan.</li><li>Buka tab <strong>Neraca</strong>, isi posisi per tanggal, lalu periksa laporan. Saldo akun <strong>Utang Lainnya (2-1400)</strong> tampil di bagian <strong>Kewajiban Jangka Pendek</strong>.</li><li>Buka tab <strong>Neraca Saldo</strong>, isi posisi per tanggal, dan centang <strong>Tampilkan akun saldo 0</strong> bila diperlukan.</li><li>Klik nama akun untuk membuka Buku Besar akun tersebut.</li><li>Buka tab <strong>Margin &amp; Harga</strong> untuk melihat HPP produksi + biaya operasional per Krt, laba kotor, laba bersih, dan harga target. Isi <strong>Target Margin (%)</strong>; biaya operasional dibagi rata per Krt terjual. Arahkan kursor ke judul kolom untuk melihat rumusnya.</li><li>Klik <strong>Export CSV</strong> atau <strong>Cetak</strong> untuk mengunduh laporan.</li></ol>
 </section>
 <section class="guide-subsection">
 <h2 id="7-6-dana-harian-laporan-harian-penjualan">7.6 Dana Harian &amp; Laporan Harian Penjualan</h2>
@@ -443,7 +448,7 @@
 
     <footer class="site-footer">
       <div>Panduan Penggunaan Aplikasi ABI Mineral</div>
-      <div>CV Tou Masagena Mineral • Versi 1.0</div>
+      <div>CV Tou Masagena Mineral • Versi 1.1</div>
     </footer>
   </div>
 </main>
