@@ -7594,6 +7594,15 @@
         </div>
         <div><label class="label">Akun Tujuan (Kas / Rekening) <span class="req">*</span></label><select class="select" x-model="otherPayableForm.cashAccountId"><template x-for="account in cashAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
         <div><label class="label">Keterangan</label><input class="input" x-model="otherPayableForm.note" placeholder="Keterangan utang"></div>
+        <div>
+          <label class="label">Upload Bukti Transaksi (Opsional)</label>
+          <input type="file" class="input pt-2" accept="image/*" @change="handleOtherPayableProof($event, 'create')">
+          <div class="mt-2 flex items-center gap-3" x-show="otherPayableForm.proof">
+            <img :src="otherPayableForm.proof" alt="Preview bukti transaksi" class="h-14 w-14 cursor-pointer rounded-lg border border-slate-200 object-cover" @click="openOtherPayableProof(otherPayableForm.proof, 'Preview Bukti Utang', otherPayableForm.proofName)">
+            <button type="button" class="btn btn-outline btn-xs text-red-600" @click="clearOtherPayableProof('create')">Hapus Bukti</button>
+            <span class="text-[10px] text-slate-400" x-text="otherPayableForm.proofName || ''"></span>
+          </div>
+        </div>
         <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">Jurnal otomatis: <b>Dr Kas/Bank tujuan / Cr Utang Lainnya</b>.</div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="otherPayableModalOpen = false">Batal</button><button class="btn btn-primary" @click="saveOtherPayable()">Simpan</button></div>
@@ -7615,6 +7624,15 @@
         </div>
         <div><label class="label">Kas/Bank <span class="req">*</span></label><select class="select" x-model="otherPayablePaymentForm.cashAccountId"><template x-for="account in cashAccountOptions()" :key="account.id"><option :value="account.id" x-text="account.code + ' — ' + account.name"></option></template></select></div>
         <div><label class="label">Keterangan</label><input class="input" x-model="otherPayablePaymentForm.note" placeholder="Catatan pembayaran"></div>
+        <div>
+          <label class="label">Upload Bukti Transaksi (Opsional)</label>
+          <input type="file" class="input pt-2" accept="image/*" @change="handleOtherPayableProof($event, 'payment')">
+          <div class="mt-2 flex items-center gap-3" x-show="otherPayablePaymentForm.proof">
+            <img :src="otherPayablePaymentForm.proof" alt="Preview bukti transaksi" class="h-14 w-14 cursor-pointer rounded-lg border border-slate-200 object-cover" @click="openOtherPayableProof(otherPayablePaymentForm.proof, 'Preview Bukti Pembayaran', otherPayablePaymentForm.proofName)">
+            <button type="button" class="btn btn-outline btn-xs text-red-600" @click="clearOtherPayableProof('payment')">Hapus Bukti</button>
+            <span class="text-[10px] text-slate-400" x-text="otherPayablePaymentForm.proofName || ''"></span>
+          </div>
+        </div>
         <div class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-blue-700">Jurnal otomatis: <b>Dr Utang Lainnya / Cr Kas/Bank</b>.</div>
       </div>
       <div class="modal-foot"><button class="btn btn-outline" @click="otherPayablePaymentOpen = false">Batal</button><button class="btn btn-primary" @click="saveOtherPayablePayment()">Simpan</button></div>
@@ -7648,7 +7666,7 @@
           <div class="history-body">
             <div class="table-wrap">
               <table class="data-table">
-                <thead><tr><th>Tipe</th><th>Nomor</th><th>Tanggal</th><th class="num">Nominal</th><th>Kas/Bank</th><th>Jurnal</th><th>Input by</th></tr></thead>
+                <thead><tr><th>Tipe</th><th>Nomor</th><th>Tanggal</th><th class="num">Nominal</th><th>Kas/Bank</th><th>Jurnal</th><th>Bukti</th><th>Input by</th></tr></thead>
                 <tbody>
                   <template x-for="(row, index) in otherPayableTransactions(selectedOtherPayable)" :key="row.type + row.code + index">
                     <tr>
@@ -7658,10 +7676,14 @@
                       <td class="num font-semibold" :class="row.amount < 0 ? 'text-amber-600' : 'text-slate-800'" x-text="(row.amount < 0 ? '−' : '') + rp(Math.abs(row.amount))"></td>
                       <td x-text="row.account"></td>
                       <td x-text="(journals.find(j => j.id === row.journalId) || {}).code || '-'"></td>
+                      <td>
+                        <button x-show="row.proof" type="button" class="btn btn-outline btn-xs" @click="openOtherPayableProof(row.proof, row.type + ' ' + row.code, row.proofName)"><i data-lucide="image" class="icon icon-xs"></i> Lihat</button>
+                        <span x-show="!row.proof" class="text-slate-400">-</span>
+                      </td>
                       <td x-text="userRoleLabel(row.by, row.byRole)"></td>
                     </tr>
                   </template>
-                  <tr x-show="otherPayableTransactions(selectedOtherPayable).length === 0"><td colspan="7"><div class="empty py-4"><div class="font-semibold">Belum ada transaksi</div></div></td></tr>
+                  <tr x-show="otherPayableTransactions(selectedOtherPayable).length === 0"><td colspan="8"><div class="empty py-4"><div class="font-semibold">Belum ada transaksi</div></div></td></tr>
                 </tbody>
               </table>
             </div>
@@ -7672,6 +7694,23 @@
         <div class="modal-actions modal-actions-left"><button class="btn btn-outline" @click="otherPayableDetailOpen = false">Tutup</button></div>
         <div class="modal-actions modal-actions-right"><button x-show="Number(selectedOtherPayable.unpaid) > 0" class="btn btn-primary" @click="openOtherPayablePayment(selectedOtherPayable)">Bayar Utang</button></div>
       </div>
+    </div>
+  </div>
+
+  <!-- OTHER PAYABLE PROOF PREVIEW MODAL -->
+  <div x-show="otherPayableProofOpen" x-transition.opacity class="modal-backdrop no-print" @click.self="otherPayableProofOpen = false">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" x-text="otherPayableProofTitle || 'Bukti Transaksi'"></div>
+          <div class="modal-desc" x-text="otherPayableProofName || ''"></div>
+        </div>
+        <button class="icon-btn" @click="otherPayableProofOpen = false"><i data-lucide="x" class="icon"></i></button>
+      </div>
+      <div class="modal-body">
+        <img :src="otherPayableProofSrc" alt="Bukti transaksi" class="mx-auto max-h-[70vh] max-w-full rounded-lg border border-slate-200 object-contain">
+      </div>
+      <div class="modal-foot"><button class="btn btn-outline" @click="otherPayableProofOpen = false">Tutup</button></div>
     </div>
   </div>
 

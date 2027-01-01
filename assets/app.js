@@ -18162,10 +18162,11 @@ function app() {
     payablePaymentForm: { date:todayISO(), cashAccountId:'acc1', amount:0, note:'', proof:'' },
     otherPayableSearch: '', otherPayableStatus: '', otherPayableSupplier: '',
     otherPayableModalOpen: false,
-    otherPayableForm: { supplierId:'', date:todayISO(), amount:0, cashAccountId:'', termDays:30, note:'' },
+    otherPayableForm: { supplierId:'', date:todayISO(), amount:0, cashAccountId:'', termDays:30, note:'', proof:'', proofName:'' },
     otherPayableDetailOpen: false, otherPayableSelectedId: null,
     otherPayablePaymentOpen: false, otherPayablePaymentId: null,
-    otherPayablePaymentForm: { date:todayISO(), cashAccountId:'', amount:0, note:'' },
+    otherPayablePaymentForm: { date:todayISO(), cashAccountId:'', amount:0, note:'', proof:'', proofName:'' },
+    otherPayableProofOpen: false, otherPayableProofSrc: '', otherPayableProofTitle: '', otherPayableProofName: '',
     get payableRangeLabel() {
       if (this.payableDateFrom && this.payableDateTo) return this.dateShort(this.payableDateFrom) + ' - ' + this.dateShort(this.payableDateTo);
       if (this.payableDateFrom) return 'Dari ' + this.dateShort(this.payableDateFrom);
@@ -18503,9 +18504,58 @@ function app() {
         amount:0,
         cashAccountId:(cash[0] && cash[0].id) || 'acc1',
         termDays:30,
-        note:''
+        note:'',
+        proof:'',
+        proofName:''
       };
       this.otherPayableModalOpen = true;
+    },
+    handleOtherPayableProof(event, target = 'create') {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!/^image\//.test(file.type)) { this.notify('File bukti harus berupa gambar', 'error'); event.target.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const image = new Image();
+        image.onload = () => {
+          const max = 1200;
+          const scale = Math.min(1, max / Math.max(image.width || 1, image.height || 1));
+          const width = Math.max(1, Math.round((image.width || 1) * scale));
+          const height = Math.max(1, Math.round((image.height || 1) * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(image, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          if (target === 'payment') {
+            this.otherPayablePaymentForm.proof = dataUrl;
+            this.otherPayablePaymentForm.proofName = file.name || 'bukti';
+          } else {
+            this.otherPayableForm.proof = dataUrl;
+            this.otherPayableForm.proofName = file.name || 'bukti';
+          }
+        };
+        image.onerror = () => this.notify('Gambar bukti tidak dapat dibaca', 'error');
+        image.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    },
+    clearOtherPayableProof(target = 'create') {
+      if (target === 'payment') {
+        this.otherPayablePaymentForm.proof = '';
+        this.otherPayablePaymentForm.proofName = '';
+      } else {
+        this.otherPayableForm.proof = '';
+        this.otherPayableForm.proofName = '';
+      }
+    },
+    openOtherPayableProof(src, title = 'Bukti Transaksi', name = '') {
+      if (!src) return;
+      this.otherPayableProofSrc = src;
+      this.otherPayableProofTitle = title || 'Bukti Transaksi';
+      this.otherPayableProofName = name || '';
+      this.otherPayableProofOpen = true;
     },
     saveOtherPayable(confirmed = false) {
       const form = this.otherPayableForm || {};
@@ -18544,6 +18594,8 @@ function app() {
         date, dueDate, termDays, total:amount, paid:0, unpaid:amount, status:'unpaid',
         cashAccountId:cash.id, cashAccountName:cash.name,
         note:String(form.note || '').trim(),
+        proof:form.proof || '',
+        proofName:form.proofName || '',
         journalId:journal ? journal.id : '',
         payments:[],
         history:[{ action:'created', by:this.currentUser, byRole:this.role, at:todayISO(), note:code }],
@@ -18570,7 +18622,9 @@ function app() {
         account:this.accountName(payable.cashAccountId),
         journalId:payable.journalId,
         by:payable.createdBy,
-        byRole:payable.createdByRole
+        byRole:payable.createdByRole,
+        proof:payable.proof || '',
+        proofName:payable.proofName || ''
       }];
       (payable.payments || []).forEach(payment => {
         rows.push({
@@ -18582,7 +18636,9 @@ function app() {
           account:payment.cashAccountName || this.accountName(payment.cashAccountId),
           journalId:payment.journalId,
           by:payment.by,
-          byRole:payment.byRole
+          byRole:payment.byRole,
+          proof:payment.proof || '',
+          proofName:payment.proofName || ''
         });
       });
       return rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
@@ -18598,7 +18654,9 @@ function app() {
         date:todayISO(),
         cashAccountId:this.cashAccountOptions()[0]?.id || 'acc1',
         amount:Number(payable.unpaid) || 0,
-        note:''
+        note:'',
+        proof:'',
+        proofName:''
       };
       this.otherPayablePaymentOpen = true;
     },
@@ -18637,6 +18695,8 @@ function app() {
         id:paymentId, code, date, amount,
         cashAccountId:cash.id, cashAccountName:cash.name,
         note:String(form.note || '').trim(),
+        proof:form.proof || '',
+        proofName:form.proofName || '',
         journalId:journal ? journal.id : '',
         by:this.currentUser, byRole:this.role, createdAt:todayISO()
       };
